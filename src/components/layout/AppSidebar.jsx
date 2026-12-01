@@ -8,7 +8,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { SIDEBAR_NAV_GROUPS } from "@/constants/routes.jsx";
-import ttsLogoUrl from "@/assets/tts-logo.png";
+import { APP_CONFIG } from "@/config/appConfig";
 
 const data = {
   user: {
@@ -25,25 +25,16 @@ export function AppSidebar({ ...props }) {
       className="bg-white border-r border-slate-200/80 text-slate-700"
       {...props}
     >
-      {/* Top Header Logo Section matching Manage Employee screenshot */}
+      {/* Text logo until a real DTC logo image is available */}
       <SidebarHeader className="h-16 px-3 border-b border-slate-100 flex items-center justify-center">
-        <div className="flex items-center justify-center w-full h-full">
-          {ttsLogoUrl ? (
-            <img
-              src={ttsLogoUrl}
-              alt="TTS Logo"
-              className="w-full h-14 object-contain mix-blend-multiply group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 transition-all duration-200"
-            />
-          ) : (
-            <div className="flex flex-col">
-              <span className="text-xl font-black text-[#3456A7] leading-none">
-                TTS
-              </span>
-              <span className="text-[9px] font-bold text-[#3456A7] tracking-wider uppercase">
-                RECOVER EVERY PENNY
-              </span>
-            </div>
-          )}
+        <div className="flex flex-col items-center justify-center w-full h-full">
+          <span className="text-xl font-black text-[#3456A7] leading-none">
+            {APP_CONFIG.appShortName}
+          </span>
+          {/* Full name is hidden when the sidebar is collapsed to icons */}
+          <span className="text-[9px] font-bold text-[#3456A7] tracking-wider uppercase group-data-[collapsible=icon]:hidden">
+            {APP_CONFIG.appName}
+          </span>
         </div>
       </SidebarHeader>
 
