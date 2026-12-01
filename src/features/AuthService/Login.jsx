@@ -66,10 +66,10 @@ const Login = () => {
     setLoading(true);
     try {
       const response = await loginWithEmail(formData);
-      // Backend: { success: true, data: { accessToken, user } }
-      const { accessToken, user } = response.data.data;
+      // Backend: { success: true, data: { user } }. The tokens came as httpOnly cookies.
+      const { user } = response.data.data;
 
-      login({ user, accessToken });
+      login({ user });
       toast.success(`Welcome, ${user.name}!`);
       navigate("/", { replace: true });
     } catch (error) {

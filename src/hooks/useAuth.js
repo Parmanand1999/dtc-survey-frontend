@@ -8,10 +8,9 @@ import { APP_CONFIG } from "@/config/appConfig";
  */
 const useAuth = () => {
   const storeUser = useAuthStore((state) => state?.user);
-  const accessToken = useAuthStore((state) => state?.accessToken);
   const logout = useAuthStore((state) => state?.logout);
 
-  const isAuthenticated = APP_CONFIG?.bypassAuth || Boolean(accessToken);
+  const isAuthenticated = APP_CONFIG?.bypassAuth || Boolean(storeUser);
   const user = storeUser || (APP_CONFIG?.bypassAuth ? { name: "Dev Admin", role: "admin", email: "admin@dtc.com" } : null);
   // Backend sends the role as user.role ("admin" | "officer" | "viewer")
   const roleName = user?.role;

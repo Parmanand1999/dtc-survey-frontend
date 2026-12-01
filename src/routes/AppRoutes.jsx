@@ -27,8 +27,9 @@ const LazyWrapper = ({ children }) => (
     <Suspense fallback={<SkeletonCard />}>{children}</Suspense>
 );
 
+// "Logged in" = we have a user. The real check happens on the server (cookies) on every API call.
 const ProtectedLayout = () => {
-    const isAuthenticated = useAuthStore((state) => Boolean(state?.accessToken));
+    const isAuthenticated = useAuthStore((state) => Boolean(state?.user));
     const isAllowed = APP_CONFIG?.bypassAuth || isAuthenticated;
 
     return isAllowed ? (
@@ -41,7 +42,7 @@ const ProtectedLayout = () => {
 };
 
 const UnauthenticatedLayout = () => {
-    const isAuthenticated = useAuthStore((state) => Boolean(state?.accessToken));
+    const isAuthenticated = useAuthStore((state) => Boolean(state?.user));
 
     // When bypassAuth is enabled, allow accessing login page or redirecting cleanly
     return (!isAuthenticated || APP_CONFIG?.bypassAuth) ? (

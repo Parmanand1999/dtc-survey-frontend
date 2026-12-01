@@ -1,6 +1,7 @@
 import useAuthStore from "@/store/useAuthStore";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { getErrorCode } from "@/utils/apiError";
 
 // The "/api/v1" prefix lives only here, so service files just write "/auth/login".
 const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1`;
@@ -9,7 +10,8 @@ const TIMEOUT = Number(import.meta.env.VITE_TIMEOUT) || 15000;
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: TIMEOUT,
-  // Lets the browser send/receive the httpOnly refresh-token cookie on cross-origin calls.
+  // Sends the httpOnly accessToken / refreshToken cookies with every request.
+  // That is all the auth the web app needs: no token in JS, no Authorization header.
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
@@ -17,28 +19,83 @@ const axiosInstance = axios.create({
   },
 });
 
-// Request: attach the access token (kept in memory/store, never in a cookie).
-axiosInstance.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+// ---------- Refresh ----------
 
-// Response: only problems where the server gave no answer are shown here.
-// Errors WITH an answer ({ success:false, error:{code,message} }) are handled by each screen
-// via utils/apiError.js. The 401 -> /auth/refresh logic is added in Step 2.
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// POST /auth/refresh with plain axios (not axiosInstance), so its own 401 can never start another refresh.
+// The browser sends the refresh cookie and stores the new cookies by itself.
+const callRefresh = () => axios.post(`${BASE_URL}/auth/refresh`, null, { withCredentials: true });
+
+// Backend rule: if two refreshes race (e.g. two tabs), one gets INVALID_REFRESH_TOKEN although the
+// session is fine. Wait 1 second (the winner's new cookie arrives) and try once more.
+async function refreshSession() {
+  try {
+    await callRefresh();
+  } catch (error) {
+    if (getErrorCode(error) !== "INVALID_REFRESH_TOKEN") throw error;
+    await wait(1000);
+    await callRefresh();
+  }
+}
+
+// Only ONE refresh at a time: if 3 requests expire together, all 3 wait for the same refresh.
+let refreshing = null;
+function refreshOnce() {
+  if (!refreshing) {
+    refreshing = refreshSession().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+// Session is over: forget the user. ProtectedLayout then shows the login page by itself.
+function endSession() {
+  if (!useAuthStore.getState().user) return; // already logged out, nothing to say
+  useAuthStore.getState().logout();
+  toast.info("Your session has ended. Please log in again.", { toastId: "session-ended" });
+}
+
+// ---------- Response interceptor ----------
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    // 1. No answer from the server
     if (!navigator.onLine) {
       toast.error("You are offline. Please check your internet connection.");
-    } else if (error.code === "ECONNABORTED") {
-      toast.error("The server is taking too long to respond. Please try again.");
-    } else if (!error.response) {
-      toast.error("Unable to reach the server. Please try again later.");
+      return Promise.reject(error);
     }
+    if (error.code === "ECONNABORTED") {
+      toast.error("The server is taking too long to respond. Please try again.");
+      return Promise.reject(error);
+    }
+    if (!error.response) {
+      toast.error("Unable to reach the server. Please try again later.");
+      return Promise.reject(error);
+    }
+
+    const code = getErrorCode(error);
+    const original = error.config;
+
+    // 2. Access token expired: refresh, then repeat the same request once.
+    if (code === "TOKEN_EXPIRED" && !original._retry) {
+      original._retry = true;
+      try {
+        await refreshOnce();
+        return axiosInstance(original);
+      } catch (refreshError) {
+        if (refreshError.response) endSession(); // server said no -> log out (network error -> stay)
+        return Promise.reject(refreshError);
+      }
+    }
+
+    // 3. Not logged in any more (logged out, disabled, password changed...): refresh won't help.
+    if (code === "UNAUTHORIZED" || code === "INVALID_TOKEN") {
+      endSession();
+    }
+
+    // 4. Everything else (wrong password, 422, 403...) is handled by the screen.
     return Promise.reject(error);
   }
 );

@@ -1,6 +1,6 @@
 import { getData, postData, putData } from "./apiServices";
 
-// Login: { email, password } -> { accessToken, user }. The refresh token comes as an httpOnly cookie.
+// Login: { email, password } -> { user }. Both tokens come as httpOnly cookies.
 export const loginWithEmail = (data) => postData("/auth/login", data);
 
 // ---- Old template endpoints below: each one is rewritten in its own step (forgot/reset = Step 5,
