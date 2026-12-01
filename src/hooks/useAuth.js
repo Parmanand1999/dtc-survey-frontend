@@ -12,8 +12,9 @@ const useAuth = () => {
   const logout = useAuthStore((state) => state?.logout);
 
   const isAuthenticated = APP_CONFIG?.bypassAuth || Boolean(accessToken);
-  const user = storeUser || (APP_CONFIG?.bypassAuth ? { name: "Dev Admin", roleName: "SUPER_ADMIN", email: "admin@tts.com" } : null);
-  const roleName = user?.roleName;
+  const user = storeUser || (APP_CONFIG?.bypassAuth ? { name: "Dev Admin", role: "admin", email: "admin@dtc.com" } : null);
+  // Backend sends the role as user.role ("admin" | "officer" | "viewer")
+  const roleName = user?.role;
 
   /**
    * Checks if the user's role is included in the allowed roles list.

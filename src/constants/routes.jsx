@@ -1,5 +1,5 @@
 import { LayoutDashboard } from "lucide-react";
-import { ROLES } from "./roles";
+import { ALL_ROLES } from "./roles";
 
 // Sidebar menu. DTC module items (Users, Requirements, Review...) get added as each module is built.
 export const SIDEBAR_NAV_GROUPS = [
@@ -10,7 +10,7 @@ export const SIDEBAR_NAV_GROUPS = [
         title: "Dashboard",
         url: "/",
         icon: LayoutDashboard,
-        roles: [ROLES.User, ROLES.SUPER_ADMIN],
+        roles: ALL_ROLES,
       },
     ],
   },

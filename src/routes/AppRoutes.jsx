@@ -9,7 +9,7 @@ import SkeletonCard from "@/components/common/SkeletonCard";
 import ForgotPassword from "@/features/AuthService/ForgotPassword";
 import ResetPassword from "@/features/AuthService/ResetPassword";
 import VerifyEmail from "@/features/AuthService/VerifyEmail";
-import { ROLES } from "@/constants/roles";
+import { ALL_ROLES } from "@/constants/roles";
 
 import { APP_CONFIG } from "@/config/appConfig";
 import RoleGuard from "./RoleGuard";
@@ -57,7 +57,8 @@ export const APP_ROUTES = [
         element: <ProtectedLayout />,
         children: [
             {
-                element: <RoleGuard allowedRoles={[ROLES.User, ROLES.SUPER_ADMIN]} />,
+                // Every logged-in role can see Dashboard and Profile. Step 3 switches guards to permissions.
+                element: <RoleGuard allowedRoles={ALL_ROLES} />,
                 children: [
                     {
                         index: true,

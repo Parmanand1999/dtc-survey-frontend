@@ -1,9 +1,10 @@
 import { getData, postData, putData } from "./apiServices";
 
+// Login: { email, password } -> { accessToken, user }. The refresh token comes as an httpOnly cookie.
 export const loginWithEmail = (data) => postData("/auth/login", data);
-export const loginWithMobile = (data) =>
-  postData("/auth/login/mobile", data);
-export const loginWithotp = (data) => postData("/auth/login/verifyOTP", data);
+
+// ---- Old template endpoints below: each one is rewritten in its own step (forgot/reset = Step 5,
+// signup/verify = Step 6, profile = later). Do not use them for DTC until then. ----
 export const forgotPasswordApi = (data) =>
   postData("/auth/forgot-password", data);
 export const resendOtpApi = (data) =>
