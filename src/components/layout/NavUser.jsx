@@ -29,7 +29,6 @@ export function NavUser({
   const navigate = useNavigate()
   const { isMobile } = useSidebar()
   const userData = useAuthStore((state) => state.user);
-  console.log(userData, "userData");
   const handeleLogout = () => {
     logoutUser()
   }
