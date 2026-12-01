@@ -23,29 +23,6 @@ const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
 
-// User Management CRUD Pages (deleted in favor of EmployeeManagement)
-// const BackednAdminList = lazy(() => import("@/features/SupperAdmin/BackendAdminManagement/BackednAdminList"));
-// const AddBackendAdmin = lazy(() => import("@/features/SupperAdmin/BackendAdminManagement/pages/AddBackendAdmin"));
-// const EditBackendAdmin = lazy(() => import("@/features/SupperAdmin/BackendAdminManagement/pages/EditBackendAdmin"));
-// const ViewBackendAdmin = lazy(() => import("@/features/SupperAdmin/BackendAdminManagement/pages/ViewBackendAdmin"));
-
-// Client Management CRUD Pages
-const ClientListing = lazy(() => import("@/features/SupperAdmin/ClientManagement/Pages/ClientListing"));
-const AddClient = lazy(() => import("@/features/SupperAdmin/ClientManagement/Pages/AddClient"));
-const EditClient = lazy(() => import("@/features/SupperAdmin/ClientManagement/Pages/EditClient"));
-
-// Employee Management Pages
-const EmployeeListing = lazy(() => import("@/features/EmployeeManagement/EmployeeListing"));
-const AddEmployee = lazy(() => import("@/features/EmployeeManagement/Pages/AddEmployee"));
-
-// Batch Management Pages
-const BatchListing = lazy(() => import("@/features/BatchManagement/Pages/BatchListing"));
-const BatchEntriesListing = lazy(() => import("@/features/BatchManagement/Pages/BatchEntriesListing"));
-
-// Machine Management Pages
-const MachineListing = lazy(() => import("@/features/MachineManagement/Pages/MachineListing"));
-const RegistrationTokensListing = lazy(() => import("@/features/MachineManagement/Pages/RegistrationTokensListing"));
-
 const LazyWrapper = ({ children }) => (
     <Suspense fallback={<SkeletonCard />}>{children}</Suspense>
 );
@@ -99,119 +76,8 @@ export const APP_ROUTES = [
                         ),
                     }
                 ]
-
             },
-            {
-                element: <RoleGuard allowedRoles={[ROLES.SUPER_ADMIN, ROLES.User]} />,
-                children: [
-                    // {
-                    //     path: "/backend-admin",
-                    //     element: (
-                    //         <LazyWrapper>
-                    //             <BackednAdminList />
-                    //         </LazyWrapper>
-                    //     ),
-                    // },
-                    // {
-                    //     path: "/backend-admin/add",
-                    //     element: (
-                    //         <LazyWrapper>
-                    //             <AddBackendAdmin />
-                    //         </LazyWrapper>
-                    //     ),
-                    // },
-                    // {
-                    //     path: "/backend-admin/:id/edit",
-                    //     element: (
-                    //         <LazyWrapper>
-                    //             <EditBackendAdmin />
-                    //         </LazyWrapper>
-                    //     ),
-                    // },
-                    // {
-                    //     path: "/backend-admin/:id",
-                    //     element: (
-                    //         <LazyWrapper>
-                    //             <ViewBackendAdmin />
-                    //         </LazyWrapper>
-                    //     ),
-                    // },
-                    {
-                        path: "/clients",
-                        element: (
-                            <LazyWrapper>
-                                <ClientListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/clients/add",
-                        element: (
-                            <LazyWrapper>
-                                <AddClient />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/clients/:id/edit",
-                        element: (
-                            <LazyWrapper>
-                                <EditClient />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/employees",
-                        element: (
-                            <LazyWrapper>
-                                <EmployeeListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/add-employee",
-                        element: (
-                            <LazyWrapper>
-                                <AddEmployee />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/batches",
-                        element: (
-                            <LazyWrapper>
-                                <BatchListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/batches/:batchId/entries",
-                        element: (
-                            <LazyWrapper>
-                                <BatchEntriesListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/machines",
-                        element: (
-                            <LazyWrapper>
-                                <MachineListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                    {
-                        path: "/machines/registration-tokens",
-                        element: (
-                            <LazyWrapper>
-                                <RegistrationTokensListing />
-                            </LazyWrapper>
-                        ),
-                    },
-                ]
-            },
-
-
+            // DTC module routes (users, requirements, review...) will be added here step by step.
         ],
     },
     {
