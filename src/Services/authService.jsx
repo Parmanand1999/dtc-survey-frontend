@@ -3,6 +3,12 @@ import { getData, postData, putData } from "./apiServices";
 // Login: { email, password } -> { user }. Both tokens come as httpOnly cookies.
 export const loginWithEmail = (data) => postData("/auth/login", data);
 
+// Ends this browser's session on the server and clears both cookies. Works even if the access token expired.
+export const logoutApi = () => postData("/auth/logout");
+
+// Ends the session on EVERY device of this user (needs a valid login).
+export const logoutAllApi = () => postData("/auth/logout-all");
+
 // ---- Old template endpoints below: each one is rewritten in its own step (forgot/reset = Step 5,
 // signup/verify = Step 6, profile = later). Do not use them for DTC until then. ----
 export const forgotPasswordApi = (data) =>

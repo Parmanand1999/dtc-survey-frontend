@@ -10,14 +10,6 @@ import {
 import { SIDEBAR_NAV_GROUPS } from "@/constants/routes.jsx";
 import { APP_CONFIG } from "@/config/appConfig";
 
-const data = {
-  user: {
-    name: "Roadbuddy Admin",
-    email: "admin@roadbuddy.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
-};
-
 export function AppSidebar({ ...props }) {
   return (
     <Sidebar
@@ -43,7 +35,8 @@ export function AppSidebar({ ...props }) {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-slate-100 p-2">
-        <NavUser user={data.user} className="w-full" />
+        {/* NavUser reads the logged-in user from the store itself */}
+        <NavUser />
       </SidebarFooter>
 
       <SidebarRail />
