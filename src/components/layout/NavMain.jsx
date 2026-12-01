@@ -6,9 +6,16 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import useAuth from "@/hooks/useAuth";
 
 export function NavMain({ groups = [] }) {
   const { pathname } = useLocation();
+  const { can } = useAuth();
+
+  // Keep only the items the user may open, and drop groups that end up empty.
+  const visibleGroups = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => can(item.permission)) }))
+    .filter((group) => group.items.length > 0);
 
   const isRouteActive = (url) => {
     if (!url) return false;
@@ -18,7 +25,7 @@ export function NavMain({ groups = [] }) {
 
   return (
     <div className="space-y-4">
-      {groups.map((group) => (
+      {visibleGroups.map((group) => (
         <SidebarGroup key={group.groupLabel} className="p-0">
           <SidebarGroupLabel className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
             {group.groupLabel}

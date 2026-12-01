@@ -1,50 +1,23 @@
 import useAuthStore from "@/store/useAuthStore";
-import { useCallback } from "react";
 import { APP_CONFIG } from "@/config/appConfig";
 
-/**
- * Custom hook to handle Authentication and Authorization (RBAC) checks.
- * Exposes authentication state, user details, and utility functions for role verification.
- */
+// Who is logged in, and what may they do.
+//   const { user, can } = useAuth();
+//   if (can(PERMISSIONS.USERS_MANAGE)) { ...show the button... }
 const useAuth = () => {
-  const storeUser = useAuthStore((state) => state?.user);
-  const logout = useAuthStore((state) => state?.logout);
+  const user = useAuthStore((state) => state.user);
+  const permissions = useAuthStore((state) => state.permissions);
 
-  const isAuthenticated = APP_CONFIG?.bypassAuth || Boolean(storeUser);
-  const user = storeUser || (APP_CONFIG?.bypassAuth ? { name: "Dev Admin", role: "admin", email: "admin@dtc.com" } : null);
-  // Backend sends the role as user.role ("admin" | "officer" | "viewer")
-  const roleName = user?.role;
+  const isAuthenticated = APP_CONFIG.bypassAuth || Boolean(user);
 
-  /**
-   * Checks if the user's role is included in the allowed roles list.
-   * Uses case-insensitive comparison to prevent typos or casing issues.
-   * 
-   * @param {string|string[]} allowedRoles - A single role string or an array of allowed roles.
-   * @returns {boolean} True if the user has one of the allowed roles, false otherwise.
-   */
-  const hasRole = useCallback(
-    (allowedRoles) => {
-      if (APP_CONFIG?.bypassAuth) return true;
-      if (!roleName) return false;
+  // true if the user has this permission. No permission given = allowed for every logged-in user.
+  const can = (permission) =>
+    APP_CONFIG.bypassAuth ||
+    !APP_CONFIG.enableRBAC ||
+    !permission ||
+    permissions.includes(permission);
 
-      const rolesToCheck = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
-
-      // Normalize user role and allowed roles for comparison
-      const normalizedUserRole = roleName.trim().toLowerCase();
-      return rolesToCheck.some(
-        (role) => role?.trim().toLowerCase() === normalizedUserRole
-      );
-    },
-    [roleName]
-  );
-
-  return {
-    user,
-    isAuthenticated,
-    roleName,
-    hasRole,
-    logout,
-  };
+  return { user, isAuthenticated, can };
 };
 
 export default useAuth;

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import CustomButton from "@/components/common/Buttons/CustomButton";
 import { Eye, EyeOff } from "lucide-react";
-import { loginWithEmail } from "@/Services/authService";
+import { getMeApi, loginWithEmail } from "@/Services/authService";
 import useAuthStore from "@/store/useAuthStore";
 import { toast } from "react-toastify";
 import { useNavigate, Link } from "react-router-dom";
@@ -65,11 +65,13 @@ const Login = () => {
   const onSubmit = async (formData) => {
     setLoading(true);
     try {
-      const response = await loginWithEmail(formData);
-      // Backend: { success: true, data: { user } }. The tokens came as httpOnly cookies.
-      const { user } = response.data.data;
+      // 1. Login: the backend sets the token cookies.
+      await loginWithEmail(formData);
+      // 2. Who am I + what may I do: { user, permissions } (the menu and routes need the permissions).
+      const me = await getMeApi();
+      const { user, permissions } = me.data.data;
 
-      login({ user });
+      login({ user, permissions });
       toast.success(`Welcome, ${user.name}!`);
       navigate("/", { replace: true });
     } catch (error) {

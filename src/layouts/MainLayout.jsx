@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sid
 import { Outlet, useLocation } from "react-router-dom";
 import { Bell } from "lucide-react";
 import useAuthStore from "@/store/useAuthStore";
+import { getMeApi } from "@/Services/authService";
 
 /**
  * Automatically collapses the sidebar by default when opening wide-table modules (Batches, Machines),
@@ -64,6 +65,16 @@ function SidebarAutoCollapse() {
 export default function MainLayout() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
+  const login = useAuthStore((state) => state.login);
+
+  // Every time the app opens (also after a reload): get a fresh user + permissions,
+  // so a role change by an admin applies at once. If the session is dead, the 401 from
+  // this call sends the user to the login page (see axiosInstance), so a stale user never stays.
+  useEffect(() => {
+    getMeApi()
+      .then((res) => login(res.data.data))
+      .catch(() => {}); // errors are already handled by axiosInstance
+  }, [login]);
 
   // Dynamic header page title based on active route
   const getPageTitle = (path) => {

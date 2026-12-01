@@ -3,6 +3,9 @@ import { getData, postData, putData } from "./apiServices";
 // Login: { email, password } -> { user }. Both tokens come as httpOnly cookies.
 export const loginWithEmail = (data) => postData("/auth/login", data);
 
+// Who is logged in and what may they do: { user, permissions }
+export const getMeApi = () => getData("/auth/me");
+
 // Ends this browser's session on the server and clears both cookies. Works even if the access token expired.
 export const logoutApi = () => postData("/auth/logout");
 

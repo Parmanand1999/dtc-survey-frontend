@@ -9,10 +9,10 @@ import SkeletonCard from "@/components/common/SkeletonCard";
 import ForgotPassword from "@/features/AuthService/ForgotPassword";
 import ResetPassword from "@/features/AuthService/ResetPassword";
 import VerifyEmail from "@/features/AuthService/VerifyEmail";
-import { ALL_ROLES } from "@/constants/roles";
+import { PERMISSIONS } from "@/constants/permissions";
 
 import { APP_CONFIG } from "@/config/appConfig";
-import RoleGuard from "./RoleGuard";
+import PermissionGuard from "./PermissionGuard";
 
 // Lazy components
 const MainLayout = lazy(() => import("@/layouts/MainLayout"));
@@ -58,8 +58,7 @@ export const APP_ROUTES = [
         element: <ProtectedLayout />,
         children: [
             {
-                // Every logged-in role can see Dashboard and Profile. Step 3 switches guards to permissions.
-                element: <RoleGuard allowedRoles={ALL_ROLES} />,
+                element: <PermissionGuard permission={PERMISSIONS.DASHBOARD_VIEW} />,
                 children: [
                     {
                         index: true,
@@ -69,17 +68,19 @@ export const APP_ROUTES = [
                             </LazyWrapper>
                         ),
                     },
-                    {
-                        path: "/profile",
-                        element: (
-                            <LazyWrapper>
-                                <Profile />
-                            </LazyWrapper>
-                        ),
-                    }
-                ]
+                ],
             },
-            // DTC module routes (users, requirements, review...) will be added here step by step.
+            {
+                // Every logged-in user can see their own profile: no permission needed.
+                path: "/profile",
+                element: (
+                    <LazyWrapper>
+                        <Profile />
+                    </LazyWrapper>
+                ),
+            },
+            // DTC module routes (users, requirements, review...) will be added here step by step,
+            // each wrapped in <PermissionGuard permission={...} />.
         ],
     },
     {
