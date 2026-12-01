@@ -1,66 +1,28 @@
 import axiosInstance from "@/lib/axiosInstance";
 
-// GET API call
-export const getData = async (endpoint, data = {}) => {
-  try {
-    const response = await axiosInstance.get(`/api/v1${endpoint}`, {
-      params: data,
-    });
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// Thin wrappers over axiosInstance. The "/api/v1" prefix is added by axiosInstance's baseURL,
+// so callers pass only the route, e.g. getData("/users").
 
-// POST API call
-export const postData = async (endpoint, data, config = {}) => {
-  try {
-    const response = await axiosInstance.post(`/api/v1${endpoint}`, data, config);
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// GET: data goes as query string (?page=1&limit=10)
+export const getData = (endpoint, params = {}) =>
+  axiosInstance.get(endpoint, { params });
 
-// PUT API call
-export const putData = async (endpoint, data) => {
-  try {
-    const response = await axiosInstance.put(`/api/v1${endpoint}`, data);
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// POST: data goes as JSON body
+export const postData = (endpoint, data, config = {}) =>
+  axiosInstance.post(endpoint, data, config);
 
-// PATCH API call
-export const patchData = async (endpoint, data, config = {}) => {
-  try {
-    const response = await axiosInstance.patch(`/api/v1${endpoint}`, data, config);
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// PUT: full replace
+export const putData = (endpoint, data, config = {}) =>
+  axiosInstance.put(endpoint, data, config);
 
-// DELETE API call
-export const deleteData = async (endpoint, data = {}) => {
-  try {
-    const response = await axiosInstance.delete(`/api/v1${endpoint}`, {
-      params: data,
-    });
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// PATCH: partial update
+export const patchData = (endpoint, data, config = {}) =>
+  axiosInstance.patch(endpoint, data, config);
 
-export const deleteBodyData = async (endpoint, data = {}) => {
-  try {
-    const response = await axiosInstance.delete(`/api/v1${endpoint}`, {
-      data: data,
-    });
-    return response;
-  } catch (error) {
-    throw error;
-  }
-};
+// DELETE with query params
+export const deleteData = (endpoint, params = {}) =>
+  axiosInstance.delete(endpoint, { params });
+
+// DELETE with a JSON body
+export const deleteBodyData = (endpoint, data = {}) =>
+  axiosInstance.delete(endpoint, { data });
