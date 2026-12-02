@@ -12,24 +12,15 @@ export const logoutApi = () => postData("/auth/logout");
 // Ends the session on EVERY device of this user (needs a valid login).
 export const logoutAllApi = () => postData("/auth/logout-all");
 
-// ---- Old template endpoints below: each one is rewritten in its own step (forgot/reset = Step 5,
-// signup/verify = Step 6, profile = later). Do not use them for DTC until then. ----
-export const forgotPasswordApi = (data) =>
-  postData("/auth/forgot-password", data);
-export const resendOtpApi = (data) =>
-  postData("/auth/resend-otp", data);
-// Two separate reset flows, kept on separate endpoints so their payloads never clash:
-// 1. OTP flow (ForgotPassword page): { email, otp, newPassword }
-export const resetPasswordApi = (data) =>
-  postData("/auth/reset-password", data);
-// 2. Email-link flow (ResetPassword page, /reset-password?token=...): { token, newPassword }
-export const resetPasswordWithTokenApi = (data) =>
-  postData("/auth/reset-password/token", data);
-// export const resendVerificationApi = (data) =>
-//   postData("/auth/resend-verification-email", data);
-// export const signupApi = (data) => postData("/auth/signup", data);
-// export const organizationData = () => getData("/organizationType");
-// export const updateEmailApi = (data) => postData("/auth/signup", data);
+// { email } -> always the same answer; if the account exists, an email with a reset link is sent
+// (link: <frontend>/reset-password?token=..., valid 30 minutes, works once).
+export const forgotPasswordApi = (data) => postData("/auth/forgot-password", data);
+
+// { token, newPassword } -> password changed, every session ended (log in again).
+export const resetPasswordApi = (data) => postData("/auth/reset-password", data);
+
+// ---- Old template endpoints below: each one is rewritten in its own step (signup/verify = Step 6,
+// profile = Step 5b). Do not use them for DTC until then. ----
 export const verifyEmailApi = (token) =>
   getData(`/auth/verify-email?token=${token}`);
 export const getProfileApi = () => getData("/userInfo/get");

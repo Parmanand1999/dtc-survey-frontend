@@ -2,203 +2,104 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Input } from "@/components/ui/input";
-import LoadingButton from "@/components/common/Buttons/CustomButton";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { resetPasswordWithTokenApi } from "@/Services/authService";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { resetPasswordApi } from "@/Services/authService";
+import { getErrorCode, getErrorMessage } from "@/utils/apiError";
+import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
+import { passwordSchema } from "./authSchemas";
 
 const schema = z
   .object({
-    password: z
-      .string()
-      .min(6, "Password must be at least 6 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(
-        /[!@#$%^&*(),.?":{}|<>]/,
-        "Password must contain at least one special character",
-      ),
-    confirmPassword: z.string(),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, "Please confirm the password"),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords must match",
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
     path: ["confirmPassword"],
   });
 
+const linkClass = "text-white hover:text-[#FFE8A3] transition-colors font-medium hover:underline";
+
+// Step 2 of "forgot password": the user opened the emailed link /reset-password?token=...
 const ResetPassword = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const [loading, setLoading] = useState(false);
-
-  const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      password: "",
-      confirmPassword: "",
-    },
-  });
+  // No token in the URL, or the backend said the link is wrong/expired/already used.
+  const [linkInvalid, setLinkInvalid] = useState(!token);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = form;
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { newPassword: "", confirmPassword: "" },
+  });
 
-  const onSubmit = async (data) => {
-    if (!token) {
-      toast.error("Invalid or expired reset link");
-      return;
-    }
-
+  const onSubmit = async ({ newPassword }) => {
+    setLoading(true);
     try {
-      setLoading(true);
-
-      const res = await resetPasswordWithTokenApi({
-        token,
-        newPassword: data.password,
-      });
-
-      if (res.status === 200) {
-        toast.success(res.data.message || "Password reset successful");
-        navigate("/login");
-      }
+      await resetPasswordApi({ token, newPassword });
+      toast.success("Your password has been changed. Please log in with the new password.");
+      navigate("/login", { replace: true });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to reset password");
+      if (getErrorCode(error) === "INVALID_RESET_TOKEN") {
+        setLinkInvalid(true);
+      } else if (error.response) {
+        toast.error(getErrorMessage(error));
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  if (linkInvalid) {
+    return (
+      <AuthLayout title="Link expired">
+        <div className="space-y-4 text-center text-sm text-blue-50">
+          <p>This reset link is invalid, has expired or was already used.</p>
+          <Link to="/forgot-password" className={`${linkClass} block text-xs`}>
+            Get a new reset link
+          </Link>
+          <Link to="/login" className={`${linkClass} block text-xs`}>
+            Back to login
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center">
-      {/* Background Image */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat blur-[2px] scale-100 "
-        style={{
-          backgroundImage: "url('/background_image_for_auth.png')",
-        }}
-      />
-
-      {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-black/20" />
-
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center justify-center">
-      {/* LOGO */}
-      <div className="text-center mb-6">
-        <div className="w-14 h-10 mx-auto rounded-md bg-[#0B1F3A] text-yellow-400 flex items-center justify-center text-sm font-bold shadow-lg shadow-yellow-500/50">
-          RB
+    <AuthLayout title="Set new password" subtitle="Choose a password with more than 6 characters">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <AuthField
+          id="newPassword"
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.newPassword}
+          {...register("newPassword")}
+        />
+        <AuthField
+          id="confirmPassword"
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirmPassword}
+          {...register("confirmPassword")}
+        />
+        <AuthSubmitButton loading={loading}>Set password</AuthSubmitButton>
+        <div className="text-center text-xs">
+          <Link to="/login" className={linkClass}>
+            Back to login
+          </Link>
         </div>
-        <h1 className="mt-2 text-sm font-semibold tracking-wide text-[#0B1F3A]">
-          ROADBUDDY
-        </h1>
-        <p className="text-[10px] text-gray-400 tracking-widest">
-          ROLE-BASED ACCESS CONTROL
-        </p>
-      </div>
-
-      {/* CARD */}
-      <div className="bg-white w-[320px] rounded-2xl shadow-sm p-5">
-        <div className="text-center">
-          <h2 className="text-sm font-semibold text-[#0B1F3A]">
-            Set New Password
-          </h2>
-          <p className="text-[11px] text-gray-400 mb-4">
-            Please enter your new password
-          </p>
-        </div>
-
-        {/* FORM */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          {/* PASSWORD */}
-          <div>
-            <label className="text-[10px] text-gray-500">Password</label>
-
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                {...register("password")}
-                className="mt-1 h-8 text-xs pr-8"
-              />
-
-              <div
-                className="absolute right-2 top-2 cursor-pointer"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-              </div>
-            </div>
-
-            {errors.password && (
-              <p className="text-red-500 text-[10px] mt-1">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-
-          {/* CONFIRM PASSWORD */}
-          <div>
-            <label className="text-[10px] text-gray-500">
-              Confirm Password
-            </label>
-
-            <div className="relative">
-              <Input
-                type={showConfirmPassword ? "text" : "password"}
-                {...register("confirmPassword")}
-                className="mt-1 h-8 text-xs pr-8"
-              />
-
-              <div
-                className="absolute right-2 top-2 cursor-pointer"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                {showConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-              </div>
-            </div>
-
-            {errors.confirmPassword && (
-              <p className="text-red-500 text-[10px] mt-1">
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
-
-          {/* BUTTON */}
-          <LoadingButton
-            type="submit"
-            loading={loading}
-            className="w-full h-9 bg-primary text-xs"
-          >
-            Set Password
-          </LoadingButton>
-        </form>
-
-        {/* BACK */}
-        <div className="text-center mt-3 text-[10px] text-gray-400">
-          Back to{" "}
-          <span
-            onClick={() => navigate("/login")}
-            className="text-yellow-500 cursor-pointer"
-          >
-            Login
-          </span>
-        </div>
-      </div>
-
-      {/* FOOTER */}
-      <p className="text-[9px] text-gray-400 mt-5 text-center max-w-xs">
-        AUTHORIZED ACCESS ONLY. ALL ACTIVITIES ARE MONITORED AND LOGGED FOR
-        SECURITY COMPLIANCE.
-      </p>
-    </div>
-    </div>
+      </form>
+    </AuthLayout>
   );
 };
 
