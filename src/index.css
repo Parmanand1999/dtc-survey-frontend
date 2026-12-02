@@ -30,6 +30,7 @@
   }
 }
 
+/* Makes each variable below usable as a Tailwind class: --primary -> bg-primary, text-primary... */
 @theme inline {
 
   --font-heading: var(--font-sans);
@@ -61,6 +62,18 @@
   --color-chart-2: var(--chart-2);
 
   --color-chart-1: var(--chart-1);
+
+  --color-warning-foreground: var(--warning-foreground);
+
+  --color-warning: var(--warning);
+
+  --color-info-foreground: var(--info-foreground);
+
+  --color-info: var(--info);
+
+  --color-success-foreground: var(--success-foreground);
+
+  --color-success: var(--success);
 
   --color-ring: var(--ring);
 
@@ -113,125 +126,66 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* DTC theme, taken from the officer-portal prototype.
+   Components take colors ONLY from these variables, so the look changes here in one place. */
 :root {
-  /* Clean Light Theme based on Manage Employee UI design */
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f4f6f4; /* page */
+  --foreground: #13201a; /* main text */
 
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #13201a;
 
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #13201a;
 
-  --primary: #2563eb;
+  --primary: #0b6b57; /* buttons, links, active state */
   --primary-foreground: #ffffff;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
+  --secondary: #eef1ef; /* light buttons, neutral chips */
+  --secondary-foreground: #3d4a43;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: #f8faf9; /* table header background */
+  --muted-foreground: #55645c; /* grey helper text */
 
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
+  --accent: #e3f1ec; /* hover, selected row */
+  --accent-foreground: #0b5a49;
 
-  --destructive: #ef4444;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;
+  --border: #dde3df; /* card and table lines */
+  --input: #c5cec9; /* input borders */
+  --ring: #0b6b57; /* focus outline */
 
-  --chart-1: #2563eb;
-  --chart-2: #0284c7;
-  --chart-3: #eab308;
-  --chart-4: #22c55e;
-  --chart-5: #a855f7;
+  /* Status chips: success = Active / Current, info = Corrected / Invited, warning = Locked / Withdrawn / flagged */
+  --success: #e3f1ec;
+  --success-foreground: #0b5a49;
+  --info: #e6eef7;
+  --info-foreground: #284e78;
+  --warning: #fbe9dc;
+  --warning-foreground: #8f4210;
 
-  --radius: 0.75rem;
+  --chart-1: #0b6b57;
+  --chart-2: #d9822b;
+  --chart-3: #3a6ea5;
+  --chart-4: #5cc9a4;
+  --chart-5: #b4530f;
 
-  /* Sidebar Light Theme */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #475569;
+  --radius: 0.75rem; /* 12px cards */
 
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
+  /* Dark green sidebar */
+  --sidebar: #0f2a22;
+  --sidebar-foreground: #d5e3dd;
 
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
+  --sidebar-primary: #5cc9a4;
+  --sidebar-primary-foreground: #0f2a22;
 
-  --sidebar-border: #f1f5f9;
-  --sidebar-ring: #2563eb;
+  --sidebar-accent: #1c4337; /* active menu item */
+  --sidebar-accent-foreground: #ffffff;
+
+  --sidebar-border: #23493d;
+  --sidebar-ring: #9fe0c9;
 }
-
-.dark {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;
-
-  /* Sidebar */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #475569;
-
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-
-  --sidebar-border: #f1f5f9;
-  --sidebar-ring: #2563eb;
-}
-
-/* Midnight Navy Custom Card Utilities */
-.bg-midnight {
-  background: linear-gradient(135deg, #070a12 0%, #0d1426 50%, #070a12 100%);
-}
-
-.bg-midnight-solid {
-  background-color: #070a12;
-}
-
-.border-midnight {
-  border-color: rgba(99, 102, 241, 0.25);
-}
-
-.text-gold {
-  color: #facc15;
-}
-
-.bg-gold-badge {
-  background: rgba(250, 204, 21, 0.1);
-  border: 1px solid rgba(250, 204, 21, 0.3);
-  color: #facc15;
-}
-
-
 
 /* Standardized select dropdown chevron icon */
 .custom-select {
