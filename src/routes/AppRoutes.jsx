@@ -8,7 +8,7 @@ import useAuthStore from "@/store/useAuthStore";
 import SkeletonCard from "@/components/common/SkeletonCard";
 import ForgotPassword from "@/features/AuthService/ForgotPassword";
 import ResetPassword from "@/features/AuthService/ResetPassword";
-import VerifyEmail from "@/features/AuthService/VerifyEmail";
+import Activate from "@/features/AuthService/Activate";
 import { PERMISSIONS } from "@/constants/permissions";
 
 import { APP_CONFIG } from "@/config/appConfig";
@@ -17,8 +17,8 @@ import PermissionGuard from "./PermissionGuard";
 // Lazy components
 const MainLayout = lazy(() => import("@/layouts/MainLayout"));
 const Login = lazy(() => import("@/features/AuthService/Login"));
-// const SignUp = lazy(() => import("@/features/AuthService/SignUp"));
 const DashBoard = lazy(() => import("@/features/DashBoard/DashBoard"));
+const UsersPage = lazy(() => import("@/features/Users/UsersPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -79,7 +79,16 @@ export const APP_ROUTES = [
                     </LazyWrapper>
                 ),
             },
-            // DTC module routes (users, requirements, review...) will be added here step by step,
+            {
+                element: <PermissionGuard permission={PERMISSIONS.USERS_MANAGE} />,
+                children: [
+                    {
+                        path: "/users",
+                        element: (<LazyWrapper><UsersPage /></LazyWrapper>),
+                    },
+                ],
+            },
+            // DTC module routes (requirements, review...) will be added here step by step,
             // each wrapped in <PermissionGuard permission={...} />.
         ],
     },
@@ -102,11 +111,12 @@ export const APP_ROUTES = [
                 path: "/reset-password",
                 element: (<LazyWrapper><ResetPassword /></LazyWrapper>),
             },
-            {
-                path: "/verify-email",
-                element: (<LazyWrapper><VerifyEmail /></LazyWrapper>),
-            },
         ],
+    },
+    {
+        // Invitation link from the email. Open to everyone, even if this browser has someone logged in.
+        path: "/activate",
+        element: (<LazyWrapper><Activate /></LazyWrapper>),
     },
     {
         path: "/unauthorized",

@@ -27,7 +27,7 @@ export function NavMain({ groups = [] }) {
     <div className="space-y-4">
       {visibleGroups.map((group) => (
         <SidebarGroup key={group.groupLabel} className="p-0">
-          <SidebarGroupLabel className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <SidebarGroupLabel className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
             {group.groupLabel}
           </SidebarGroupLabel>
 
@@ -42,19 +42,12 @@ export function NavMain({ groups = [] }) {
                     render={<NavLink to={item.url} />}
                     tooltip={item.title}
                     isActive={isActive}
+                    // Colours (normal, hover, active) come from the sidebar theme variables in index.css
                     className={`flex w-full items-center justify-start gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                      isActive
-                        ? "bg-slate-100 text-slate-900 font-semibold shadow-2xs"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-normal"
+                      isActive ? "font-semibold" : "font-normal"
                     }`}
                   >
-                    {item.icon ? (
-                      <item.icon
-                        className={`h-4 w-4 shrink-0 ${
-                          isActive ? "text-slate-900" : "text-slate-500"
-                        }`}
-                      />
-                    ) : null}
+                    {item.icon ? <item.icon className="h-4 w-4 shrink-0" /> : null}
                     <span className="truncate group-data-[collapsible=icon]:hidden">
                       {item.title}
                     </span>

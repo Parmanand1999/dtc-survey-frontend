@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import CustomButton from "@/components/common/Buttons/CustomButton";
 import { APP_CONFIG } from "@/config/appConfig";
 
-// Shared look of the screens before login (login, forgot/reset password, signup):
+// Shared look of the screens before login (login, activate, forgot/reset password):
 // blue brand panel on the left, a blue card with the form on the right.
 //   <AuthLayout title="WELCOME" subtitle="Please enter your login details"> ...form... </AuthLayout>
 const AuthLayout = ({ title, subtitle, children }) => (

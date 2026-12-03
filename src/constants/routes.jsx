@@ -1,8 +1,8 @@
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, Users } from "lucide-react";
 import { PERMISSIONS } from "./permissions";
 
 // Sidebar menu. Each item shows only if the user has its `permission` (no permission = everyone).
-// DTC module items (Users, Requirements, Review...) get added as each module is built.
+// DTC module items (Requirements, Review...) get added as each module is built.
 export const SIDEBAR_NAV_GROUPS = [
   {
     groupLabel: "MAIN MENU",
@@ -12,6 +12,12 @@ export const SIDEBAR_NAV_GROUPS = [
         url: "/",
         icon: LayoutDashboard,
         permission: PERMISSIONS.DASHBOARD_VIEW,
+      },
+      {
+        title: "Officers",
+        url: "/users",
+        icon: Users,
+        permission: PERMISSIONS.USERS_MANAGE,
       },
     ],
   },

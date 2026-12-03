@@ -2,51 +2,31 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toast } from "react-toastify";
-import { useNavigate, Link } from "react-router-dom";
-import { getMeApi, loginWithEmail } from "@/Services/authService";
-import useAuthStore from "@/store/useAuthStore";
-import { getErrorCode, getErrorDetails, getErrorMessage } from "@/utils/apiError";
+import { Link } from "react-router-dom";
+import { loginWithEmail } from "@/Services/authService";
+import { getErrorCode, getErrorDetails } from "@/utils/apiError";
 import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
 import { emailSchema, passwordSchema } from "./authSchemas";
+import { showAuthError } from "./authErrors";
+import LoginOtp from "./LoginOtp";
 
 const loginSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
 });
 
-// Turns a failed login into a user-friendly toast, based on the backend error code.
-const showLoginError = (error) => {
-  switch (getErrorCode(error)) {
-    case "ACCOUNT_LOCKED":
-      toast.error("Too many wrong attempts. Your account is locked for 30 minutes, or ask an admin to unlock it.");
-      break;
-    case "TOO_MANY_REQUESTS": {
-      // Retry-After is in seconds (the backend exposes this header via CORS).
-      const seconds = Number(error.response?.headers?.["retry-after"]);
-      toast.error(
-        seconds
-          ? `Too many login attempts. Please try again in ${Math.ceil(seconds / 60)} minute(s).`
-          : "Too many login attempts. Please try again later."
-      );
-      break;
-    }
-    default:
-      // INVALID_CREDENTIALS, ACCOUNT_NOT_ACTIVE (message says why: pending approval, disabled...) etc.
-      // No toast when there was no server answer: axiosInstance already showed a network toast.
-      if (error.response) toast.error(getErrorMessage(error, "Login failed. Please try again."));
-  }
-};
-
+// Login has two steps on this one page:
+//   1. email + password -> the backend emails a code
+//   2. <LoginOtp> checks the code and logs the user in
 const Login = () => {
-  const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
   const [loading, setLoading] = useState(false);
+  const [step2, setStep2] = useState(null); // { email, challenge } once the password was accepted
 
   const {
     register,
     handleSubmit,
     setError,
+    resetField,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
@@ -56,27 +36,25 @@ const Login = () => {
   const onSubmit = async (formData) => {
     setLoading(true);
     try {
-      // 1. Login: the backend sets the token cookies.
-      await loginWithEmail(formData);
-      // 2. Who am I + what may I do: { user, permissions } (the menu and routes need the permissions).
-      const me = await getMeApi();
-      const { user, permissions } = me.data.data;
-
-      login({ user, permissions });
-      toast.success(`Welcome, ${user.name}!`);
-      navigate("/", { replace: true });
+      const res = await loginWithEmail(formData);
+      resetField("password"); // do not keep the password while waiting for the code
+      setStep2({ email: formData.email, challenge: res.data.data });
     } catch (error) {
       // 422: put each backend field error under its input instead of a toast.
       const details = getErrorDetails(error);
       if (getErrorCode(error) === "VALIDATION_ERROR" && details.length) {
         details.forEach(({ field, message }) => setError(field, { message }));
       } else {
-        showLoginError(error);
+        showAuthError(error, "Login failed. Please try again.");
       }
     } finally {
       setLoading(false);
     }
   };
+
+  if (step2) {
+    return <LoginOtp email={step2.email} challenge={step2.challenge} onBack={() => setStep2(null)} />;
+  }
 
   return (
     <AuthLayout title="Welcome" subtitle="Please enter your login details">

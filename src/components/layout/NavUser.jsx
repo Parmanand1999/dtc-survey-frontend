@@ -29,8 +29,9 @@ const UserInfo = ({ user }) => (
       </AvatarFallback>
     </Avatar>
     <div className="grid flex-1 text-left text-sm leading-tight">
-      <span className="truncate font-semibold text-foreground">{user?.name}</span>
-      <span className="truncate text-xs text-muted-foreground font-medium">{user?.email}</span>
+      {/* No colour of its own: it follows the dark sidebar and the light menu */}
+      <span className="truncate font-semibold">{user?.name}</span>
+      <span className="truncate text-xs opacity-75 font-medium">{user?.email}</span>
     </div>
   </>
 )
@@ -52,7 +53,7 @@ export function NavUser() {
         }
       >
         <UserInfo user={user} />
-        <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground" />
+        <ChevronsUpDownIcon className="ml-auto size-4 opacity-75" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-fit"
@@ -61,7 +62,7 @@ export function NavUser() {
         sideOffset={4}>
         <DropdownMenuGroup>
           <DropdownMenuLabel className="p-0 font-normal">
-            <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+            <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm text-popover-foreground">
               <UserInfo user={user} />
             </div>
           </DropdownMenuLabel>

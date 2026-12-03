@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Same rules as the backend (auth.validation.js), so most mistakes are caught before any API call.
-// Used by login, forgot/reset/change password and signup.
+// Used by login, activate, forgot/reset/change password and the officers form.
 
 export const emailSchema = z
   .string()
