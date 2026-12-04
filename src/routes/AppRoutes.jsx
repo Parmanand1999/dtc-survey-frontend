@@ -19,6 +19,8 @@ const MainLayout = lazy(() => import("@/layouts/MainLayout"));
 const Login = lazy(() => import("@/features/AuthService/Login"));
 const DashBoard = lazy(() => import("@/features/DashBoard/DashBoard"));
 const UsersPage = lazy(() => import("@/features/Users/UsersPage"));
+const AdminLayout = lazy(() => import("@/features/Admin/AdminLayout"));
+const AuditLogPage = lazy(() => import("@/features/Audit/AuditLogPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -83,8 +85,18 @@ export const APP_ROUTES = [
                 element: <PermissionGuard permission={PERMISSIONS.USERS_MANAGE} />,
                 children: [
                     {
-                        path: "/users",
-                        element: (<LazyWrapper><UsersPage /></LazyWrapper>),
+                        path: "/admin",
+                        element: (<LazyWrapper><AdminLayout /></LazyWrapper>),
+                        children: [
+                            { index: true, element: <Navigate to="/admin/officers" replace /> },
+                            { path: "officers", element: (<LazyWrapper><UsersPage /></LazyWrapper>) },
+                            {
+                                element: <PermissionGuard permission={PERMISSIONS.AUDIT_VIEW} />,
+                                children: [
+                                    { path: "audit-log", element: (<LazyWrapper><AuditLogPage /></LazyWrapper>) },
+                                ],
+                            },
+                        ],
                     },
                 ],
             },

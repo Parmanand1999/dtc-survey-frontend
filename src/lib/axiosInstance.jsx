@@ -2,6 +2,7 @@ import useAuthStore from "@/store/useAuthStore";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { getErrorCode } from "@/utils/apiError";
+import { markRefreshed } from "@/utils/sessionActivity";
 
 // The "/api/v1" prefix lives only here, so service files just write "/auth/login".
 const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1`;
@@ -37,6 +38,7 @@ async function refreshSession() {
     await wait(1000);
     await callRefresh();
   }
+  markRefreshed();
 }
 
 // Only ONE refresh at a time: if 3 requests expire together, all 3 wait for the same refresh.
@@ -48,6 +50,16 @@ function refreshOnce() {
     });
   }
   return refreshing;
+}
+
+// Called while the officer is active, so the backend does not end the session as idle.
+export async function keepSessionAlive() {
+  markRefreshed(); // set first, so the next tick does not start a second try
+  try {
+    await refreshOnce();
+  } catch (error) {
+    if (error.response?.status === 401) endSession(); // network problems are retried later
+  }
 }
 
 // Session is over: forget the user. ProtectedLayout then shows the login page by itself.

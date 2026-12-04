@@ -5,6 +5,8 @@ import { z } from "zod";
 import { Link } from "react-router-dom";
 import { loginWithEmail } from "@/Services/authService";
 import { getErrorCode, getErrorDetails } from "@/utils/apiError";
+import { clearSignedOutIdle, wasSignedOutIdle } from "@/utils/sessionActivity";
+import { APP_CONFIG } from "@/config/appConfig";
 import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
 import { emailSchema, passwordSchema } from "./authSchemas";
 import { showAuthError } from "./authErrors";
@@ -21,6 +23,7 @@ const loginSchema = z.object({
 const Login = () => {
   const [loading, setLoading] = useState(false);
   const [step2, setStep2] = useState(null); // { email, challenge } once the password was accepted
+  const [idleNotice, setIdleNotice] = useState(wasSignedOutIdle);
 
   const {
     register,
@@ -38,6 +41,8 @@ const Login = () => {
     try {
       const res = await loginWithEmail(formData);
       resetField("password"); // do not keep the password while waiting for the code
+      clearSignedOutIdle();
+      setIdleNotice(false);
       setStep2({ email: formData.email, challenge: res.data.data });
     } catch (error) {
       // 422: put each backend field error under its input instead of a toast.
@@ -60,6 +65,11 @@ const Login = () => {
     <AuthLayout title="Welcome" subtitle="Please enter your login details">
       {/* noValidate: let Zod show the messages instead of the browser's own popups */}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {idleNotice && (
+          <p role="status" className="rounded-md bg-warning px-3 py-2 text-xs text-warning-foreground">
+            Your session ended after {APP_CONFIG.idleMinutes} minutes without activity. Please sign in again.
+          </p>
+        )}
         <AuthField
           id="email"
           label="Email"
@@ -89,6 +99,7 @@ const Login = () => {
         </div>
 
         <AuthSubmitButton loading={loading}>Sign In</AuthSubmitButton>
+        <p className="text-center text-xs text-blue-100/90">Accounts are created by the DTC administrator.</p>
       </form>
     </AuthLayout>
   );

@@ -6,6 +6,7 @@ import useAuthStore from "@/store/useAuthStore";
 import { getMeApi } from "@/Services/authService";
 import { SIDEBAR_NAV_ITEMS } from "@/constants/routes";
 import { APP_CONFIG } from "@/config/appConfig";
+import IdleTimeout from "@/features/Session/IdleTimeout";
 
 // Header title = the sidebar item for this page (same name in the menu and the header).
 // "/users/123" also matches the "/users" item. Pages that are not in the menu are listed here.
@@ -34,6 +35,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f8fafc] text-slate-800 font-sans">
+      {!APP_CONFIG.bypassAuth && <IdleTimeout />}
       <SidebarProvider>
         <AppSidebar />
 

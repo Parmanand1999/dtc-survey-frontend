@@ -14,8 +14,8 @@ export const SIDEBAR_NAV_GROUPS = [
         permission: PERMISSIONS.DASHBOARD_VIEW,
       },
       {
-        title: "Officers",
-        url: "/users",
+        title: "Admin",
+        url: "/admin",
         icon: Users,
         permission: PERMISSIONS.USERS_MANAGE,
       },

@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { getMeApi, resendLoginOtpApi, verifyLoginOtpApi } from "@/Services/authService";
 import useAuthStore from "@/store/useAuthStore";
 import { getErrorCode } from "@/utils/apiError";
+import { startSessionClock } from "@/utils/sessionActivity";
 import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
 import { showAuthError } from "./authErrors";
 
@@ -61,6 +62,7 @@ const LoginOtp = ({ email, challenge, onBack }) => {
       const me = await getMeApi();
       const { user, permissions } = me.data.data;
 
+      startSessionClock();
       login({ user, permissions });
       toast.success(`Welcome, ${user.name}!`);
       navigate("/", { replace: true });

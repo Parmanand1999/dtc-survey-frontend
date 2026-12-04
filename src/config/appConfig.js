@@ -10,6 +10,10 @@ export const APP_CONFIG = {
     appName: "DTC Citizen Connect",
     appShortName: "DTC",
 
+    // Sign out after this long without activity. Keep equal to SESSION_IDLE_MINUTES in the backend.
+    idleMinutes: 30,
+    idleWarningSeconds: 60,
+
     bypassAuth: isDev && DEV_BYPASS_AUTH,
     enableRBAC: !(isDev && DEV_DISABLE_RBAC),
 };
