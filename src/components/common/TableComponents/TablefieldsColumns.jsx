@@ -1,0 +1,89 @@
+import { formatDate } from "@/utils/formatDate";
+
+// All table column definitions live here. A page imports a getXColumns() function and passes it
+// to DataTable; the page itself never writes a `columns` array.
+
+// ---------- Officers table (Users page) ----------
+
+export const USER_STATUS = {
+  active: { label: "Active", className: "bg-success text-success-foreground" },
+  invited: { label: "Invited", className: "bg-info text-info-foreground" },
+  disabled: { label: "Disabled", className: "bg-secondary text-secondary-foreground" },
+};
+
+// Button text for each row action. The page decides what each action does.
+export const USER_ACTION_LABELS = {
+  disable: "Disable",
+  enable: "Enable",
+  unlock: "Unlock",
+  resend: "Resend invite",
+};
+
+// Which row actions make sense for this user. Nobody can disable their own account.
+export const userActionsFor = (user, selfId) => {
+  const list = [];
+  if (user.status === "invited") list.push("resend");
+  if (user.status === "locked") list.push("unlock");
+  if (user.status === "disabled") list.push("enable");
+  else if (user.userId !== selfId) list.push("disable");
+  return list;
+};
+
+// onEdit(user) opens the edit form. onAction(type, user) asks for confirmation of a row action.
+export const getUserColumns = ({ selfId, onEdit, onAction }) => [
+  {
+    accessorKey: "name",
+    header: "Name",
+    cell: ({ row }) => <span className="font-semibold">{row.original.name}</span>,
+  },
+  { accessorKey: "email", header: "Email" },
+  {
+    accessorKey: "mobile",
+    header: "Mobile",
+    cell: ({ row }) => row.original.mobile ?? "—",
+  },
+  {
+    accessorKey: "role",
+    header: "Role",
+    cell: ({ row }) => <span className="capitalize">{row.original.role}</span>,
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const chip = USER_STATUS[row.original.status];
+      return (
+        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>
+          {chip?.label ?? row.original.status}
+        </span>
+      );
+    },
+  },
+  {
+    accessorKey: "lastLoginAt",
+    header: "Last sign-in",
+    cell: ({ row }) =>
+      row.original.lastLoginAt ? formatDate(row.original.lastLoginAt, "d MMM yyyy, h:mm a") : "Never",
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <div className="flex gap-3 whitespace-nowrap text-xs font-semibold text-primary">
+        <button type="button" className="cursor-pointer hover:underline" onClick={() => onEdit(row.original)}>
+          Edit
+        </button>
+        {userActionsFor(row.original, selfId).map((type) => (
+          <button
+            key={type}
+            type="button"
+            className="cursor-pointer hover:underline"
+            onClick={() => onAction(type, row.original)}
+          >
+            {USER_ACTION_LABELS[type]}
+          </button>
+        ))}
+      </div>
+    ),
+  },
+];

@@ -11,52 +11,36 @@ import { ROLE_OPTIONS } from "@/constants/roles";
 import { listUsersApi, resendInviteApi, unlockUserApi, updateUserStatusApi } from "@/Services/userService";
 import { getMeApi } from "@/Services/authService";
 import { getErrorMessage } from "@/utils/apiError";
-import { formatDate } from "@/utils/formatDate";
+import {
+  USER_ACTION_LABELS,
+  USER_STATUS,
+  getUserColumns,
+} from "@/components/common/TableComponents/TablefieldsColumns";
 import UserFormDialog from "./UserFormDialog";
 
-const STATUS = {
-  active: { label: "Active", className: "bg-success text-success-foreground" },
-  invited: { label: "Invited", className: "bg-info text-info-foreground" },
-  locked: { label: "Locked", className: "bg-warning text-warning-foreground" },
-  disabled: { label: "Disabled", className: "bg-secondary text-secondary-foreground" },
-};
-
 // What each row action asks before doing it, which API it calls and what it says afterwards.
+// The button text lives in TablefieldsColumns (USER_ACTION_LABELS).
 const ACTIONS = {
   disable: {
-    button: "Disable",
     question: (u) => `Disable ${u.name}? They will be signed out on every device.`,
     run: (u) => updateUserStatusApi(u.userId, "disabled"),
     done: () => "Account disabled.",
   },
   enable: {
-    button: "Enable",
     question: (u) => `Enable ${u.name} again?`,
     run: (u) => updateUserStatusApi(u.userId, "active"),
     done: () => "Account enabled.",
   },
   unlock: {
-    button: "Unlock",
     question: (u) => `Unlock ${u.name}?`,
     run: (u) => unlockUserApi(u.userId),
     done: () => "Account unlocked.",
   },
   resend: {
-    button: "Resend invite",
     question: (u) => `Send a new invitation email to ${u.email}? The old link will stop working.`,
     run: (u) => resendInviteApi(u.userId),
     done: (data) => (data.inviteSent ? "Invitation sent." : null),
   },
-};
-
-// Which actions make sense for this user. Nobody can disable their own account.
-const actionsFor = (user, selfId) => {
-  const list = [];
-  if (user.status === "invited") list.push("resend");
-  if (user.status === "locked") list.push("unlock");
-  if (user.status === "disabled") list.push("enable");
-  else if (user.userId !== selfId) list.push("disable");
-  return list;
 };
 
 const selectClass = "h-9 rounded-lg border border-input bg-card px-2 text-xs";
@@ -136,46 +120,11 @@ const UsersPage = () => {
     }
   };
 
-  const columns = [
-    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="font-semibold">{row.original.name}</span> },
-    { accessorKey: "email", header: "Email" },
-    { accessorKey: "mobile", header: "Mobile", cell: ({ row }) => row.original.mobile ?? "—" },
-    { accessorKey: "role", header: "Role", cell: ({ row }) => <span className="capitalize">{row.original.role}</span> },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const chip = STATUS[row.original.status];
-        return <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>{chip?.label ?? row.original.status}</span>;
-      },
-    },
-    {
-      accessorKey: "lastLoginAt",
-      header: "Last sign-in",
-      cell: ({ row }) => (row.original.lastLoginAt ? formatDate(row.original.lastLoginAt, "d MMM yyyy, h:mm a") : "Never"),
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
-        <div className="flex gap-3 whitespace-nowrap text-xs font-semibold text-primary">
-          <button type="button" className="cursor-pointer hover:underline" onClick={() => setEditor({ user: row.original })}>
-            Edit
-          </button>
-          {actionsFor(row.original, selfId).map((type) => (
-            <button
-              key={type}
-              type="button"
-              className="cursor-pointer hover:underline"
-              onClick={() => setConfirm({ type, user: row.original })}
-            >
-              {ACTIONS[type].button}
-            </button>
-          ))}
-        </div>
-      ),
-    },
-  ];
+  const columns = getUserColumns({
+    selfId,
+    onEdit: (user) => setEditor({ user }),
+    onAction: (type, user) => setConfirm({ type, user }),
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -215,7 +164,7 @@ const UsersPage = () => {
           }}
         >
           <option value="">All statuses</option>
-          {Object.entries(STATUS).map(([value, { label }]) => (
+          {Object.entries(USER_STATUS).map(([value, { label }]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -250,7 +199,7 @@ const UsersPage = () => {
         handleCancel={() => !working && setConfirm(null)}
         loading={working}
         type={confirm?.type === "disable" ? "warning" : "info"}
-        buttonText={confirm ? ACTIONS[confirm.type].button : ""}
+        buttonText={confirm ? USER_ACTION_LABELS[confirm.type] : ""}
         fullDescTex={confirm ? ACTIONS[confirm.type].question(confirm.user) : ""}
         confButtonCassName={confirm?.type === "disable" ? undefined : "bg-primary"}
       />
