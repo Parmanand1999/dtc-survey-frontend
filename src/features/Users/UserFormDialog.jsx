@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import CustomButton from "@/components/common/Buttons/CustomButton";
+import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { ROLES, ROLE_OPTIONS } from "@/constants/roles";
 import { createUserApi, updateUserApi } from "@/Services/userService";
 import { getErrorCode, getErrorDetails, getErrorMessage } from "@/utils/apiError";
@@ -46,7 +47,19 @@ const UserFormDialog = ({ user, isSelf, onClose, onSaved }) => {
     },
   });
 
-  const onSubmit = async ({ email, role, ...rest }) => {
+  // A role change is asked about first. { email, role, ...rest } waits here until the admin agrees.
+  const [pendingRoleChange, setPendingRoleChange] = useState(null);
+  const roleLabel = (value) => ROLE_OPTIONS.find((option) => option.value === value)?.label ?? value;
+
+  const onSubmit = (data) => {
+    if (isEdit && !isSelf && data.role !== user.role) {
+      setPendingRoleChange(data);
+      return;
+    }
+    return save(data);
+  };
+
+  const save = async ({ email, role, ...rest }) => {
     setSaving(true);
     try {
       if (isEdit) {
@@ -71,6 +84,7 @@ const UserFormDialog = ({ user, isSelf, onClose, onSaved }) => {
       }
     } finally {
       setSaving(false);
+      setPendingRoleChange(null);
     }
   };
 
@@ -121,6 +135,21 @@ const UserFormDialog = ({ user, isSelf, onClose, onSaved }) => {
             </CustomButton>
           </div>
         </form>
+
+        <ConfirmationModal
+          openConfirmModal={Boolean(pendingRoleChange)}
+          handleConfirmation={() => save(pendingRoleChange)}
+          handleCancel={() => !saving && setPendingRoleChange(null)}
+          loading={saving}
+          type="warning"
+          buttonText="Change role"
+          fullDescTex={
+            pendingRoleChange
+              ? `Change ${user.name} from ${roleLabel(user.role)} to ${roleLabel(pendingRoleChange.role)}? The new permissions apply on their next request.`
+              : ""
+          }
+          confButtonCassName="bg-primary"
+        />
       </DialogContent>
     </Dialog>
   );

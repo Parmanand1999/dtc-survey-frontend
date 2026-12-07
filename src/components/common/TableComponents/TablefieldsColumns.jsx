@@ -8,6 +8,7 @@ import { formatDate } from "@/utils/formatDate";
 export const USER_STATUS = {
   active: { label: "Active", className: "bg-success text-success-foreground" },
   invited: { label: "Invited", className: "bg-info text-info-foreground" },
+  locked: { label: "Locked", className: "bg-warning text-warning-foreground" },
   disabled: { label: "Disabled", className: "bg-secondary text-secondary-foreground" },
 };
 
