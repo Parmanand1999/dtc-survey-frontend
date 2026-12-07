@@ -22,6 +22,7 @@ const UsersPage = lazy(() => import("@/features/Users/UsersPage"));
 const AdminLayout = lazy(() => import("@/features/Admin/AdminLayout"));
 const AuditLogPage = lazy(() => import("@/features/Audit/AuditLogPage"));
 const RolesPage = lazy(() => import("@/features/Roles/RolesPage"));
+const SettingsPage = lazy(() => import("@/features/Settings/SettingsPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -100,6 +101,13 @@ export const APP_ROUTES = [
                             },
                         ],
                     },
+                ],
+            },
+            {
+                // Top-level menu item "Settings" (as in the prototype), admin only.
+                element: <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE} />,
+                children: [
+                    { path: "/settings", element: (<LazyWrapper><SettingsPage /></LazyWrapper>) },
                 ],
             },
             // DTC module routes (requirements, review...) will be added here step by step,

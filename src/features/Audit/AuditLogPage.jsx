@@ -13,6 +13,7 @@ const CATEGORIES = [
   { value: "sign_in", label: "Sign-in" },
   { value: "export", label: "Export" },
   { value: "user_changes", label: "User changes" },
+  { value: "settings", label: "Settings" },
 ];
 
 const PERIODS = [

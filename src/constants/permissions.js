@@ -11,4 +11,5 @@ export const PERMISSIONS = Object.freeze({
   USERS_MANAGE: "users:manage",
   MASTERDATA_MANAGE: "masterdata:manage",
   AUDIT_VIEW: "audit:view",
+  SETTINGS_MANAGE: "settings:manage",
 });
