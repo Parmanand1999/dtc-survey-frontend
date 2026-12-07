@@ -14,6 +14,7 @@ const CATEGORIES = [
   { value: "export", label: "Export" },
   { value: "user_changes", label: "User changes" },
   { value: "settings", label: "Settings" },
+  { value: "incidents", label: "Incidents" },
 ];
 
 const PERIODS = [

@@ -1,4 +1,4 @@
-import { formatDate } from "@/utils/formatDate";
+import { formatDate, formatIst } from "@/utils/formatDate";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
 // to DataTable; the page itself never writes a `columns` array.
@@ -85,6 +85,74 @@ export const getUserColumns = ({ selfId, onEdit, onAction }) => [
           </button>
         ))}
       </div>
+    ),
+  },
+];
+
+// ---------- Incident log table (Settings > Incident log) ----------
+
+export const INCIDENT_STATUS = {
+  open: { label: "Open", className: "bg-warning text-warning-foreground" },
+  closed: { label: "Closed", className: "bg-success text-success-foreground" },
+};
+
+// onEdit(incident) opens the edit form. There is no delete: incidents are never removed.
+export const getIncidentColumns = ({ onEdit }) => [
+  {
+    accessorKey: "startedAt",
+    header: "Started",
+    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.startedAt)}</span>,
+  },
+  {
+    accessorKey: "typeLabel",
+    header: "Type",
+    cell: ({ row }) => <span className="whitespace-nowrap font-semibold">{row.original.typeLabel}</span>,
+  },
+  {
+    accessorKey: "description",
+    header: "What happened",
+    cell: ({ row }) => <span className="block max-w-72 whitespace-normal">{row.original.description}</span>,
+  },
+  {
+    accessorKey: "notifiedAt",
+    header: "DTC notified",
+    cell: ({ row }) =>
+      row.original.notifiedAt ? (
+        <span className="whitespace-nowrap">{formatIst(row.original.notifiedAt)}</span>
+      ) : (
+        "Not yet"
+      ),
+  },
+  {
+    accessorKey: "rootCause",
+    header: "Root cause",
+    cell: ({ row }) => (
+      <span className="block max-w-72 whitespace-normal">{row.original.rootCause ?? "—"}</span>
+    ),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const chip = INCIDENT_STATUS[row.original.status];
+      return (
+        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>
+          {chip?.label ?? row.original.status}
+        </span>
+      );
+    },
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <button
+        type="button"
+        className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+        onClick={() => onEdit(row.original)}
+      >
+        Edit
+      </button>
     ),
   },
 ];
