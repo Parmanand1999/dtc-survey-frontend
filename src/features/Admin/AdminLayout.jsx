@@ -3,9 +3,10 @@ import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 
 // The "Admin" menu page and its tabs (as in the prototype).
-// Roles and Complete data export are added here when they are built.
+// Complete data export is added here when it is built.
 const TABS = [
   { to: "/admin/officers", label: "Officers", permission: PERMISSIONS.USERS_MANAGE },
+  { to: "/admin/roles", label: "Roles", permission: PERMISSIONS.USERS_MANAGE },
   { to: "/admin/audit-log", label: "Audit log", permission: PERMISSIONS.AUDIT_VIEW },
 ];
 
