@@ -6,7 +6,7 @@ import CustomButton from "@/components/common/Buttons/CustomButton";
 import { exportAuditLogsApi, listAuditLogsApi } from "@/Services/auditService";
 import { listUsersApi } from "@/Services/userService";
 import { getErrorMessage } from "@/utils/apiError";
-import { formatDate } from "@/utils/formatDate";
+import { formatIst } from "@/utils/formatDate";
 
 const CATEGORIES = [
   { value: "", label: "All actions" },
@@ -29,7 +29,7 @@ const istDay = (daysAgo) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now() - daysAgo * 86400000);
 
 const columns = [
-  { accessorKey: "at", header: "When", cell: ({ row }) => formatDate(row.original.at, "d MMM yyyy, h:mm a") },
+  { accessorKey: "at", header: "When", cell: ({ row }) => formatIst(row.original.at) },
   {
     accessorKey: "userName",
     header: "User",

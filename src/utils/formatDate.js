@@ -9,7 +9,7 @@ export const formatDate = (isoString, formatString = "dd-MM-yyyy") => {
 };
 
 // Indian time, whatever zone the browser is in: "24 Nov 2026, 2:10 am".
-// The incident log shows times this way because the API keeps them in UTC.
+// The incident log and audit log show times this way because the API keeps them in UTC.
 const istFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
   day: "numeric",
