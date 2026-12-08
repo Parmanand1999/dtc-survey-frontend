@@ -156,3 +156,77 @@ export const getIncidentColumns = ({ onEdit }) => [
     ),
   },
 ];
+
+// ---------- Support ticket table (Settings > Support) ----------
+
+export const TICKET_STATUS = {
+  open: { label: "Open", className: "bg-warning text-warning-foreground" },
+  in_progress: { label: "In progress", className: "bg-info text-info-foreground" },
+  resolved: { label: "Resolved", className: "bg-success text-success-foreground" },
+};
+
+// A date in Indian time on one line, or `empty` when there is none yet
+const istCell = (value, empty) => (value ? <span className="whitespace-nowrap">{formatIst(value)}</span> : empty);
+
+// onEdit(ticket) opens the update form. There is no delete: tickets are never removed.
+export const getTicketColumns = ({ onEdit }) => [
+  {
+    accessorKey: "ticketNo",
+    header: "Ticket",
+    cell: ({ row }) => <span className="whitespace-nowrap font-mono text-xs">{row.original.ticketNo}</span>,
+  },
+  {
+    accessorKey: "raisedAt",
+    header: "Raised",
+    cell: ({ row }) => istCell(row.original.raisedAt, "—"),
+  },
+  {
+    accessorKey: "severity",
+    header: "Severity",
+    cell: ({ row }) => (
+      <span className={row.original.severity === "critical" ? "font-semibold text-destructive" : ""}>
+        {row.original.severityLabel}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "subject",
+    header: "Subject",
+    cell: ({ row }) => <span className="block max-w-80 whitespace-normal">{row.original.subject}</span>,
+  },
+  {
+    accessorKey: "acknowledgedAt",
+    header: "Acknowledged",
+    cell: ({ row }) => istCell(row.original.acknowledgedAt, "Not yet"),
+  },
+  {
+    accessorKey: "resolvedAt",
+    header: "Resolved",
+    cell: ({ row }) => istCell(row.original.resolvedAt, "—"),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const chip = TICKET_STATUS[row.original.status];
+      return (
+        <span className={`whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>
+          {chip?.label ?? row.original.status}
+        </span>
+      );
+    },
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <button
+        type="button"
+        className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+        onClick={() => onEdit(row.original)}
+      >
+        Edit
+      </button>
+    ),
+  },
+];

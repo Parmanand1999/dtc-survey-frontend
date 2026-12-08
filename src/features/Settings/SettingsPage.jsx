@@ -1,12 +1,14 @@
 import { useState } from "react";
 import IncidentLog from "./IncidentLog";
 import ReportsSettings from "./ReportsSettings";
+import SupportTickets from "./SupportTickets";
 
-// The Settings screen (admin only). Tabs follow the prototype; Retention and deletion and
-// Support and service reports are added here when those features are built.
+// The Settings screen (admin only). Tabs follow the prototype; Retention and deletion is added here
+// when it is built, and "Support" gets the monthly service reports later.
 const TABS = [
   { id: "reports", label: "Reports and general", Panel: ReportsSettings },
   { id: "incidents", label: "Incident log", Panel: IncidentLog },
+  { id: "support", label: "Support", Panel: SupportTickets },
 ];
 
 const SettingsPage = () => {
