@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, Users } from "lucide-react";
+import { LayoutDashboard, LifeBuoy, Settings, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import { PERMISSIONS } from "./permissions";
 
 // Sidebar menu. Each item shows only if the user has its `permission` (no permission = everyone).
@@ -23,6 +23,29 @@ export const SIDEBAR_NAV_GROUPS = [
         title: "Settings",
         url: "/settings",
         icon: Settings,
+        permission: PERMISSIONS.SETTINGS_MANAGE,
+      },
+    ],
+  },
+  {
+    groupLabel: "COMPLIANCE AND SUPPORT",
+    items: [
+      {
+        title: "Incident log",
+        url: "/incidents",
+        icon: TriangleAlert,
+        permission: PERMISSIONS.SETTINGS_MANAGE,
+      },
+      {
+        title: "Support",
+        url: "/support",
+        icon: LifeBuoy,
+        permission: PERMISSIONS.SETTINGS_MANAGE,
+      },
+      {
+        title: "Privacy notice",
+        url: "/privacy-notice",
+        icon: ShieldCheck,
         permission: PERMISSIONS.SETTINGS_MANAGE,
       },
     ],

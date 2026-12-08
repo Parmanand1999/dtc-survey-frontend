@@ -143,6 +143,9 @@ const ReportsSettings = () => {
             Periodic report schedule
           </h3>
           <p className="text-xs text-muted-foreground">Daily, weekly and monthly reports (RFP 7.12).</p>
+          <p className="text-xs font-medium text-foreground">
+            Your choices are saved now. Reports will be generated and sent once survey data is available.
+          </p>
         </div>
         <Table>
           <TableHeader>
@@ -224,7 +227,8 @@ const ReportsSettings = () => {
             Master data is stale after (days)
           </label>
           <p className="text-xs text-muted-foreground">
-            The dashboard shows a stale-data warning after this many days. Allowed: 1 to 365.
+            The dashboard will show a stale-data warning after this many days, once master data is available. Allowed: 1 to
+            365.
           </p>
           <Input
             id="staleAfterDays"

@@ -1,14 +1,12 @@
 import { useState } from "react";
-import IncidentLog from "./IncidentLog";
 import ReportsSettings from "./ReportsSettings";
-import SupportTickets from "./SupportTickets";
+import RetentionPanel from "./RetentionPanel";
 
-// The Settings screen (admin only). Tabs follow the prototype; Retention and deletion is added here
-// when it is built, and "Support" gets the monthly service reports later.
+// The Settings screen (admin only): things that are set once and change how the portal behaves.
+// Incident log, Support and Privacy notice have their own pages (menu group "Compliance and support").
 const TABS = [
   { id: "reports", label: "Reports and general", Panel: ReportsSettings },
-  { id: "incidents", label: "Incident log", Panel: IncidentLog },
-  { id: "support", label: "Support", Panel: SupportTickets },
+  { id: "retention", label: "Retention and deletion", Panel: RetentionPanel },
 ];
 
 const SettingsPage = () => {

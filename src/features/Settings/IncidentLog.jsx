@@ -14,7 +14,7 @@ const STATUS_OPTIONS = [
   { value: "closed", label: "Closed" },
 ];
 
-// The "Incident log" tab of the Settings screen (RFP 8.9): outages, unauthorised access, breaches.
+// "Incident log" menu page, admin only (RFP 8.9): outages, unauthorised access, breaches.
 // Newest first. Incidents can be recorded and edited, never deleted.
 const IncidentLog = () => {
   const [status, setStatus] = useState("");
@@ -60,10 +60,13 @@ const IncidentLog = () => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted-foreground">
-          Suspected breaches, outages and unauthorised access, with the time DTC was told. Incidents can be edited but
-          never deleted. Times are Indian time.
-        </p>
+        <div>
+          <h2 className="text-base font-semibold">Incident log</h2>
+          <p className="max-w-xl text-xs text-muted-foreground">
+            Suspected breaches, outages and unauthorised access, with the time DTC was told. Incidents can be edited but
+            never deleted. Times are Indian time.
+          </p>
+        </div>
         <CustomButton onClick={() => setEditor({ incident: null })}>
           <Plus className="h-4 w-4" /> Record incident
         </CustomButton>

@@ -230,3 +230,53 @@ export const getTicketColumns = ({ onEdit }) => [
     ),
   },
 ];
+
+// ---------- Retention and deletion tables (Settings > Retention and deletion) ----------
+// Both are history: there is no edit or delete.
+
+// onView(notice) shows the full text. `currentId` marks the version in use.
+export const getPrivacyNoticeColumns = ({ onView, currentId }) => [
+  {
+    accessorKey: "version",
+    header: "Version",
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap font-semibold">
+        {row.original.version}
+        {row.original.noticeId === currentId && (
+          <span className="ml-2 rounded-lg bg-success px-2 py-1 text-xs text-success-foreground">In use</span>
+        )}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "approvedAt",
+    header: "Approved on",
+    cell: ({ row }) => istCell(row.original.approvedAt, "—"),
+  },
+  { accessorKey: "approvedByName", header: "Approved by", cell: ({ row }) => row.original.approvedByName },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <button
+        type="button"
+        className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+        onClick={() => onView(row.original)}
+      >
+        View text
+      </button>
+    ),
+  },
+];
+
+export const deletionRunColumns = [
+  { accessorKey: "ranAt", header: "Deleted on", cell: ({ row }) => istCell(row.original.ranAt, "—") },
+  {
+    accessorKey: "scope",
+    header: "What was deleted",
+    cell: ({ row }) => <span className="block max-w-80 whitespace-normal">{row.original.scope}</span>,
+  },
+  { accessorKey: "recordCount", header: "Records", cell: ({ row }) => row.original.recordCount },
+  { accessorKey: "certificateNo", header: "Certificate", cell: ({ row }) => row.original.certificateNo ?? "—" },
+  { accessorKey: "approvedByName", header: "Approved by", cell: ({ row }) => row.original.approvedByName },
+];

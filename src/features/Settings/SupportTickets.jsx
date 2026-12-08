@@ -27,7 +27,7 @@ const FilterSelect = ({ label, allLabel, value, onChange, options }) => (
   </label>
 );
 
-// The "Support" tab of the Settings screen (RFP 9.1, 9.2, 9.4).
+// "Support" menu page, admin only (RFP 9.1, 9.2, 9.4).
 // Newest first. Tickets can be raised and updated, never deleted.
 const SupportTickets = () => {
   const [status, setStatus] = useState("");
@@ -75,10 +75,13 @@ const SupportTickets = () => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted-foreground">
-          Support is Monday to Saturday, 9 AM to 6 PM. Each request is acknowledged within 4 working hours. Times are
-          Indian time.
-        </p>
+        <div>
+          <h2 className="text-base font-semibold">Support tickets</h2>
+          <p className="max-w-xl text-xs text-muted-foreground">
+            Support is Monday to Saturday, 9 AM to 6 PM. Each request is acknowledged within 4 working hours. Times are
+            Indian time.
+          </p>
+        </div>
         <CustomButton onClick={() => setEditor({ ticket: null })}>
           <Plus className="h-4 w-4" /> Raise a ticket
         </CustomButton>

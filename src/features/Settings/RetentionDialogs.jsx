@@ -1,0 +1,147 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "react-toastify";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import CustomButton from "@/components/common/Buttons/CustomButton";
+import { addPrivacyNoticeApi, recordDeletionRunApi } from "@/Services/settingsService";
+import { getErrorDetails, getErrorMessage } from "@/utils/apiError";
+import { formatIst } from "@/utils/formatDate";
+import { toIstInput } from "./incidentSchemas";
+import { buildDeletionRun, deletionRunSchema, privacyNoticeSchema } from "./retentionSchemas";
+
+const Field = ({ id, label, hint, error, children }) => (
+  <div className="space-y-1">
+    <label htmlFor={id} className="block text-xs font-semibold text-muted-foreground">
+      {label}
+    </label>
+    {children}
+    {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+    {error && <p className="text-xs font-medium text-destructive">{error.message}</p>}
+  </div>
+);
+
+const Shell = ({ title, onClose, children }) => (
+  <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <DialogContent className="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+      </DialogHeader>
+      {children}
+    </DialogContent>
+  </Dialog>
+);
+
+// The same form behaviour for both dialogs: check, send, show errors under the fields.
+const useSaveForm = ({ schema, defaultValues, send, success, onSaved }) => {
+  const [saving, setSaving] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(schema), defaultValues });
+
+  const submit = handleSubmit(async (values) => {
+    setSaving(true);
+    try {
+      await send(values);
+      toast.success(success);
+      onSaved();
+    } catch (error) {
+      // A message for a field (also "this version already exists") goes under that field
+      const details = getErrorDetails(error);
+      if (details.length) {
+        details.forEach(({ field, message }) => (field ? setError(field, { message }) : toast.error(message)));
+      } else if (error.response) {
+        toast.error(getErrorMessage(error));
+      }
+    } finally {
+      setSaving(false);
+    }
+  });
+
+  return { register, errors, submit, saving };
+};
+
+const Buttons = ({ onClose, saving, label }) => (
+  <div className="flex justify-end gap-2 pt-2">
+    <CustomButton variant="outline" onClick={onClose}>
+      Cancel
+    </CustomButton>
+    <CustomButton type="submit" loading={saving}>
+      {label}
+    </CustomButton>
+  </div>
+);
+
+export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
+  const { register, errors, submit, saving } = useSaveForm({
+    schema: privacyNoticeSchema,
+    defaultValues: { version: "", text: "" },
+    send: addPrivacyNoticeApi,
+    success: "Privacy notice version added.",
+    onSaved,
+  });
+
+  return (
+    <Shell title="Add privacy notice version" onClose={onClose}>
+      <form onSubmit={submit} noValidate className="grid gap-3">
+        <Field id="version" label="Version" hint="For example v1.0" error={errors.version}>
+          <Input id="version" maxLength={20} {...register("version")} />
+        </Field>
+        <Field id="text" label="Notice and consent text" error={errors.text}>
+          <Textarea id="text" rows={8} {...register("text")} />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          This version is in use as soon as you save, recorded as approved by you. It cannot be edited or removed later.
+        </p>
+        <Buttons onClose={onClose} saving={saving} label="Approve and save" />
+      </form>
+    </Shell>
+  );
+};
+
+export const ViewNoticeDialog = ({ notice, onClose }) => (
+  <Shell title={`Privacy notice ${notice.version}`} onClose={onClose}>
+    <p className="text-xs text-muted-foreground">
+      Approved by {notice.approvedByName} on {formatIst(notice.approvedAt)}
+    </p>
+    <p className="max-h-80 overflow-y-auto whitespace-pre-wrap text-sm">{notice.text}</p>
+  </Shell>
+);
+
+export const DeletionRunDialog = ({ onClose, onSaved }) => {
+  const { register, errors, submit, saving } = useSaveForm({
+    schema: deletionRunSchema,
+    defaultValues: { ranAt: "", scope: "", recordCount: "", certificateNo: "" },
+    send: (values) => recordDeletionRunApi(buildDeletionRun(values)),
+    success: "Deletion recorded.",
+    onSaved,
+  });
+
+  return (
+    <Shell title="Record a deletion" onClose={onClose}>
+      <form onSubmit={submit} noValidate className="grid gap-3">
+        <p className="text-xs text-muted-foreground">
+          This only records a deletion that was already done. Nothing is deleted by the portal.
+        </p>
+        <Field id="ranAt" label="Deleted on (Indian time)" error={errors.ranAt}>
+          <Input id="ranAt" type="datetime-local" max={toIstInput(new Date().toISOString())} {...register("ranAt")} />
+        </Field>
+        <Field id="scope" label="What was deleted" error={errors.scope}>
+          <Textarea id="scope" rows={3} {...register("scope")} />
+        </Field>
+        <Field id="recordCount" label="Number of records" error={errors.recordCount}>
+          <Input id="recordCount" inputMode="numeric" {...register("recordCount")} />
+        </Field>
+        <Field id="certificateNo" label="Certificate number (optional)" error={errors.certificateNo}>
+          <Input id="certificateNo" maxLength={100} {...register("certificateNo")} />
+        </Field>
+        <Buttons onClose={onClose} saving={saving} label="Record deletion" />
+      </form>
+    </Shell>
+  );
+};

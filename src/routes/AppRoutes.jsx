@@ -23,6 +23,9 @@ const AdminLayout = lazy(() => import("@/features/Admin/AdminLayout"));
 const AuditLogPage = lazy(() => import("@/features/Audit/AuditLogPage"));
 const RolesPage = lazy(() => import("@/features/Roles/RolesPage"));
 const SettingsPage = lazy(() => import("@/features/Settings/SettingsPage"));
+const IncidentLog = lazy(() => import("@/features/Settings/IncidentLog"));
+const SupportTickets = lazy(() => import("@/features/Settings/SupportTickets"));
+const PrivacyNoticePage = lazy(() => import("@/features/PrivacyNotice/PrivacyNoticePage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -104,10 +107,13 @@ export const APP_ROUTES = [
                 ],
             },
             {
-                // Top-level menu item "Settings" (as in the prototype), admin only.
+                // Admin only: "Settings", and the "Compliance and support" menu group.
                 element: <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE} />,
                 children: [
                     { path: "/settings", element: (<LazyWrapper><SettingsPage /></LazyWrapper>) },
+                    { path: "/incidents", element: (<LazyWrapper><IncidentLog /></LazyWrapper>) },
+                    { path: "/support", element: (<LazyWrapper><SupportTickets /></LazyWrapper>) },
+                    { path: "/privacy-notice", element: (<LazyWrapper><PrivacyNoticePage /></LazyWrapper>) },
                 ],
             },
             // DTC module routes (requirements, review...) will be added here step by step,
