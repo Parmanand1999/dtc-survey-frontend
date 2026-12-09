@@ -26,6 +26,7 @@ const SettingsPage = lazy(() => import("@/features/Settings/SettingsPage"));
 const IncidentLog = lazy(() => import("@/features/Settings/IncidentLog"));
 const SupportTickets = lazy(() => import("@/features/Settings/SupportTickets"));
 const PrivacyNoticePage = lazy(() => import("@/features/PrivacyNotice/PrivacyNoticePage"));
+const MasterDataPage = lazy(() => import("@/features/MasterData/MasterDataPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -75,6 +76,7 @@ export const APP_ROUTES = [
                             </LazyWrapper>
                         ),
                     },
+                    { path: "/master-data", element: (<LazyWrapper><MasterDataPage /></LazyWrapper>) },
                 ],
             },
             {

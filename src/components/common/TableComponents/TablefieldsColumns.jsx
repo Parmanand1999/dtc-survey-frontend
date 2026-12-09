@@ -280,3 +280,82 @@ export const deletionRunColumns = [
   { accessorKey: "certificateNo", header: "Certificate", cell: ({ row }) => row.original.certificateNo ?? "—" },
   { accessorKey: "approvedByName", header: "Approved by", cell: ({ row }) => row.original.approvedByName },
 ];
+
+// ---------- Master data tables (Master data page) ----------
+
+const MASTER_STATUS = {
+  active: { label: "Active", className: "bg-success text-success-foreground" },
+  inactive: { label: "Inactive", className: "bg-secondary text-secondary-foreground" },
+};
+const PLACE_TYPE_LABELS = { stop: "Bus stop", locality: "Locality" };
+const DIRECTION_LABELS = { up: "Up", down: "Down", circular: "Circular" };
+
+// "from 01-04-2024", "to 31-03-2024", both, or a dash when no date is set
+const effectiveText = ({ effectiveFrom, effectiveTo }) =>
+  [effectiveFrom && `from ${formatDate(effectiveFrom)}`, effectiveTo && `to ${formatDate(effectiveTo)}`]
+    .filter(Boolean)
+    .join(" ") || "—";
+
+const idColumn = (key, header) => ({
+  accessorKey: key,
+  header,
+  cell: ({ row }) => <span className="whitespace-nowrap font-mono text-xs">{row.original[key]}</span>,
+});
+
+const masterColumns = [
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const chip = MASTER_STATUS[row.original.status];
+      return (
+        <span className={`whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>
+          {chip?.label ?? row.original.status}
+        </span>
+      );
+    },
+  },
+  {
+    id: "effective",
+    header: "In force",
+    cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{effectiveText(row.original)}</span>,
+  },
+];
+
+export const placeColumns = [
+  idColumn("placeId", "ID"),
+  { accessorKey: "type", header: "Type", cell: ({ row }) => PLACE_TYPE_LABELS[row.original.type] ?? row.original.type },
+  { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="font-semibold">{row.original.name}</span> },
+  { accessorKey: "nameHi", header: "Hindi name", cell: ({ row }) => <span lang="hi">{row.original.nameHi ?? "—"}</span> },
+  {
+    accessorKey: "aliases",
+    header: "Other names",
+    cell: ({ row }) => <span className="block max-w-60 whitespace-normal">{row.original.aliases.join(", ") || "—"}</span>,
+  },
+  ...masterColumns,
+];
+
+export const routeColumns = [
+  idColumn("routeId", "ID"),
+  {
+    accessorKey: "routeNumber",
+    header: "Route",
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap font-semibold">
+        {row.original.routeNumber}
+        {row.original.variant && <span className="font-normal text-muted-foreground"> · {row.original.variant}</span>}
+      </span>
+    ),
+  },
+  { accessorKey: "direction", header: "Direction", cell: ({ row }) => DIRECTION_LABELS[row.original.direction] },
+  {
+    accessorKey: "stops",
+    header: "Stops in order",
+    cell: ({ row }) => (
+      <span className="block min-w-60 max-w-xl whitespace-normal">
+        {row.original.stops.map((stop) => stop.name ?? stop.placeId).join(" → ")}
+      </span>
+    ),
+  },
+  ...masterColumns,
+];
