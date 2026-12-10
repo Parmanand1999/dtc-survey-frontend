@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import { formatDate, formatIst } from "@/utils/formatDate";
+import { STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
 // to DataTable; the page itself never writes a `columns` array.
@@ -358,4 +360,80 @@ export const routeColumns = [
     ),
   },
   ...masterColumns,
+];
+
+// ---------- Requirements table (Requirements page) ----------
+
+const placeText = (place) => (place?.text ? place.text : "Not given");
+
+// Where a stop is not in the master data, a small mark tells the officer DTC still has to review it.
+const placeCell = (place) => (
+  <span className="block max-w-48 whitespace-normal">
+    {placeText(place)}
+    {place?.text && !place.matched && (
+      <span className="ml-1 rounded bg-warning px-1 text-[10px] font-semibold text-warning-foreground">unmatched</span>
+    )}
+  </span>
+);
+
+// `search` is the page's query string, so "back" from the detail page restores the same list.
+export const getRequirementColumns = ({ search }) => [
+  {
+    accessorKey: "requirementId",
+    header: "Requirement ID",
+    cell: ({ row }) => (
+      <Link
+        to={`/requirements/${row.original.requirementId}`}
+        state={{ from: `/requirements${search}` }}
+        className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
+      >
+        {row.original.requirementId}
+      </Link>
+    ),
+  },
+  {
+    id: "journey",
+    header: "Origin → Destination",
+    cell: ({ row }) => (
+      <span className="flex items-center gap-1">
+        {placeCell(row.original.origin)}
+        <span aria-hidden="true">→</span>
+        {placeCell(row.original.destination)}
+      </span>
+    ),
+  },
+  { accessorKey: "morningBand", header: "Morning", cell: ({ row }) => labelFor("band", row.original.morningBand) },
+  { accessorKey: "eveningBand", header: "Evening", cell: ({ row }) => labelFor("band", row.original.eveningBand) },
+  {
+    accessorKey: "journeyFrequency",
+    header: "Frequency",
+    cell: ({ row }) => labelFor("journeyFrequency", row.original.journeyFrequency),
+  },
+  {
+    accessorKey: "phone",
+    header: "Mobile",
+    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.phone}</span>,
+  },
+  { accessorKey: "version", header: "Version", cell: ({ row }) => `v${row.original.version}` },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <span className="flex flex-col items-start gap-1">
+        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${STATUS_CHIP[row.original.status] ?? ""}`}>
+          {labelFor("status", row.original.status)}
+        </span>
+        {row.original.needsReview && (
+          <span className="rounded-lg bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
+            Needs review
+          </span>
+        )}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "createdAt",
+    header: "Received",
+    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
+  },
 ];

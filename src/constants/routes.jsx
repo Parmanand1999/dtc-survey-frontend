@@ -1,4 +1,4 @@
-import { LayoutDashboard, LifeBuoy, MapPin, Settings, ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LifeBuoy, MapPin, Settings, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import { PERMISSIONS } from "./permissions";
 
 // Sidebar menu. Each item shows only if the user has its `permission` (no permission = everyone).
@@ -12,6 +12,12 @@ export const SIDEBAR_NAV_GROUPS = [
         url: "/",
         icon: LayoutDashboard,
         permission: PERMISSIONS.DASHBOARD_VIEW,
+      },
+      {
+        title: "Requirements",
+        url: "/requirements",
+        icon: ClipboardList,
+        permission: PERMISSIONS.REQUIREMENTS_VIEW,
       },
       {
         title: "Master data",

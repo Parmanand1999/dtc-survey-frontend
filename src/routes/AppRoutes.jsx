@@ -27,6 +27,8 @@ const IncidentLog = lazy(() => import("@/features/Settings/IncidentLog"));
 const SupportTickets = lazy(() => import("@/features/Settings/SupportTickets"));
 const PrivacyNoticePage = lazy(() => import("@/features/PrivacyNotice/PrivacyNoticePage"));
 const MasterDataPage = lazy(() => import("@/features/MasterData/MasterDataPage"));
+const RequirementsPage = lazy(() => import("@/features/Requirements/RequirementsPage"));
+const RequirementDetailPage = lazy(() => import("@/features/Requirements/RequirementDetailPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -77,6 +79,14 @@ export const APP_ROUTES = [
                         ),
                     },
                     { path: "/master-data", element: (<LazyWrapper><MasterDataPage /></LazyWrapper>) },
+                ],
+            },
+            {
+                // Admin and officer. Mobile numbers are masked; only an admin can reveal one.
+                element: <PermissionGuard permission={PERMISSIONS.REQUIREMENTS_VIEW} />,
+                children: [
+                    { path: "/requirements", element: (<LazyWrapper><RequirementsPage /></LazyWrapper>) },
+                    { path: "/requirements/:requirementId", element: (<LazyWrapper><RequirementDetailPage /></LazyWrapper>) },
                 ],
             },
             {

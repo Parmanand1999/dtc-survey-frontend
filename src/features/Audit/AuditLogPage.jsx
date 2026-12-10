@@ -16,6 +16,8 @@ const CATEGORIES = [
   { value: "settings", label: "Settings" },
   { value: "incidents", label: "Incidents" },
   { value: "tickets", label: "Tickets" },
+  { value: "requirements", label: "Requirements" },
+  { value: "issues", label: "Issues" },
 ];
 
 const PERIODS = [
