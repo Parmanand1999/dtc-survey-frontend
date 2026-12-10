@@ -42,7 +42,7 @@ const LABELS = {
   },
 };
 
-const humanise = (code) => {
+export const humanise = (code) => {
   const text = String(code).replace(/(\d)_(\d)/g, "$1–$2").replaceAll("_", " ").trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };

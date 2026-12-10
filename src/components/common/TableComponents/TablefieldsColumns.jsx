@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatDate, formatIst } from "@/utils/formatDate";
 import { STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
+import { ISSUE_STATUS, categoryLabel } from "@/features/Issues/issueLabels";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
 // to DataTable; the page itself never writes a `columns` array.
@@ -422,6 +423,59 @@ export const getRequirementColumns = ({ search }) => [
       <span className="flex flex-col items-start gap-1">
         <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${STATUS_CHIP[row.original.status] ?? ""}`}>
           {labelFor("status", row.original.status)}
+        </span>
+        {row.original.needsReview && (
+          <span className="rounded-lg bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
+            Needs review
+          </span>
+        )}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "createdAt",
+    header: "Received",
+    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
+  },
+];
+
+// ---------- Issues table (Issues page) ----------
+
+// `search` is the page's query string, so "back" from the detail page restores the same list.
+export const getIssueColumns = ({ search }) => [
+  {
+    accessorKey: "issueId",
+    header: "Issue ID",
+    cell: ({ row }) => (
+      <Link
+        to={`/issues/${row.original.issueId}`}
+        state={{ from: `/issues${search}` }}
+        className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
+      >
+        {row.original.issueId}
+      </Link>
+    ),
+  },
+  {
+    accessorKey: "category",
+    header: "Category",
+    cell: ({ row }) => <span className="font-semibold">{categoryLabel(row.original.category)}</span>,
+  },
+  { accessorKey: "routeNumber", header: "Route", cell: ({ row }) => row.original.routeNumber ?? "—" },
+  { id: "place", header: "Place", cell: ({ row }) => (row.original.place.text ? placeCell(row.original.place) : "—") },
+  { accessorKey: "busNumber", header: "Bus number", cell: ({ row }) => row.original.busNumber ?? "—" },
+  {
+    accessorKey: "phone",
+    header: "Mobile",
+    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.phone}</span>,
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <span className="flex flex-col items-start gap-1">
+        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${ISSUE_STATUS[row.original.status]?.className ?? ""}`}>
+          {ISSUE_STATUS[row.original.status]?.label ?? row.original.status}
         </span>
         {row.original.needsReview && (
           <span className="rounded-lg bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">

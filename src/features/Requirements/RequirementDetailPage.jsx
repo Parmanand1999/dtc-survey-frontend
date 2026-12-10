@@ -4,10 +4,10 @@ import { ArrowLeft } from "lucide-react";
 import CustomLoader from "@/components/common/CustomLoader";
 import { PERMISSIONS } from "@/constants/permissions";
 import useAuth from "@/hooks/useAuth";
-import { getRequirementApi } from "@/Services/requirementService";
+import { getRequirementApi, revealRequirementPhoneApi } from "@/Services/requirementService";
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
-import RevealPhone from "./RevealPhone";
+import RevealPhone from "@/components/common/RevealPhone";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
 
 const placeRows = (name, place) => ({
@@ -172,7 +172,7 @@ const RequirementDetailPage = () => {
             <Detail label="Mobile">
               <RevealPhone
                 key={requirement.requirementId}
-                requirementId={requirement.requirementId}
+                onReveal={async () => (await revealRequirementPhoneApi(requirement.requirementId)).data.data.phone}
                 maskedPhone={requirement.phone}
                 canReveal={can(PERMISSIONS.REQUIREMENTS_VIEW_PII)}
               />

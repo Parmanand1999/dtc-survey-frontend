@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import { getRequirementColumns } from "@/components/common/TableComponents/TablefieldsColumns";
+import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
 import { listRequirementsApi } from "@/Services/requirementService";
 import useDebounce from "@/hooks/useDebounceHook";
@@ -23,38 +24,6 @@ const REVIEW_OPTIONS = [
   { value: "true", label: "Needs review" },
   { value: "false", label: "Matched" },
 ];
-
-const FilterSelect = ({ label, value, onChange, options }) => (
-  <label className="flex w-fit flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
-    <select
-      className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">All</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  </label>
-);
-
-const DateField = ({ label, value, onChange, max, min }) => (
-  <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
-    <Input
-      type="date"
-      className="h-9 w-40 bg-card font-normal text-foreground"
-      value={value}
-      min={min}
-      max={max}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </label>
-);
 
 // "Requirements" menu page (RFP 6): travel requirements citizens sent through WhatsApp.
 // Every choice (tab, search, filters, page) lives in the address bar, so the browser's back button
