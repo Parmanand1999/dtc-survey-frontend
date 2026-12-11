@@ -80,7 +80,7 @@ const Buttons = ({ onClose, saving, label }) => (
 export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
   const { register, errors, submit, saving } = useSaveForm({
     schema: privacyNoticeSchema,
-    defaultValues: { version: "", text: "" },
+    defaultValues: { version: "", text: "", textHi: "" },
     send: addPrivacyNoticeApi,
     success: "Privacy notice version added.",
     onSaved,
@@ -92,8 +92,16 @@ export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
         <Field id="version" label="Version" hint="For example v1.0" error={errors.version}>
           <Input id="version" maxLength={20} {...register("version")} />
         </Field>
-        <Field id="text" label="Notice and consent text" error={errors.text}>
-          <Textarea id="text" rows={8} {...register("text")} />
+        <Field id="text" label="Notice and consent text in English" error={errors.text}>
+          <Textarea id="text" rows={6} {...register("text")} />
+        </Field>
+        <Field
+          id="textHi"
+          label="Notice and consent text in Hindi"
+          hint="Shown to citizens who choose Hindi on WhatsApp"
+          error={errors.textHi}
+        >
+          <Textarea id="textHi" lang="hi" rows={6} {...register("textHi")} />
         </Field>
         <p className="text-xs text-muted-foreground">
           This version is in use as soon as you save, recorded as approved by you. It cannot be edited or removed later.
@@ -109,7 +117,22 @@ export const ViewNoticeDialog = ({ notice, onClose }) => (
     <p className="text-xs text-muted-foreground">
       Approved by {notice.approvedByName} on {formatIst(notice.approvedAt)}
     </p>
-    <p className="max-h-80 overflow-y-auto whitespace-pre-wrap text-sm">{notice.text}</p>
+    <div className="max-h-80 space-y-3 overflow-y-auto text-sm">
+      <div>
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">English</p>
+        <p className="whitespace-pre-wrap">{notice.text}</p>
+      </div>
+      <div>
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">Hindi</p>
+        {notice.textHi ? (
+          <p lang="hi" className="whitespace-pre-wrap">
+            {notice.textHi}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Not added. This version was saved before Hindi text was kept, so citizens who choose Hindi see the English text.</p>
+        )}
+      </div>
+    </div>
   </Shell>
 );
 

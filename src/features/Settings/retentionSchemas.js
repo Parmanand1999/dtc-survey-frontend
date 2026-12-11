@@ -31,7 +31,8 @@ export const buildRetentionChanges = (values, saved) => {
 
 export const privacyNoticeSchema = z.object({
   version: requiredText("Version", 20),
-  text: requiredText("Notice text", 5000),
+  text: requiredText("English notice text", 5000),
+  textHi: requiredText("Hindi notice text", 5000),
 });
 
 export const deletionRunSchema = z.object({
