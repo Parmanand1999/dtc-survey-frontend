@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutDashboard, MessageSquareWarning, LifeBuoy, MapPin, Settings, ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { ClipboardList, LayoutDashboard, ListChecks, MessageSquareWarning, LifeBuoy, MapPin, Settings, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import { PERMISSIONS } from "./permissions";
 
 // Sidebar menu. Each item shows only if the user has its `permission` (no permission = everyone).
@@ -23,6 +23,12 @@ export const SIDEBAR_NAV_GROUPS = [
         title: "Issues",
         url: "/issues",
         icon: MessageSquareWarning,
+        permission: PERMISSIONS.REVIEW_MANAGE,
+      },
+      {
+        title: "Review queue",
+        url: "/review",
+        icon: ListChecks,
         permission: PERMISSIONS.REVIEW_MANAGE,
       },
       {

@@ -31,6 +31,7 @@ const RequirementsPage = lazy(() => import("@/features/Requirements/Requirements
 const RequirementDetailPage = lazy(() => import("@/features/Requirements/RequirementDetailPage"));
 const IssuesPage = lazy(() => import("@/features/Issues/IssuesPage"));
 const IssueDetailPage = lazy(() => import("@/features/Issues/IssueDetailPage"));
+const ReviewPage = lazy(() => import("@/features/Review/ReviewPage"));
 const Profile = lazy(() => import("@/features/Profile/Profile"));
 const PageNotFound = lazy(() => import("@/PageNotFound"));
 const Unauthorized = lazy(() => import("@/Unauthorized"));
@@ -97,6 +98,7 @@ export const APP_ROUTES = [
                 children: [
                     { path: "/issues", element: (<LazyWrapper><IssuesPage /></LazyWrapper>) },
                     { path: "/issues/:issueId", element: (<LazyWrapper><IssueDetailPage /></LazyWrapper>) },
+                    { path: "/review", element: (<LazyWrapper><ReviewPage /></LazyWrapper>) },
                 ],
             },
             {
