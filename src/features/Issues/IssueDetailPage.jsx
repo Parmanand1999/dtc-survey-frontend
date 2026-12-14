@@ -10,6 +10,7 @@ import { getIssueApi, revealIssuePhoneApi, updateIssueStatusApi } from "@/Servic
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import { labelFor } from "@/features/Requirements/requirementLabels";
+import ReviewDecisions from "@/features/Review/ReviewDecisions";
 import {
   ISSUE_STATUS,
   ISSUE_STATUS_OPTIONS,
@@ -167,6 +168,8 @@ const IssueDetailPage = () => {
             "a stop or route is not in the master data."}
         </div>
       )}
+
+      <ReviewDecisions decisions={issue.review.decisions} />
 
       <Section title="What was reported">
         <div className="overflow-x-auto">

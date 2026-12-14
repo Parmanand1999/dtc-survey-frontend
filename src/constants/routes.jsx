@@ -20,15 +20,15 @@ export const SIDEBAR_NAV_GROUPS = [
         permission: PERMISSIONS.REQUIREMENTS_VIEW,
       },
       {
-        title: "Issues",
-        url: "/issues",
-        icon: MessageSquareWarning,
-        permission: PERMISSIONS.REVIEW_MANAGE,
-      },
-      {
         title: "Review queue",
         url: "/review",
         icon: ListChecks,
+        permission: PERMISSIONS.REVIEW_MANAGE,
+      },
+      {
+        title: "Issues",
+        url: "/issues",
+        icon: MessageSquareWarning,
         permission: PERMISSIONS.REVIEW_MANAGE,
       },
       {

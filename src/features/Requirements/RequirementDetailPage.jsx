@@ -9,6 +9,7 @@ import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import RevealPhone from "@/components/common/RevealPhone";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
+import ReviewDecisions from "@/features/Review/ReviewDecisions";
 
 const placeRows = (name, place) => ({
   field: name,
@@ -139,6 +140,8 @@ const RequirementDetailPage = () => {
             "a stop or route is not in the master data."}
         </div>
       )}
+
+      <ReviewDecisions decisions={requirement.review.decisions} />
 
       <Section title="Answers">
         <div className="overflow-x-auto">

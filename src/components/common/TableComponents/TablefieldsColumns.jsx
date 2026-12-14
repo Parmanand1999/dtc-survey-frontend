@@ -439,56 +439,6 @@ export const getRequirementColumns = ({ search }) => [
   },
 ];
 
-// ---------- Review queue table (Review queue page) ----------
-
-const UNMATCHED_FIELD = { origin: "Starting stop", destination: "Ending stop", place: "Stop", route: "Route number" };
-
-// `search` is the page's query string, so "back" from the record restores the same list.
-export const getReviewColumns = ({ search }) => [
-  {
-    accessorKey: "kind",
-    header: "Type",
-    cell: ({ row }) => (
-      <span className="whitespace-nowrap rounded-lg bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">
-        {row.original.kind === "issue" ? "Issue" : "Requirement"}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "code",
-    header: "Reference code",
-    cell: ({ row }) => (
-      <Link
-        to={`/${row.original.kind === "issue" ? "issues" : "requirements"}/${row.original.code}`}
-        state={{ from: `/review${search}` }}
-        className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
-      >
-        {row.original.code}
-      </Link>
-    ),
-  },
-  {
-    id: "unmatched",
-    header: "Not matched to the master data",
-    cell: ({ row }) => (
-      <ul className="flex min-w-60 max-w-md flex-col gap-1 whitespace-normal">
-        {row.original.unmatched.map((item) => (
-          <li key={item.field}>
-            <span className="text-muted-foreground">{UNMATCHED_FIELD[item.field] ?? item.field}: </span>
-            <span className="font-semibold">{item.text ?? "Not given"}</span>
-          </li>
-        ))}
-      </ul>
-    ),
-  },
-  { accessorKey: "language", header: "Language", cell: ({ row }) => labelFor("language", row.original.language) },
-  {
-    accessorKey: "createdAt",
-    header: "Received",
-    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
-  },
-];
-
 // ---------- Issues table (Issues page) ----------
 
 // `search` is the page's query string, so "back" from the detail page restores the same list.
