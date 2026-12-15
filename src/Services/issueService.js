@@ -3,14 +3,23 @@ import { getData, patchData, postData } from "./apiServices";
 // Bus and route issues reported by citizens through the WhatsApp survey. Admin and officer can read them
 // and change the status; mobile numbers come masked. Only an admin can reveal one.
 
-// { page, limit, tab?, search?, category?, needsReview?, from?, to? } -> { issues }, meta: { page, limit, total }
+// { page, limit, tab?, search?, category?, route?, needsReview?, from?, to? } -> { issues }, meta: { page, limit, total }
+// tab: "all" | "open" (new + under review) | "new" | "under_review" | "actioned" | "closed"
 export const listIssuesApi = (params) => getData("/issues", params);
 
 // issueId like "ISS-2026-K7M3Q9XA" -> { issue }
 export const getIssueApi = (issueId) => getData(`/issues/${issueId}`);
 
-// status: "open" | "in_progress" | "resolved" -> { issue } (the updated issue). 409 when it already has that status.
-export const updateIssueStatusApi = (issueId, status) => patchData(`/issues/${issueId}/status`, { status });
+// { from?, to? } (days, YYYY-MM-DD; the last 30 days without them)
+// -> { period, total, byStatus, open, openNow, medianHandlingHours, handledCount }
+export const getIssueSummaryApi = (params) => getData("/issues/summary", params);
+
+// -> { categories: [{ category, count }], routes: [{ route, count }], withoutRoute }
+export const getIssueFilterOptionsApi = () => getData("/issues/filters");
+
+// status: "new" | "under_review" | "actioned" | "closed"; note: why (required, up to 500 characters)
+// -> { issue } (the updated issue). 409 when it already has that status.
+export const updateIssueStatusApi = (issueId, status, note) => patchData(`/issues/${issueId}/status`, { status, note });
 
 // Admin only. The server writes an audit entry, then returns { phone } (the full number).
 export const revealIssuePhoneApi = (issueId) => postData(`/issues/${issueId}/reveal-phone`);

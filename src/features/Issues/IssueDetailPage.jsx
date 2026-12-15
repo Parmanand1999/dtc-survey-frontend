@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowLeft } from "lucide-react";
 import CustomLoader from "@/components/common/CustomLoader";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import RevealPhone from "@/components/common/RevealPhone";
 import { PERMISSIONS } from "@/constants/permissions";
 import useAuth from "@/hooks/useAuth";
@@ -11,13 +13,9 @@ import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import { labelFor } from "@/features/Requirements/requirementLabels";
 import ReviewDecisions from "@/features/Review/ReviewDecisions";
-import {
-  ISSUE_STATUS,
-  ISSUE_STATUS_OPTIONS,
-  REVIEW_REASON,
-  categoryLabel,
-  handlingTime,
-} from "./issueLabels";
+import { ISSUE_STATUS, ISSUE_STATUS_OPTIONS, REVIEW_REASON, categoryLabel, handlingLabel } from "./issueLabels";
+
+const NOTE_MAX = 500;
 
 const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
 
@@ -53,13 +51,16 @@ const Detail = ({ label, children }) => (
   </div>
 );
 
-// One issue (RFP 6.6, 7.7): the answers, the record details, and the status, which any officer can change.
+// One issue (RFP 6.6, 7): the answers, the record details, the handling time, and the status, which any
+// officer can change with a note. Every change stays in the status history. Nothing is sent to the citizen from here.
 const IssueDetailPage = () => {
   const { issueId } = useParams();
   const location = useLocation();
   const { can } = useAuth();
   const [state, setState] = useState({ id: null, issue: null, error: "" });
   const [saving, setSaving] = useState(false);
+  const [target, setTarget] = useState(""); // the status the officer picked, not saved yet
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -80,17 +81,23 @@ const IssueDetailPage = () => {
     };
   }, [issueId]);
 
-  const changeStatus = async (status) => {
-    if (status === state.issue.status) return;
+  const saveStatus = async () => {
+    const trimmed = note.trim();
+    if (!target || target === state.issue.status || !trimmed) return;
     setSaving(true);
     try {
-      const res = await updateIssueStatusApi(issueId, status);
+      const res = await updateIssueStatusApi(issueId, target, trimmed);
       setState((s) => ({ ...s, issue: res.data.data.issue }));
-      toast.success(`Status changed to ${ISSUE_STATUS[status].label}.`);
+      toast.success(`Status changed to ${ISSUE_STATUS[target].label}.`);
+      setTarget("");
+      setNote("");
     } catch (error) {
       // 409: someone else already set this status. Show the current one again.
       if (error.response) toast.error(getErrorMessage(error, "Could not change the status."));
       else toast.error("Could not reach the server.");
+      getIssueApi(issueId)
+        .then((res) => setState((s) => ({ ...s, issue: res.data.data.issue })))
+        .catch(() => {});
     } finally {
       setSaving(false);
     }
@@ -138,28 +145,8 @@ const IssueDetailPage = () => {
           Survey ID {issue.surveyId} · {labelFor("language", issue.language)}
         </span>
 
-        <label className="ml-auto flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          Status
-          <select
-            className="h-9 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground disabled:cursor-wait disabled:opacity-60"
-            value={issue.status}
-            disabled={saving}
-            onChange={(e) => changeStatus(e.target.value)}
-          >
-            {ISSUE_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <span className="ml-auto text-sm font-medium">Handling time: {handlingLabel(issue)}</span>
       </div>
-
-      {issue.status === "resolved" && issue.resolvedAt && (
-        <p role="note" className="rounded-lg bg-success px-3 py-2 text-sm font-medium text-success-foreground">
-          Resolved in {handlingTime(issue.createdAt, issue.resolvedAt)} ({formatIst(issue.resolvedAt)}).
-        </p>
-      )}
 
       {issue.needsReview && (
         <div role="note" className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
@@ -187,6 +174,67 @@ const IssueDetailPage = () => {
             </tbody>
           </table>
         </div>
+      </Section>
+
+      <Section title="Change status">
+        <div className="flex flex-col gap-3">
+          <div role="group" aria-label="New status" className="flex flex-wrap gap-2">
+            {ISSUE_STATUS_OPTIONS.map((option) => {
+              const current = option.value === issue.status;
+              const picked = option.value === target;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={picked || (current && !target)}
+                  disabled={saving || current}
+                  onClick={() => setTarget(option.value)}
+                  className={`h-9 cursor-pointer rounded-lg border px-4 text-sm font-semibold disabled:cursor-default ${
+                    picked || (current && !target)
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : current
+                        ? "border-primary/40 bg-secondary text-foreground"
+                        : "border-input bg-card text-foreground"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+            Note (required when changing status)
+            <Textarea
+              rows={2}
+              maxLength={NOTE_MAX}
+              value={note}
+              disabled={saving}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="For example: shared with the depot manager"
+              className="bg-card font-normal text-foreground"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" disabled={saving || !target || !note.trim()} onClick={saveStatus}>
+              {saving ? "Saving…" : target ? `Change status to ${ISSUE_STATUS[target].label}` : "Change status"}
+            </Button>
+            {!target && <span className="text-xs text-muted-foreground">Pick the new status first.</span>}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            No message goes to the commuter from here. Follow-ups need DTC&apos;s instruction and the commuter&apos;s consent.
+          </p>
+        </div>
+      </Section>
+
+      <Section title="Status history">
+        <ol className="flex flex-col">
+          {issue.statusHistory.map((h, index) => (
+            <li key={`${h.at}-${index}`} className="border-t border-slate-100 py-2 text-sm first:border-t-0">
+              <strong>{ISSUE_STATUS[h.status]?.label ?? h.status}</strong> · {h.byName ?? "—"} · {formatIst(h.at)}
+              {h.note && <div className="mt-0.5 text-muted-foreground">{h.note}</div>}
+            </li>
+          ))}
+        </ol>
       </Section>
 
       <Section title="Record details">

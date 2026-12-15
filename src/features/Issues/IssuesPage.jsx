@@ -5,9 +5,10 @@ import DataTable from "@/components/common/TableComponents/DataTable";
 import { getIssueColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
-import { listIssuesApi } from "@/Services/issueService";
+import { getIssueFilterOptionsApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
+import { categoryLabel, formatHours } from "./issueLabels";
 
 // The same sizes the table's "Rows per page" box offers
 const PAGE_SIZES = [5, 10, 20, 50, 100];
@@ -15,9 +16,11 @@ const DEFAULT_PAGE_SIZE = 20;
 
 const TABS = [
   { id: "all", label: "All" },
-  { id: "open", label: "Open" },
-  { id: "in_progress", label: "In progress" },
-  { id: "resolved", label: "Resolved" },
+  { id: "open", label: "Open (new + under review)" },
+  { id: "new", label: "New" },
+  { id: "under_review", label: "Under review" },
+  { id: "actioned", label: "Actioned" },
+  { id: "closed", label: "Closed" },
 ];
 
 const REVIEW_OPTIONS = [
@@ -25,20 +28,53 @@ const REVIEW_OPTIONS = [
   { value: "false", label: "Matched" },
 ];
 
-// "Issues" menu page (RFP 6.6, 7.7): bus and route complaints citizens sent through WhatsApp.
-// Every choice (tab, search, filters, page) lives in the address bar, so the browser's back button
-// from an issue returns to exactly the same list.
+// The "Dates" choice. The list and the numbers above it use the same days. Without a choice: the last 30 days.
+const RANGES = [
+  { value: "30d", label: "Last 30 days" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "today", label: "Today" },
+  { value: "all", label: "All time" },
+  { value: "custom", label: "Custom range" },
+];
+const DEFAULT_RANGE = "30d";
+const EARLIEST_DAY = "2020-01-01"; // before any issue, so "all time" asks the summary for everything
+
+// Today (or some days back) in Indian time, as YYYY-MM-DD, whatever zone the browser is in
+const istDay = (daysBack = 0) => new Date(Date.now() + 5.5 * 3600000 - daysBack * 86400000).toISOString().slice(0, 10);
+
+// The first and last day of a range; an empty one means no limit on that side
+const rangeDays = (range, from, to) => {
+  if (range === "7d") return { from: istDay(6), to: istDay(0) };
+  if (range === "today") return { from: istDay(0), to: istDay(0) };
+  if (range === "all") return { from: "", to: "" };
+  if (range === "custom") return { from, to };
+  return { from: istDay(29), to: istDay(0) };
+};
+
+const SummaryCard = ({ label, value }) => (
+  <div className="rounded-xl border border-slate-200/80 bg-card p-4 shadow-xs">
+    <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="mt-1 text-2xl font-bold">{value}</div>
+  </div>
+);
+
+// "Issues" menu page (RFP 6.6, 7): bus and route complaints citizens sent through WhatsApp, with the counts,
+// the status and the handling time. Every choice (tab, search, filters, page) lives in the address bar,
+// so the browser's back button from an issue returns to exactly the same list.
 const IssuesPage = () => {
   const [params, setParams] = useSearchParams();
   const [result, setResult] = useState({ key: null, rows: [], total: 0 });
+  const [summary, setSummary] = useState({ key: null, data: null });
+  const [options, setOptions] = useState({ categories: [], routes: [], withoutRoute: 0 });
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "all";
   const page = Math.max(1, Number(params.get("page")) || 1);
   const pageSize = PAGE_SIZES.includes(Number(params.get("limit"))) ? Number(params.get("limit")) : DEFAULT_PAGE_SIZE;
   const category = params.get("category") ?? "";
+  const route = params.get("route") ?? "";
   const needsReview = params.get("needsReview") ?? "";
-  const from = params.get("from") ?? "";
-  const to = params.get("to") ?? "";
+  const range = RANGES.some((r) => r.value === params.get("range")) ? params.get("range") : DEFAULT_RANGE;
+  const { from, to } = rangeDays(range, params.get("from") ?? "", params.get("to") ?? "");
 
   // The box shows what the officer types at once; the list (and the address bar) follow after a short pause.
   const [searchText, setSearchText] = useState(params.get("search") ?? "");
@@ -65,13 +101,25 @@ const IssuesPage = () => {
 
   const search = params.get("search") ?? "";
 
+  // The categories and routes the filters can offer, from what the issues really contain
+  useEffect(() => {
+    let ignore = false;
+    getIssueFilterOptionsApi()
+      .then((res) => !ignore && setOptions(res.data.data))
+      .catch(() => {}); // the filters simply stay empty; the list still works
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   // One text that describes the wanted list. While the answer we hold is for another one, we are loading.
   const requestKey = JSON.stringify({
     page,
     limit: pageSize,
     tab,
     search: search || undefined,
-    category: category.trim() || undefined,
+    category: category || undefined,
+    route: route || undefined,
     needsReview: needsReview || undefined,
     from: from || undefined,
     to: to || undefined,
@@ -95,6 +143,18 @@ const IssuesPage = () => {
     };
   }, [requestKey]);
 
+  // The numbers above the list follow the chosen days only (not the tab or the other filters)
+  const summaryKey = JSON.stringify({ from: from || EARLIEST_DAY, to: to || undefined });
+  useEffect(() => {
+    let ignore = false;
+    getIssueSummaryApi(JSON.parse(summaryKey))
+      .then((res) => !ignore && setSummary({ key: summaryKey, data: res.data.data }))
+      .catch(() => !ignore && setSummary({ key: summaryKey, data: null }));
+    return () => {
+      ignore = true;
+    };
+  }, [summaryKey]);
+
   const listLink = params.toString() ? `?${params.toString()}` : "";
   const columns = useMemo(() => getIssueColumns({ search: listLink }), [listLink]);
 
@@ -109,14 +169,38 @@ const IssuesPage = () => {
     );
   };
 
+  const categoryOptions = options.categories.map((c) => ({ value: c.category, label: categoryLabel(c.category) }));
+  const routeOptions = [
+    ...options.routes.map((r) => ({ value: r.route, label: r.route })),
+    ...(options.withoutRoute > 0 ? [{ value: "unknown", label: "Not known" }] : []),
+  ];
+
+  const numbers = summary.key === summaryKey ? summary.data : null;
+  const dash = numbers ? null : "—";
+
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-base font-semibold">Issues</h2>
         <p className="text-xs text-muted-foreground">
-          Bus and route complaints sent by citizens on WhatsApp. Mobile numbers are hidden in this list.
+          Bus and route complaints sent by citizens on WhatsApp. They are kept apart from travel requirements, so they
+          never change the demand counts. Mobile numbers are hidden in this list.
         </p>
       </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <SummaryCard label="Issue reports" value={dash ?? numbers.total} />
+        <SummaryCard label="Open (new + under review)" value={dash ?? numbers.open} />
+        <SummaryCard label="Actioned" value={dash ?? numbers.byStatus.actioned} />
+        <SummaryCard label="Closed" value={dash ?? numbers.byStatus.closed} />
+        <SummaryCard label="Median handling time" value={dash ?? formatHours(numbers.medianHandlingHours)} />
+      </div>
+      {numbers && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          The numbers are for the dates chosen below. {numbers.openNow} issue{numbers.openNow === 1 ? " is" : "s are"} open
+          right now, whenever they were received.
+        </p>
+      )}
 
       <div role="tablist" aria-label="Issue lists" className="flex flex-wrap gap-2">
         {TABS.map((item) => (
@@ -144,30 +228,46 @@ const IssuesPage = () => {
             type="search"
             maxLength={100}
             className="h-9 w-72 bg-card font-normal text-foreground"
-            placeholder="Issue ID or category"
+            placeholder="Issue ID, category, route or stop"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-          Category
-          <Input
-            type="search"
-            maxLength={100}
-            className="h-9 w-44 bg-card font-normal text-foreground"
-            placeholder="e.g. late_bus"
-            value={category}
-            onChange={(e) => update({ category: e.target.value })}
-          />
-        </label>
+        <FilterSelect label="Category" value={category} options={categoryOptions} onChange={(value) => update({ category: value })} />
+        <FilterSelect label="Route" value={route} options={routeOptions} onChange={(value) => update({ route: value })} />
         <FilterSelect
           label="Stops"
           value={needsReview}
           options={REVIEW_OPTIONS}
           onChange={(value) => update({ needsReview: value })}
         />
-        <DateField label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
-        <DateField label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
+        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+          Dates
+          <select
+            className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
+            value={range}
+            onChange={(e) =>
+              // a choice other than the custom range forgets the typed days
+              update(
+                e.target.value === "custom"
+                  ? { range: "custom" }
+                  : { range: e.target.value === DEFAULT_RANGE ? "" : e.target.value, from: "", to: "" },
+              )
+            }
+          >
+            {RANGES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {range === "custom" && (
+          <>
+            <DateField label="From" value={params.get("from") ?? ""} max={params.get("to") || undefined} onChange={(value) => update({ from: value })} />
+            <DateField label="To" value={params.get("to") ?? ""} min={params.get("from") || undefined} onChange={(value) => update({ to: value })} />
+          </>
+        )}
       </div>
 
       <DataTable

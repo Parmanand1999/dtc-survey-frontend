@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatDate, formatIst } from "@/utils/formatDate";
 import { STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
-import { ISSUE_STATUS, categoryLabel } from "@/features/Issues/issueLabels";
+import { ISSUE_STATUS, categoryLabel, handlingLabel } from "@/features/Issues/issueLabels";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
 // to DataTable; the page itself never writes a `columns` array.
@@ -433,6 +433,11 @@ export const getRequirementColumns = ({ search }) => [
     ),
   },
   {
+    id: "handling",
+    header: "Handling time",
+    cell: ({ row }) => <span className="whitespace-nowrap">{handlingLabel(row.original)}</span>,
+  },
+  {
     accessorKey: "createdAt",
     header: "Received",
     cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
@@ -484,6 +489,11 @@ export const getIssueColumns = ({ search }) => [
         )}
       </span>
     ),
+  },
+  {
+    id: "handling",
+    header: "Handling time",
+    cell: ({ row }) => <span className="whitespace-nowrap">{handlingLabel(row.original)}</span>,
   },
   {
     accessorKey: "createdAt",

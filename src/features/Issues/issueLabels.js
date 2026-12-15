@@ -1,10 +1,12 @@
 import { humanise } from "@/features/Requirements/requirementLabels";
 
-// Status names and colours. These three are fixed by the backend.
+// Status names and colours. These four are fixed by the backend (and the approved prototype).
+// "Open" in the counts and the Open tab means New + Under review.
 export const ISSUE_STATUS = {
-  open: { label: "Open", className: "bg-warning text-warning-foreground" },
-  in_progress: { label: "In progress", className: "bg-info text-info-foreground" },
-  resolved: { label: "Resolved", className: "bg-success text-success-foreground" },
+  new: { label: "New", className: "bg-warning text-warning-foreground" },
+  under_review: { label: "Under review", className: "bg-info text-info-foreground" },
+  actioned: { label: "Actioned", className: "bg-success text-success-foreground" },
+  closed: { label: "Closed", className: "bg-secondary text-secondary-foreground" },
 };
 
 export const ISSUE_STATUS_OPTIONS = Object.entries(ISSUE_STATUS).map(([value, { label }]) => ({ value, label }));
@@ -28,14 +30,19 @@ export const REVIEW_REASON = {
   place_unmatched: "Stop not in the master data",
 };
 
-// "2 days 3 hours", "5 hours 10 minutes", "12 minutes". Used for the handling time (RFP 7.7).
-export const handlingTime = (from, to) => {
-  const minutes = Math.max(0, Math.round((new Date(to) - new Date(from)) / 60000));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const mins = minutes % 60;
+// Hours from the API as a short text: "35 minutes", "5.5 hours", "2.4 days". Used for the handling time (RFP 7).
+export const formatHours = (hours) => {
+  if (hours === null || hours === undefined) return "—";
   const unit = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  if (days) return hours ? `${unit(days, "day")} ${unit(hours, "hour")}` : unit(days, "day");
-  if (hours) return mins ? `${unit(hours, "hour")} ${unit(mins, "minute")}` : unit(hours, "hour");
-  return unit(mins, "minute");
+  const round = (n) => Math.round(n * 10) / 10;
+  if (hours < 1) return unit(Math.max(1, Math.round(hours * 60)), "minute");
+  if (hours < 24) return unit(round(hours), "hour");
+  return unit(round(hours / 24), "day");
 };
+
+// The handling time of one issue as the list and the detail page show it:
+// "open 2.4 days" while it waits, "1.1 days (actioned)" once handled.
+export const handlingLabel = (issue) =>
+  issue.handled
+    ? `${formatHours(issue.handlingHours)} (${ISSUE_STATUS[issue.status]?.label.toLowerCase() ?? issue.status})`
+    : `open ${formatHours(issue.handlingHours)}`;
