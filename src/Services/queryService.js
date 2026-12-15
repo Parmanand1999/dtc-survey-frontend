@@ -11,3 +11,7 @@ export const runQueryApi = (params) => getData("/query/analysis", params);
 // The values that really appear in the saved requirements, for the filter boxes:
 //   { routes, frequencies, modes, ... : [{ value, count }], origins, destinations: [{ id, name, count }] }
 export const getQueryOptionsApi = () => getData("/query/options");
+
+// The same filters as the analysis (no page, no limit) -> CSV text of every matching record, with the summary
+// first when groupBy is given. Needs the export permission. The export itself is written to the audit log.
+export const exportQueryApi = (params) => getData("/query/export", params);

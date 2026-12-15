@@ -6,7 +6,9 @@ import { getRequirementColumns } from "@/components/common/TableComponents/Table
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
 import { listRequirementsApi } from "@/Services/requirementService";
-import { runQueryApi } from "@/Services/queryService";
+import { exportQueryApi, runQueryApi } from "@/Services/queryService";
+import CustomButton from "@/components/common/Buttons/CustomButton";
+import { Download } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 import QueryPanel, { QUERY_FILTERS } from "./QueryPanel";
@@ -37,6 +39,8 @@ const RequirementsPage = () => {
   const [params, setParams] = useSearchParams();
   const { can } = useAuth();
   const canQuery = can(PERMISSIONS.QUERY_USE);
+  const canExport = canQuery && can(PERMISSIONS.EXPORT_CREATE);
+  const [exporting, setExporting] = useState(false);
   const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null });
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "current";
@@ -118,6 +122,28 @@ const RequirementsPage = () => {
     };
   }, [requestKey, canQuery]);
 
+  // Downloads every record that matches the filters now on screen (not just this page), with the summary first
+  // when "Summarise by" is chosen. The server writes the export to the audit log before it sends the file.
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
+      const res = await exportQueryApi(filters);
+      // \uFEFF tells Excel the file is UTF-8
+      const url = URL.createObjectURL(new Blob(["\uFEFF", res.data.replace(/^\uFEFF/, "")], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `requirements-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Export downloaded. It is recorded in the audit log. Mobile numbers stay hidden.");
+    } catch (error) {
+      if (error.response) toast.error(getErrorMessage(error, "Could not export the requirements."));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const listLink = params.toString() ? `?${params.toString()}` : "";
   const columns = useMemo(() => getRequirementColumns({ search: listLink }), [listLink]);
 
@@ -134,11 +160,18 @@ const RequirementsPage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-base font-semibold">Requirements</h2>
-        <p className="text-xs text-muted-foreground">
-          Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">Requirements</h2>
+          <p className="text-xs text-muted-foreground">
+            Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.
+          </p>
+        </div>
+        {canExport && (
+          <CustomButton variant="outline" onClick={onExport} loading={exporting} disabled={result.total === 0}>
+            <Download className="h-4 w-4" /> Export CSV
+          </CustomButton>
+        )}
       </div>
 
       <div role="tablist" aria-label="Requirement lists" className="flex flex-wrap gap-2">
