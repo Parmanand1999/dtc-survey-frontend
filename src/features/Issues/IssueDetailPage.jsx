@@ -242,7 +242,7 @@ const IssueDetailPage = () => {
           <Detail label="Mobile">
             <RevealPhone
               key={issue.issueId}
-              onReveal={async () => (await revealIssuePhoneApi(issue.issueId)).data.data.phone}
+              onReveal={async (reason) => (await revealIssuePhoneApi(issue.issueId, reason)).data.data.phone}
               maskedPhone={issue.phone}
               canReveal={can(PERMISSIONS.REQUIREMENTS_VIEW_PII)}
             />

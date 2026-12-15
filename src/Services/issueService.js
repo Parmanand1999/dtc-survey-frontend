@@ -22,7 +22,7 @@ export const getIssueFilterOptionsApi = () => getData("/issues/filters");
 export const updateIssueStatusApi = (issueId, status, note) => patchData(`/issues/${issueId}/status`, { status, note });
 
 // Admin only. The server writes an audit entry, then returns { phone } (the full number).
-export const revealIssuePhoneApi = (issueId) => postData(`/issues/${issueId}/reveal-phone`);
+export const revealIssuePhoneApi = (issueId, reason) => postData(`/issues/${issueId}/reveal-phone`, { reason });
 
 // The same tab, search and filters as the list (no page, no limit) -> CSV text of every matching issue.
 // Needs the export permission. The export itself is written to the audit log.

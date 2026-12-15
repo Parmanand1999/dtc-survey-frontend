@@ -7,6 +7,7 @@ import useAuth from "@/hooks/useAuth";
 import { getRequirementApi, revealRequirementPhoneApi } from "@/Services/requirementService";
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
+import RawPayloadViewer from "./RawPayloadViewer";
 import RevealPhone from "@/components/common/RevealPhone";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
 import ReviewDecisions from "@/features/Review/ReviewDecisions";
@@ -175,7 +176,7 @@ const RequirementDetailPage = () => {
             <Detail label="Mobile">
               <RevealPhone
                 key={requirement.requirementId}
-                onReveal={async () => (await revealRequirementPhoneApi(requirement.requirementId)).data.data.phone}
+                onReveal={async (reason) => (await revealRequirementPhoneApi(requirement.requirementId, reason)).data.data.phone}
                 maskedPhone={requirement.phone}
                 canReveal={can(PERMISSIONS.REQUIREMENTS_VIEW_PII)}
               />
@@ -189,6 +190,11 @@ const RequirementDetailPage = () => {
               {requirement.consent.givenAt && ` · ${formatIst(requirement.consent.givenAt)}`}
               {requirement.consent.noticeVersion && ` · notice ${requirement.consent.noticeVersion}`}
             </Detail>
+            {can(PERMISSIONS.REQUIREMENTS_VIEW_PII) && (
+              <Detail label="Raw payload (original from RannCX)">
+                <RawPayloadViewer key={requirement.requirementId} requirementId={requirement.requirementId} version={requirement.version} />
+              </Detail>
+            )}
           </dl>
         </Section>
 

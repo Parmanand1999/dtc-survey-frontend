@@ -11,4 +11,7 @@ export const listRequirementsApi = (params) => getData("/requirements", params);
 export const getRequirementApi = (requirementId) => getData(`/requirements/${requirementId}`);
 
 // Admin only. The server writes an audit entry, then returns { phone } (the full number).
-export const revealRequirementPhoneApi = (requirementId) => postData(`/requirements/${requirementId}/reveal-phone`);
+export const revealRequirementPhoneApi = (requirementId, reason) => postData(`/requirements/${requirementId}/reveal-phone`, { reason });
+
+// Admin only: what RannCX originally sent (phone numbers masked). The reason is saved in the audit log.
+export const getRawPayloadApi = (requirementId, reason, version) => postData(`/requirements/${requirementId}/raw-payload`, { reason, version });
