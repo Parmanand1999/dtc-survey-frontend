@@ -3,10 +3,11 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
-import { getDashboardOverviewApi } from "@/Services/dashboardService";
+import { getDashboardOverviewApi, getDashboardTimePatternsApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import OverviewTab from "./OverviewTab";
+import TimePatternsTab from "./TimePatternsTab";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
@@ -14,7 +15,7 @@ const TABS = [
   { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
   { key: "origin-destination", label: "Origin–destination" },
   { key: "route-stop", label: "Route and stop" },
-  { key: "time", label: "Time patterns" },
+  { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues" },
   { key: "mode-payment", label: "Mode and payment" },
   { key: "query", label: "Query analysis" },
@@ -30,7 +31,9 @@ const DashBoard = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
-  const [data, setData] = useState(null);
+  // The numbers are kept with the tab they belong to, so another tab never gets them while its own are loading
+  const [loaded, setLoaded] = useState(null);
+  const data = loaded?.key === tab.key ? loaded.data : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -59,7 +62,7 @@ const DashBoard = () => {
     setError("");
     tab
       .load({ from: from || undefined, to: to || undefined })
-      .then((res) => current && setData(res.data.data))
+      .then((res) => current && setLoaded({ key: tab.key, data: res.data.data }))
       .catch((err) => {
         if (!current) return;
         const message = err.response ? getErrorMessage(err, "Could not load the dashboard.") : "Could not reach the server.";
