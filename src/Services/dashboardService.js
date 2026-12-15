@@ -1,4 +1,5 @@
 import { getData } from "./apiServices";
+import axiosInstance from "@/lib/axiosInstance";
 
 // Dashboard numbers (RFP 7). Admin and officer. Read-only; nothing is cached on the server, so each call is fresh.
 // Every tab takes { from?, to? } (IST days, "YYYY-MM-DD"). Left out: the last 30 days ending today.
@@ -31,3 +32,23 @@ export const getDashboardOriginDestinationApi = (params) => getData("/dashboard/
 
 // -> { range, lastUpdated, total, currentMode, paymentPreference }, each list as above, biggest first
 export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-payment", params);
+
+// Also takes { limit? } (rows per list, 1..50, default 20).
+// -> { range, lastUpdated, total, routeSummary: { withRoute, routeNotKnown, distinctRoutes },
+//      routes: [{ route, count, ratings: { punctuality|cleanliness|crew|safety: { average|null, rated } }, issueReports, lateBusReports, mapped }],
+//      distinctPlaces, places: [{ name, type|null, asOrigin, asDestination, total, mapped }] }
+export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
+
+// -> { range, lastUpdated, total, review: { waiting, reasons: [{ reason, open, mapped, cannotMap }], routesNotInMaster },
+//      completeness: [{ field, answered, notGiven, notGivenShare }], issues: { total, withoutCategory, withoutRoute } }
+export const getDashboardDataQualityApi = (params) => getData("/dashboard/data-quality", params);
+
+// Reports take { period: "daily" | "weekly" | "monthly", date? } (any IST day inside the period; left out: today).
+// -> { period, range, complete, generatedAt, lastUpdated, kpis, topPairs, topRoutes, topPlaces, ratings, issues, dataQuality }
+export const getDashboardReportApi = (params) => getData("/dashboard/reports", params);
+
+// The CSV of the same report, as a Blob. Needs export:create. The server writes the download to the audit log first.
+export const downloadDashboardReportApi = (params) => axiosInstance.get("/dashboard/reports/download", { params, responseType: "blob" });
+
+// The latest 20 downloads and exports -> [{ at, userName, action, actionLabel, detail }]. An admin sees everyone's, an officer their own.
+export const getDashboardDownloadLogApi = () => getData("/dashboard/reports/downloads");

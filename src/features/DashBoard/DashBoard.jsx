@@ -5,34 +5,42 @@ import CustomLoader from "@/components/common/CustomLoader";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import {
   getDashboardChangeHistoryApi,
+  getDashboardDataQualityApi,
+  getDashboardDownloadLogApi,
   getDashboardModePaymentApi,
   getDashboardOriginDestinationApi,
   getDashboardOverviewApi,
   getDashboardRatingsIssuesApi,
+  getDashboardRouteStopApi,
   getDashboardTimePatternsApi,
 } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import ChangeHistoryTab from "./ChangeHistoryTab";
+import DataQualityTab from "./DataQualityTab";
 import ModePaymentTab from "./ModePaymentTab";
 import OriginDestinationTab from "./OriginDestinationTab";
 import OverviewTab from "./OverviewTab";
+import QueryAnalysisTab from "./QueryAnalysisTab";
 import RatingsIssuesTab from "./RatingsIssuesTab";
+import ReportsTab from "./ReportsTab";
+import RouteStopTab from "./RouteStopTab";
 import TimePatternsTab from "./TimePatternsTab";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
+// ownRange: the tab does not use the date range above (Reports has its own period; Query analysis is a link).
 const TABS = [
   { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
   { key: "origin-destination", label: "Origin–destination", load: getDashboardOriginDestinationApi, view: OriginDestinationTab },
-  { key: "route-stop", label: "Route and stop" },
+  { key: "route-stop", label: "Route and stop", load: getDashboardRouteStopApi, view: RouteStopTab },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
   { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
-  { key: "query", label: "Query analysis" },
+  { key: "query", label: "Query analysis", load: () => Promise.resolve({ data: { data: {} } }), view: QueryAnalysisTab, ownRange: true },
   { key: "history", label: "Change history", load: getDashboardChangeHistoryApi, view: ChangeHistoryTab },
-  { key: "quality", label: "Data quality" },
-  { key: "reports", label: "Reports" },
+  { key: "quality", label: "Data quality", load: getDashboardDataQualityApi, view: DataQualityTab },
+  { key: "reports", label: "Reports", load: getDashboardDownloadLogApi, view: ReportsTab, ownRange: true },
 ];
 
 // Dashboard (RFP 7). The tab and the date range live in the address (?tab=&from=&to=), like the list screens.
@@ -98,6 +106,7 @@ const DashBoard = () => {
         </p>
       </header>
 
+      {!tab.ownRange && (
       <form aria-label="Filters" className="flex flex-wrap items-end gap-3 rounded-xl border border-input bg-card p-4" onSubmit={(e) => e.preventDefault()}>
         <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
           Date range
@@ -117,6 +126,7 @@ const DashBoard = () => {
         <DateField label="From" value={data?.range.from ?? from} max={to || todayIst()} onChange={(v) => setRange({ from: v, to: to || data?.range.to || "" })} />
         <DateField label="To" value={data?.range.to ?? to} min={from || undefined} max={todayIst()} onChange={(v) => setRange({ from: from || data?.range.from || "", to: v })} />
       </form>
+      )}
 
       <div role="tablist" aria-label="Dashboard modules" className="flex flex-wrap gap-0.5 self-start rounded-xl bg-muted p-1">
         {TABS.map((t) => {
