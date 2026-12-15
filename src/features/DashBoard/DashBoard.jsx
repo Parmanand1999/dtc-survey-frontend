@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
-import { getDashboardOverviewApi, getDashboardTimePatternsApi } from "@/Services/dashboardService";
+import { getDashboardModePaymentApi, getDashboardOverviewApi, getDashboardTimePatternsApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
+import ModePaymentTab from "./ModePaymentTab";
 import OverviewTab from "./OverviewTab";
 import TimePatternsTab from "./TimePatternsTab";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
@@ -17,7 +18,7 @@ const TABS = [
   { key: "route-stop", label: "Route and stop" },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues" },
-  { key: "mode-payment", label: "Mode and payment" },
+  { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
   { key: "query", label: "Query analysis" },
   { key: "history", label: "Change history" },
   { key: "quality", label: "Data quality" },
