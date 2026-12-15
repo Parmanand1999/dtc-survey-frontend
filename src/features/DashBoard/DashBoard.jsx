@@ -3,11 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
-import { getDashboardModePaymentApi, getDashboardOverviewApi, getDashboardTimePatternsApi } from "@/Services/dashboardService";
+import {
+  getDashboardModePaymentApi,
+  getDashboardOverviewApi,
+  getDashboardRatingsIssuesApi,
+  getDashboardTimePatternsApi,
+} from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import ModePaymentTab from "./ModePaymentTab";
 import OverviewTab from "./OverviewTab";
+import RatingsIssuesTab from "./RatingsIssuesTab";
 import TimePatternsTab from "./TimePatternsTab";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
@@ -17,7 +23,7 @@ const TABS = [
   { key: "origin-destination", label: "Origin–destination" },
   { key: "route-stop", label: "Route and stop" },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
-  { key: "ratings-issues", label: "Ratings and issues" },
+  { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
   { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
   { key: "query", label: "Query analysis" },
   { key: "history", label: "Change history" },

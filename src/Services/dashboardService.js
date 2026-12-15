@@ -11,5 +11,11 @@ export const getDashboardOverviewApi = (params) => getData("/dashboard/overview"
 //    each list is [{ value (answer code, null = not answered), count, share }]; bands come in clock order
 export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-patterns", params);
 
+// -> { range, lastUpdated, totalRequirements,
+//      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
+//      issues: { total, byCategory: [{ value, count, share }], byStatus: { new, under_review, actioned, closed }, open,
+//                handling: { handledCount, medianHours|null, averageHours|null } } }
+export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
+
 // -> { range, lastUpdated, total, currentMode, paymentPreference }, each list as above, biggest first
 export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-payment", params);
