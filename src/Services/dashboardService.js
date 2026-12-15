@@ -11,6 +11,12 @@ export const getDashboardOverviewApi = (params) => getData("/dashboard/overview"
 //    each list is [{ value (answer code, null = not answered), count, share }]; bands come in clock order
 export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-patterns", params);
 
+// -> { range, lastUpdated, changes: { newRequirements, updates, corrections, withdrawals },
+//      versions: { current, superseded, corrected, withdrawn, total, kept } (all time),
+//      reconciliation: { requirements, withCurrentVersion, withdrawn, inconsistent, balanced },
+//      recent: [{ requirementId, version, type: "update" | "correction" | "withdrawal", at, reason|null }] }
+export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/change-history", params);
+
 // -> { range, lastUpdated, totalRequirements,
 //      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
 //      issues: { total, byCategory: [{ value, count, share }], byStatus: { new, under_review, actioned, closed }, open,

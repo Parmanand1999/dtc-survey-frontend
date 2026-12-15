@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import {
+  getDashboardChangeHistoryApi,
   getDashboardModePaymentApi,
   getDashboardOverviewApi,
   getDashboardRatingsIssuesApi,
@@ -11,6 +12,7 @@ import {
 } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
+import ChangeHistoryTab from "./ChangeHistoryTab";
 import ModePaymentTab from "./ModePaymentTab";
 import OverviewTab from "./OverviewTab";
 import RatingsIssuesTab from "./RatingsIssuesTab";
@@ -26,7 +28,7 @@ const TABS = [
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
   { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
   { key: "query", label: "Query analysis" },
-  { key: "history", label: "Change history" },
+  { key: "history", label: "Change history", load: getDashboardChangeHistoryApi, view: ChangeHistoryTab },
   { key: "quality", label: "Data quality" },
   { key: "reports", label: "Reports" },
 ];
