@@ -1,30 +1,138 @@
-import { LayoutDashboard } from "lucide-react";
-import useAuth from "@/hooks/useAuth";
-import { APP_CONFIG } from "@/config/appConfig";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import CustomLoader from "@/components/common/CustomLoader";
+import { DateField, FilterSelect } from "@/components/common/ListFilters";
+import { getDashboardOverviewApi } from "@/Services/dashboardService";
+import { getErrorMessage } from "@/utils/apiError";
+import { formatIst } from "@/utils/formatDate";
+import OverviewTab from "./OverviewTab";
+import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
-// Placeholder until the backend dashboard API exists: greets the user and shows their role.
+// The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
+const TABS = [
+  { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
+  { key: "origin-destination", label: "Origin–destination" },
+  { key: "route-stop", label: "Route and stop" },
+  { key: "time", label: "Time patterns" },
+  { key: "ratings-issues", label: "Ratings and issues" },
+  { key: "mode-payment", label: "Mode and payment" },
+  { key: "query", label: "Query analysis" },
+  { key: "history", label: "Change history" },
+  { key: "quality", label: "Data quality" },
+  { key: "reports", label: "Reports" },
+];
+
+// Dashboard (RFP 7). The tab and the date range live in the address (?tab=&from=&to=), like the list screens.
 const DashBoard = () => {
-  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((t) => t.key === params.get("tab") && t.load) ?? TABS[0];
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const setRange = (next) => {
+    setParams(
+      (old) => {
+        const p = new URLSearchParams(old);
+        for (const key of ["from", "to"]) {
+          if (next[key]) p.set(key, next[key]);
+          else p.delete(key);
+        }
+        return p;
+      },
+      { replace: true },
+    );
+  };
+
+  const pickPreset = (value) => {
+    if (value === "30") setRange({ from: "", to: "" });
+    else if (value !== "custom") setRange(rangeForPreset(value));
+  };
+
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setError("");
+    tab
+      .load({ from: from || undefined, to: to || undefined })
+      .then((res) => current && setData(res.data.data))
+      .catch((err) => {
+        if (!current) return;
+        const message = err.response ? getErrorMessage(err, "Could not load the dashboard.") : "Could not reach the server.";
+        setError(message);
+        toast.error(message);
+      })
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [tab, from, to]);
+
+  const View = tab.view;
+  const preset = presetOf(from, to);
 
   return (
-    <div className="flex flex-col gap-6 p-6 w-full max-w-6xl mx-auto">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          Welcome, {user?.name}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          You are signed in to {APP_CONFIG.appName} as{" "}
-          <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-700">
-            {user?.role}
-          </span>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {data?.lastUpdated ? `Last updated ${formatIst(data.lastUpdated)} (updates after each saved submission)` : "Updates after each saved submission"}
         </p>
+      </header>
+
+      <form aria-label="Filters" className="flex flex-wrap items-end gap-3 rounded-xl border border-input bg-card p-4" onSubmit={(e) => e.preventDefault()}>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+          Date range
+          <select
+            className="h-9 min-w-40 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
+            value={preset}
+            onChange={(e) => pickPreset(e.target.value)}
+          >
+            {RANGE_PRESETS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+            <option value="custom">Custom range</option>
+          </select>
+        </label>
+        <DateField label="From" value={data?.range.from ?? from} max={to || todayIst()} onChange={(v) => setRange({ from: v, to: to || data?.range.to || "" })} />
+        <DateField label="To" value={data?.range.to ?? to} min={from || undefined} max={todayIst()} onChange={(v) => setRange({ from: from || data?.range.from || "", to: v })} />
+      </form>
+
+      <div role="tablist" aria-label="Dashboard modules" className="flex flex-wrap gap-0.5 self-start rounded-xl bg-muted p-1">
+        {TABS.map((t) => {
+          const on = t.key === tab.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              disabled={!t.load}
+              title={t.load ? undefined : "Coming soon"}
+              onClick={() => setParams((old) => { const p = new URLSearchParams(old); p.set("tab", t.key); return p; }, { replace: true })}
+              className={`h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center">
-        <LayoutDashboard className="mx-auto h-8 w-8 text-slate-300" />
-        <p className="mt-3 text-sm font-medium text-slate-700">Dashboard numbers will appear here</p>
-        <p className="mt-1 text-xs text-slate-500">They will be added once the dashboard API is ready.</p>
-      </div>
+      {loading && !data ? (
+        <CustomLoader />
+      ) : error && !data ? (
+        <p className="rounded-xl border border-input bg-card p-5 text-sm text-destructive">{error}</p>
+      ) : data ? (
+        <div className={loading ? "opacity-60 transition-opacity" : undefined}>
+          <View data={data} />
+        </div>
+      ) : null}
     </div>
   );
 };
