@@ -23,5 +23,11 @@ export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/chan
 //                handling: { handledCount, medianHours|null, averageHours|null } } }
 export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
 
+// Also takes { limit? } (pairs to list, 1..50, default 20).
+// -> { range, lastUpdated, total, distinctPairs, mapping: { matched, unmatched, incomplete },
+//      pairs: [{ origin, destination, count, share, mapped, connectivity: [{ value, count, share }],
+//                peakMorningBand|null, peakEveningBand|null, commonFrequency|null }] } biggest first
+export const getDashboardOriginDestinationApi = (params) => getData("/dashboard/origin-destination", params);
+
 // -> { range, lastUpdated, total, currentMode, paymentPreference }, each list as above, biggest first
 export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-payment", params);

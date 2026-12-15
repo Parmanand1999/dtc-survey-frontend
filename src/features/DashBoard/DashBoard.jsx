@@ -6,6 +6,7 @@ import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import {
   getDashboardChangeHistoryApi,
   getDashboardModePaymentApi,
+  getDashboardOriginDestinationApi,
   getDashboardOverviewApi,
   getDashboardRatingsIssuesApi,
   getDashboardTimePatternsApi,
@@ -14,6 +15,7 @@ import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import ChangeHistoryTab from "./ChangeHistoryTab";
 import ModePaymentTab from "./ModePaymentTab";
+import OriginDestinationTab from "./OriginDestinationTab";
 import OverviewTab from "./OverviewTab";
 import RatingsIssuesTab from "./RatingsIssuesTab";
 import TimePatternsTab from "./TimePatternsTab";
@@ -22,7 +24,7 @@ import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRa
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
 const TABS = [
   { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
-  { key: "origin-destination", label: "Origin–destination" },
+  { key: "origin-destination", label: "Origin–destination", load: getDashboardOriginDestinationApi, view: OriginDestinationTab },
   { key: "route-stop", label: "Route and stop" },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
