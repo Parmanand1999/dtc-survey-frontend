@@ -6,6 +6,11 @@ import { getRequirementColumns } from "@/components/common/TableComponents/Table
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
 import { listRequirementsApi } from "@/Services/requirementService";
+import { runQueryApi } from "@/Services/queryService";
+import useAuth from "@/hooks/useAuth";
+import { PERMISSIONS } from "@/constants/permissions";
+import QueryPanel, { QUERY_FILTERS } from "./QueryPanel";
+import QuerySummary from "./QuerySummary";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { LANGUAGE_OPTIONS } from "./requirementLabels";
@@ -30,7 +35,9 @@ const REVIEW_OPTIONS = [
 // from a requirement returns to exactly the same list.
 const RequirementsPage = () => {
   const [params, setParams] = useSearchParams();
-  const [result, setResult] = useState({ key: null, rows: [], total: 0 });
+  const { can } = useAuth();
+  const canQuery = can(PERMISSIONS.QUERY_USE);
+  const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null });
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "current";
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -40,6 +47,8 @@ const RequirementsPage = () => {
   const needsReview = params.get("needsReview") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const groupBy = params.get("groupBy") ?? "";
+  const queryFilters = Object.fromEntries(QUERY_FILTERS.map((f) => [f.key, params.get(f.key) || undefined]));
 
   // The box shows what the officer types at once; the list (and the address bar) follow after a short pause.
   const [searchText, setSearchText] = useState(params.get("search") ?? "");
@@ -77,25 +86,29 @@ const RequirementsPage = () => {
     needsReview: needsReview || undefined,
     from: from || undefined,
     to: to || undefined,
+    // The query filters and the summary need the query permission; without it the plain list is shown
+    ...(canQuery && { ...queryFilters, groupBy: groupBy || undefined }),
   });
 
   useEffect(() => {
     let ignore = false; // a newer request has started: drop this answer
 
-    listRequirementsApi(JSON.parse(requestKey))
+    (canQuery ? runQueryApi : listRequirementsApi)(JSON.parse(requestKey))
       .then((res) => {
-        if (!ignore) setResult({ key: requestKey, rows: res.data.data.requirements, total: res.data.meta.total });
+        if (!ignore) {
+          setResult({ key: requestKey, rows: res.data.data.requirements, total: res.data.meta.total, summary: res.data.data.summary ?? null });
+        }
       })
       .catch((error) => {
         if (ignore) return;
         if (error.response) toast.error(getErrorMessage(error, "Could not load the requirements."));
-        setResult({ key: requestKey, rows: [], total: 0 });
+        setResult({ key: requestKey, rows: [], total: 0, summary: null });
       });
 
     return () => {
       ignore = true;
     };
-  }, [requestKey]);
+  }, [requestKey, canQuery]);
 
   const listLink = params.toString() ? `?${params.toString()}` : "";
   const columns = useMemo(() => getRequirementColumns({ search: listLink }), [listLink]);
@@ -177,6 +190,12 @@ const RequirementsPage = () => {
         <DateField label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
         <DateField label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
       </div>
+
+      {canQuery && <QueryPanel params={params} update={update} />}
+
+      {canQuery && groupBy && result.key === requestKey && (
+        <QuerySummary groupBy={groupBy} rows={result.summary ?? []} total={result.total} />
+      )}
 
       <DataTable
         columns={columns}

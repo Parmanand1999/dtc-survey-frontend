@@ -18,6 +18,7 @@ const CATEGORIES = [
   { value: "tickets", label: "Tickets" },
   { value: "requirements", label: "Requirements" },
   { value: "issues", label: "Issues" },
+  { value: "query", label: "Query analysis" },
 ];
 
 const PERIODS = [
