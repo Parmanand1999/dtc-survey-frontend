@@ -75,6 +75,14 @@ const RequirementsPage = () => {
 
   const search = params.get("search") ?? "";
 
+  // Everything the officer can narrow the list by. The tab and the page size are not filters, so they stay.
+  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "from", "to", "groupBy", ...QUERY_FILTERS.map((f) => f.key)];
+  const hasFilters = FILTER_KEYS.some((key) => params.get(key)) || searchText !== "";
+  const clearFilters = () => {
+    setSearchText("");
+    update(Object.fromEntries(FILTER_KEYS.map((key) => [key, ""])));
+  };
+
   // One text that describes the wanted list. While the answer we hold is for another one, we are loading.
   const requestKey = JSON.stringify({
     page,
@@ -189,6 +197,15 @@ const RequirementsPage = () => {
         />
         <DateField label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
         <DateField label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="h-9 cursor-pointer rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            Clear all filters
+          </button>
+        )}
       </div>
 
       {canQuery && <QueryPanel params={params} update={update} />}
