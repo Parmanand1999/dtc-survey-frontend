@@ -433,11 +433,6 @@ export const getRequirementColumns = ({ search }) => [
     ),
   },
   {
-    id: "handling",
-    header: "Handling time",
-    cell: ({ row }) => <span className="whitespace-nowrap">{handlingLabel(row.original)}</span>,
-  },
-  {
     accessorKey: "createdAt",
     header: "Received",
     cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
