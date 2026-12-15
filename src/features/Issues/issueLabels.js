@@ -11,8 +11,8 @@ export const ISSUE_STATUS = {
 
 export const ISSUE_STATUS_OPTIONS = Object.entries(ISSUE_STATUS).map(([value, { label }]) => ({ value, label }));
 
-// RannCX sends the category as a short code. The list of allowed codes is not final, so a code that is not
-// below still shows, made readable ("late_bus" -> "Late bus"), and nothing breaks.
+// RannCX sends the category as a short code. These are the codes proposed to RannCX (DTC still has to approve them),
+// so a code that is not below still shows, made readable ("late_bus" -> "Late bus"), and nothing breaks.
 const CATEGORY = {
   late_bus: "Bus was late",
   bus_not_stopping: "Bus did not stop",
@@ -21,6 +21,7 @@ const CATEGORY = {
   cleanliness: "Dirty bus",
   unsafe_driving: "Unsafe driving",
   overcharging: "Overcharging",
+  other: "Other",
 };
 
 export const categoryLabel = (code) => (code ? (CATEGORY[code] ?? humanise(code)) : "—");

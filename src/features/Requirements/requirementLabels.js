@@ -1,14 +1,18 @@
 // The survey sends short codes ("08_09", "dtc_bus"). Officers should read words.
-// A code that is not in the lists below still shows, made readable ("more_frequency" -> "More frequency"),
+// The lists below are the codes proposed to RannCX (DTC still has to approve them).
+// A code that is not in the lists still shows, made readable ("more_frequency" -> "More frequency"),
 // so a new answer option from RannCX never breaks the screen.
 
 const LABELS = {
   busUseStatus: { regular: "Regular bus user", occasional: "Occasional bus user", never: "Does not use the bus" },
   journeyFrequency: {
     daily: "Daily",
+    three_four_days: "3–4 days a week",
+    one_two_days: "1–2 days a week",
+    rarely: "Rarely",
+    // Older records may still carry these codes
     weekly: "A few times a week",
     monthly: "A few times a month",
-    rarely: "Rarely",
   },
   journeyPurpose: {
     work: "Work",
@@ -20,6 +24,8 @@ const LABELS = {
     other: "Other",
   },
   travelDays: { weekdays: "Weekdays", weekends: "Weekends", all_days: "All days" },
+  // "Is there a direct DTC bus?" The three answers sent to RannCX as the proposed codes (DTC to approve)
+  connectivity: { direct: "Direct bus available", no_direct: "No direct bus", change_needed: "Change of bus needed" },
   currentMode: {
     dtc_bus: "DTC bus",
     cluster_bus: "Cluster bus",
@@ -31,7 +37,34 @@ const LABELS = {
     walk: "Walking",
     other: "Other",
   },
-  paymentPreference: { ncmc_card: "NCMC card", upi: "UPI", cash: "Cash", pink_saheli: "Pink Saheli smart card" },
+  improvement: {
+    new_route: "New route",
+    more_frequency: "More frequent buses",
+    better_timing: "Better timing",
+    direct_bus: "Direct bus",
+    cleaner_buses: "Cleaner buses",
+    safety: "Safer buses",
+    other: "Other",
+  },
+  paymentPreference: {
+    ncmc_card: "NCMC card",
+    upi: "UPI",
+    cash: "Cash",
+    pass: "Travel pass",
+    pink_saheli: "Pink Saheli smart card",
+  },
+  ageGroup: { "18_24": "18–24", "25_34": "25–34", "35_44": "35–44", "45_59": "45–59", "60_plus": "60+", prefer_not_say: "Prefer not to say" },
+  gender: { female: "Female", male: "Male", other: "Transgender / other", prefer_not_say: "Prefer not to say" },
+  occupation: {
+    salaried: "Salaried",
+    student: "Student",
+    self_employed: "Self-employed",
+    daily_wage: "Daily wage",
+    homemaker: "Homemaker",
+    retired: "Retired",
+    other: "Other",
+    prefer_not_say: "Prefer not to say",
+  },
   language: { en: "English", hi: "Hindi" },
   status: { current: "Current", superseded: "Superseded", corrected: "Corrected", withdrawn: "Withdrawn" },
   reviewReason: {
@@ -47,14 +80,19 @@ export const humanise = (code) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-// "08_09" -> "8–9 AM" (morning) / "5–6 PM" style for any two-hour code like "17_18"
+// "08_09" -> "8–9 AM", "17_18" -> "5–6 PM", "before_07" -> "Before 7 AM", "after_20" -> "After 8 PM"
 const timeBand = (code) => {
-  const match = /^(\d{1,2})_(\d{1,2})$/.exec(code);
-  if (!match) return null;
   const hour = (h) => {
     const n = Number(h) % 24;
     return { n: n % 12 || 12, suffix: n < 12 ? "AM" : "PM" };
   };
+  const open = /^(before|after)_(\d{1,2})$/.exec(code);
+  if (open) {
+    const at = hour(open[2]);
+    return `${open[1] === "before" ? "Before" : "After"} ${at.n} ${at.suffix}`;
+  }
+  const match = /^(\d{1,2})_(\d{1,2})$/.exec(code);
+  if (!match) return null;
   const from = hour(match[1]);
   const to = hour(match[2]);
   return from.suffix === to.suffix
