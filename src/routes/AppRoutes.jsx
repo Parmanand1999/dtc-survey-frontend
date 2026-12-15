@@ -21,6 +21,7 @@ const DashBoard = lazy(() => import("@/features/DashBoard/DashBoard"));
 const UsersPage = lazy(() => import("@/features/Users/UsersPage"));
 const AdminLayout = lazy(() => import("@/features/Admin/AdminLayout"));
 const AuditLogPage = lazy(() => import("@/features/Audit/AuditLogPage"));
+const CompleteExportPage = lazy(() => import("@/features/Admin/CompleteExportPage"));
 const RolesPage = lazy(() => import("@/features/Roles/RolesPage"));
 const SettingsPage = lazy(() => import("@/features/Settings/SettingsPage"));
 const IncidentLog = lazy(() => import("@/features/Settings/IncidentLog"));
@@ -124,6 +125,7 @@ export const APP_ROUTES = [
                                 element: <PermissionGuard permission={PERMISSIONS.AUDIT_VIEW} />,
                                 children: [
                                     { path: "audit-log", element: (<LazyWrapper><AuditLogPage /></LazyWrapper>) },
+                                    { path: "complete-export", element: (<LazyWrapper><CompleteExportPage /></LazyWrapper>) },
                                 ],
                             },
                         ],

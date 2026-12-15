@@ -8,6 +8,7 @@ const TABS = [
   { to: "/admin/officers", label: "Officers", permission: PERMISSIONS.USERS_MANAGE },
   { to: "/admin/roles", label: "Roles", permission: PERMISSIONS.USERS_MANAGE },
   { to: "/admin/audit-log", label: "Audit log", permission: PERMISSIONS.AUDIT_VIEW },
+  { to: "/admin/complete-export", label: "Complete data export", permission: PERMISSIONS.AUDIT_VIEW },
 ];
 
 const AdminLayout = () => {
