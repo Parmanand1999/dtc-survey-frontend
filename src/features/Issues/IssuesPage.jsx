@@ -5,7 +5,11 @@ import DataTable from "@/components/common/TableComponents/DataTable";
 import { getIssueColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
-import { getIssueFilterOptionsApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
+import { exportIssuesApi, getIssueFilterOptionsApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
+import CustomButton from "@/components/common/Buttons/CustomButton";
+import { Download } from "lucide-react";
+import useAuth from "@/hooks/useAuth";
+import { PERMISSIONS } from "@/constants/permissions";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel, formatHours } from "./issueLabels";
@@ -63,6 +67,9 @@ const SummaryCard = ({ label, value }) => (
 // so the browser's back button from an issue returns to exactly the same list.
 const IssuesPage = () => {
   const [params, setParams] = useSearchParams();
+  const { can } = useAuth();
+  const canExport = can(PERMISSIONS.EXPORT_CREATE);
+  const [exporting, setExporting] = useState(false);
   const [result, setResult] = useState({ key: null, rows: [], total: 0 });
   const [summary, setSummary] = useState({ key: null, data: null });
   const [options, setOptions] = useState({ categories: [], routes: [], withoutRoute: 0 });
@@ -155,6 +162,28 @@ const IssuesPage = () => {
     };
   }, [summaryKey]);
 
+  // Downloads every issue that matches the tab, search and filters now on screen (not just this page).
+  // The server writes the export to the audit log before it sends the file.
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
+      const res = await exportIssuesApi(filters);
+      // \uFEFF tells Excel the file is UTF-8
+      const url = URL.createObjectURL(new Blob(["\uFEFF", res.data.replace(/^\uFEFF/, "")], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `issues-${istDay(0)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Export downloaded. It is recorded in the audit log. Mobile numbers stay hidden.");
+    } catch (error) {
+      if (error.response) toast.error(getErrorMessage(error, "Could not export the issues."));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const listLink = params.toString() ? `?${params.toString()}` : "";
   const columns = useMemo(() => getIssueColumns({ search: listLink }), [listLink]);
 
@@ -180,12 +209,19 @@ const IssuesPage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-base font-semibold">Issues</h2>
-        <p className="text-xs text-muted-foreground">
-          Bus and route complaints sent by citizens on WhatsApp. They are kept apart from travel requirements, so they
-          never change the demand counts. Mobile numbers are hidden in this list.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">Issues</h2>
+          <p className="text-xs text-muted-foreground">
+            Bus and route complaints sent by citizens on WhatsApp. They are kept apart from travel requirements, so they
+            never change the demand counts. Mobile numbers are hidden in this list.
+          </p>
+        </div>
+        {canExport && (
+          <CustomButton variant="outline" onClick={onExport} loading={exporting} disabled={result.total === 0}>
+            <Download className="h-4 w-4" /> Export CSV
+          </CustomButton>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

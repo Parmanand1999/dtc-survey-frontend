@@ -23,3 +23,7 @@ export const updateIssueStatusApi = (issueId, status, note) => patchData(`/issue
 
 // Admin only. The server writes an audit entry, then returns { phone } (the full number).
 export const revealIssuePhoneApi = (issueId) => postData(`/issues/${issueId}/reveal-phone`);
+
+// The same tab, search and filters as the list (no page, no limit) -> CSV text of every matching issue.
+// Needs the export permission. The export itself is written to the audit log.
+export const exportIssuesApi = (params) => getData("/issues/export", params);
