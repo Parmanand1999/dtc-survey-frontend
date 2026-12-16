@@ -2,10 +2,10 @@ import { getData, patchData, postData } from "./apiServices";
 
 // Portal settings. Admin only ("settings:manage").
 
-// -> { staleAfterDays, reports, retention: { surveyDays, logDays }, sessionIdleMinutes, updatedAt }
+// -> { staleAfterDays, retention: { surveyDays, logDays }, updatedAt }
 export const getSettingsApi = () => getData("/settings");
 
-// body: { staleAfterDays?, reports?, retention? } (send at least one)
+// body: { staleAfterDays?, retention? } (send at least one)
 export const updateSettingsApi = (body) => patchData("/settings", body);
 
 // ---------- Retention and deletion (RFP 8.6, 8.8). History: add and read only. ----------

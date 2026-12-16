@@ -1,11 +1,11 @@
 import { useState } from "react";
-import ReportsSettings from "./ReportsSettings";
+import GeneralSettings from "./GeneralSettings";
 import RetentionPanel from "./RetentionPanel";
 
 // The Settings screen (admin only): things that are set once and change how the portal behaves.
 // Incident log, Support and Privacy notice have their own pages (menu group "Compliance and support").
 const TABS = [
-  { id: "reports", label: "Reports and general", Panel: ReportsSettings },
+  { id: "general", label: "General", Panel: GeneralSettings },
   { id: "retention", label: "Retention and deletion", Panel: RetentionPanel },
 ];
 

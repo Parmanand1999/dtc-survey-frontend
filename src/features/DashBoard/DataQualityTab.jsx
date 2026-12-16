@@ -1,8 +1,32 @@
 import { labelFor } from "@/features/Requirements/requirementLabels";
 import { categoryLabel } from "@/features/Issues/issueLabels";
+import { formatIst } from "@/utils/formatDate";
 import BarList from "./BarList";
 
 const number = (n) => n.toLocaleString("en-IN");
+
+// Master data age (RFP 5.8). This does not depend on the date range chosen above.
+const MasterDataStatus = ({ masterData }) => {
+  const { lastChangedAt, daysOld, staleAfterDays, stale } = masterData;
+  if (!lastChangedAt) {
+    return (
+      <p className="rounded-lg border border-input px-3 py-2 text-sm text-muted-foreground">
+        No master data has been loaded yet, so there is nothing to check for age.
+      </p>
+    );
+  }
+  return (
+    <p
+      role={stale ? "alert" : "status"}
+      className={`rounded-lg border px-3 py-2 text-sm ${stale ? "border-amber-400 bg-amber-50 font-medium" : "border-input text-muted-foreground"}`}
+    >
+      {stale
+        ? `Master data may be out of date: no stop or route was added or changed for ${number(daysOld)} days (limit ${number(staleAfterDays)} days). `
+        : `Master data is up to date: last changed ${number(daysOld)} ${daysOld === 1 ? "day" : "days"} ago (limit ${number(staleAfterDays)} days). `}
+      Last change: {formatIst(lastChangedAt)}.
+    </p>
+  );
+};
 
 const FIELD_LABELS = {
   journeyFrequency: "Frequency",
@@ -33,6 +57,8 @@ const DataQualityTab = ({ data }) => (
       <h2 className="text-base font-semibold">Data quality</h2>
       <span className="text-xs text-muted-foreground">From {number(data.total)} current requirements and {number(data.issues.total)} issue reports.</span>
     </div>
+
+    <MasterDataStatus masterData={data.masterData} />
 
     <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
       <Card label="Waiting in the review queue" value={number(data.review.waiting)} hint="Stop or route not in the master list" warn={data.review.waiting > 0} />
