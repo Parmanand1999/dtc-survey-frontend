@@ -73,11 +73,13 @@ const OverviewTab = ({ data }) => {
         {suggestions.length === 0 ? (
           <p className="border-t border-border pt-2.5 text-sm text-muted-foreground">Not enough answers in this period to suggest anything yet.</p>
         ) : (
-          suggestions.map((s) => {
+          suggestions.map((s, i) => {
             const { title, body } = suggestionText(s);
             return (
               <div key={s.kind} className="border-t border-border pt-2.5 text-sm">
-                <strong>{title}</strong>
+                <strong>
+                  {i + 1}. {title}
+                </strong>
                 <br />
                 <span className="text-muted-foreground">{body}</span>
               </div>

@@ -211,7 +211,7 @@ const RequirementsPage = () => {
           options={LANGUAGE_OPTIONS}
           onChange={(value) => update({ language: value })}
         />
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+        {/* <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
           Source
           <Input
             type="search"
@@ -221,7 +221,7 @@ const RequirementsPage = () => {
             value={sourceTag}
             onChange={(e) => update({ sourceTag: e.target.value })}
           />
-        </label>
+        </label> */}
         <FilterSelect
           label="Stops"
           value={needsReview}
