@@ -20,8 +20,9 @@ const NOTE_MAX = 500;
 const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
 
 const placeText = (place) => {
-  if (!place?.text) return "Not given";
-  return place.matched ? place.text : `${place.text} (not in master data)`;
+  const name = place?.text || place?.id;
+  if (!name) return "Not given";
+  return place.matched ? name : `${name} (not in master data)`;
 };
 
 const answerRows = (issue) => [

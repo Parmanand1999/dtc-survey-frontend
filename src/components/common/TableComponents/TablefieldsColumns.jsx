@@ -365,13 +365,14 @@ export const routeColumns = [
 
 // ---------- Requirements table (Requirements page) ----------
 
-const placeText = (place) => (place?.text ? place.text : "Not given");
+// The name the citizen saw. A stop picked from the list is saved with its name; if a record has only the ID, the ID is shown.
+const placeText = (place) => place?.text || place?.id || "Not given";
 
 // Where a stop is not in the master data, a small mark tells the officer DTC still has to review it.
 const placeCell = (place) => (
   <span className="block max-w-48 whitespace-normal">
     {placeText(place)}
-    {place?.text && !place.matched && (
+    {(place?.text || place?.id) && !place.matched && (
       <span className="ml-1 rounded bg-warning px-1 text-[10px] font-semibold text-warning-foreground">unmatched</span>
     )}
   </span>
@@ -462,7 +463,7 @@ export const getIssueColumns = ({ search }) => [
     cell: ({ row }) => <span className="font-semibold">{categoryLabel(row.original.category)}</span>,
   },
   { accessorKey: "routeNumber", header: "Route", cell: ({ row }) => row.original.routeNumber ?? "—" },
-  { id: "place", header: "Place", cell: ({ row }) => (row.original.place.text ? placeCell(row.original.place) : "—") },
+  { id: "place", header: "Place", cell: ({ row }) => (row.original.place.text || row.original.place.id ? placeCell(row.original.place) : "—") },
   { accessorKey: "busNumber", header: "Bus number", cell: ({ row }) => row.original.busNumber ?? "—" },
   {
     accessorKey: "phone",

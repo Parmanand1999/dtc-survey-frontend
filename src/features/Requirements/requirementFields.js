@@ -31,7 +31,8 @@ const valueOf = (answers, key) => (key.startsWith("ratings.") ? answers.ratings?
 const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
 
 const placeRow = (place) => ({
-  standard: place?.text ? (place.matched ? place.text : `${place.text} (not in master data)`) : "Not given",
+  // A stop picked from the list has its name saved; a record with only an ID shows the ID
+  standard: place?.text || place?.id ? (place.matched ? place.text || place.id : `${place.text || place.id} (not in master data)`) : "Not given",
   code: place?.id ?? null,
   original: place?.text ?? null, // the name exactly as the citizen saw or typed it
 });
