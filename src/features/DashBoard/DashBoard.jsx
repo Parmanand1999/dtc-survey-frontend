@@ -15,7 +15,7 @@ import {
   getDashboardTimePatternsApi,
 } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
-import { formatIst } from "@/utils/formatDate";
+import { formatDate, formatIst } from "@/utils/formatDate";
 import ChangeHistoryTab from "./ChangeHistoryTab";
 import DataQualityTab from "./DataQualityTab";
 import ModePaymentTab from "./ModePaymentTab";
@@ -97,6 +97,12 @@ const DashBoard = () => {
   const View = tab.view;
   const preset = presetOf(from, to);
 
+  // The fields show what the officer picked. Only when nothing is picked do they show the default range the server used.
+  const shownFrom = from || data?.range.from || "";
+  const shownTo = to || data?.range.to || "";
+  // The numbers below belong to the range the server answered for. While a new range is loading, say so.
+  const upToDate = data && data.range.from === shownFrom && data.range.to === shownTo && !loading;
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
       <header>
@@ -123,8 +129,12 @@ const DashBoard = () => {
             <option value="custom">Custom range</option>
           </select>
         </label>
-        <DateField label="From" value={data?.range.from ?? from} max={to || todayIst()} onChange={(v) => setRange({ from: v, to: to || data?.range.to || "" })} />
-        <DateField label="To" value={data?.range.to ?? to} min={from || undefined} max={todayIst()} onChange={(v) => setRange({ from: from || data?.range.from || "", to: v })} />
+        {/* Picking a From after the To (or a To before the From) moves the other end with it, so the range is never upside down */}
+        <DateField label="From" value={shownFrom} max={todayIst()} onChange={(v) => setRange({ from: v, to: v && shownTo && v > shownTo ? v : shownTo })} />
+        <DateField label="To" value={shownTo} max={todayIst()} onChange={(v) => setRange({ from: v && shownFrom && v < shownFrom ? v : shownFrom, to: v })} />
+        <p role="status" className="ml-auto self-center text-xs text-muted-foreground">
+          {data ? (upToDate ? `Showing ${formatDate(data.range.from, "d MMM yyyy")} to ${formatDate(data.range.to, "d MMM yyyy")}` : "Updating…") : ""}
+        </p>
       </form>
       )}
 

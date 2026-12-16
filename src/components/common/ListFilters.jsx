@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 
 // Small filter controls shared by the list screens (Requirements, Issues).
@@ -22,16 +23,37 @@ export const FilterSelect = ({ label, value, onChange, options }) => (
 );
 
 // A day picker. `value` is "YYYY-MM-DD" or "". `min` and `max` stop a "to" before a "from".
-export const DateField = ({ label, value, onChange, max, min }) => (
-  <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
-    <Input
-      type="date"
-      className="h-9 w-40 bg-card font-normal text-foreground"
-      value={value}
-      min={min}
-      max={max}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </label>
-);
+// A date box. While the officer is typing, the browser reports half-typed dates (year 0002, 0020, 0202...).
+// Those must not become the filter, so the box keeps its own draft and tells the screen only when the date is complete
+// (4-digit year) or the box was emptied and left.
+const isCompleteDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number(v.slice(0, 4)) >= 2000;
+
+export const DateField = ({ label, value, onChange, max, min }) => {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+
+  const handleChange = (e) => {
+    const next = e.target.value;
+    setDraft(next);
+    if (isCompleteDate(next) && next !== value) onChange(next);
+  };
+  const handleBlur = () => {
+    if (draft === "" && value !== "") onChange("");
+    else if (!isCompleteDate(draft)) setDraft(value); // half-typed date: go back to the date in use
+  };
+
+  return (
+    <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+      {label}
+      <Input
+        type="date"
+        className="h-9 w-40 bg-card font-normal text-foreground"
+        value={draft}
+        min={min}
+        max={max}
+        onChange={handleChange}
+        onBlur={handleBlur}
+      />
+    </label>
+  );
+};
