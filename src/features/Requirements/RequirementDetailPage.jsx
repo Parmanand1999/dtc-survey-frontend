@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import CustomLoader from "@/components/common/CustomLoader";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -10,46 +10,9 @@ import { formatIst } from "@/utils/formatDate";
 import RawPayloadViewer from "./RawPayloadViewer";
 import RevealPhone from "@/components/common/RevealPhone";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
+import { answerRows } from "./requirementFields";
+import VersionHistory from "./VersionHistory";
 import ReviewDecisions from "@/features/Review/ReviewDecisions";
-
-const placeRows = (name, place) => ({
-  field: name,
-  standard: place?.text ? (place.matched ? place.text : `${place.text} (not in master data)`) : "Not given",
-  code: place?.id ?? null,
-  original: place?.text ?? null, // the name exactly as the citizen saw or typed it
-});
-
-const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
-
-// The answer table. "Original response" is only filled where the survey sends the citizen's own words
-// (stop names and the comment); for the other questions the system holds just the standard value.
-const answerRows = (a) => [
-  { field: "Bus use", standard: labelFor("busUseStatus", a.busUseStatus), code: a.busUseStatus },
-  { field: "Journey frequency", standard: labelFor("journeyFrequency", a.journeyFrequency), code: a.journeyFrequency },
-  { field: "Journey purpose", standard: labelFor("journeyPurpose", a.journeyPurpose), code: a.journeyPurpose },
-  { field: "Travel days", standard: labelFor("travelDays", a.travelDays), code: a.travelDays },
-  { field: "Morning travel time", standard: labelFor("band", a.morningBand), code: a.morningBand },
-  { field: "Evening travel time", standard: labelFor("band", a.eveningBand), code: a.eveningBand },
-  placeRows("Starting stop", a.origin),
-  placeRows("Ending stop", a.destination),
-  { field: "Current way of travel", standard: labelFor("currentMode", a.currentMode), code: a.currentMode },
-  { field: "Connectivity", standard: labelFor("connectivity", a.connectivity), code: a.connectivity },
-  { field: "Route number", standard: a.routeNumber ?? "—", code: null },
-  {
-    field: "Improvements wanted",
-    standard: a.improvements?.length ? a.improvements.map((i) => labelFor("improvement", i)).join(", ") : "—",
-    code: a.improvements?.join(", ") || null,
-  },
-  { field: "Payment preference", standard: labelFor("paymentPreference", a.paymentPreference), code: a.paymentPreference },
-  { field: "Rating: punctuality", standard: ratingText(a.ratings?.punctuality), code: null },
-  { field: "Rating: cleanliness", standard: ratingText(a.ratings?.cleanliness), code: null },
-  { field: "Rating: crew behaviour", standard: ratingText(a.ratings?.crew), code: null },
-  { field: "Rating: safety", standard: ratingText(a.ratings?.safety), code: null },
-  { field: "Age group", standard: labelFor("ageGroup", a.ageGroup), code: a.ageGroup },
-  { field: "Gender", standard: labelFor("gender", a.gender), code: a.gender },
-  { field: "Occupation", standard: labelFor("occupation", a.occupation), code: a.occupation },
-  { field: "Comment", standard: a.comment ?? "—", code: null, original: a.comment },
-];
 
 const Section = ({ title, children }) => (
   <section className="rounded-xl border border-slate-200/80 bg-card p-4 shadow-xs">
@@ -58,8 +21,8 @@ const Section = ({ title, children }) => (
   </section>
 );
 
-const Detail = ({ label, children }) => (
-  <div className="flex flex-col gap-0.5">
+const Detail = ({ label, children, wide = false }) => (
+  <div className={`flex flex-col gap-0.5 ${wide ? "col-span-2" : ""}`}>
     <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
     <dd className="text-sm">{children}</dd>
   </div>
@@ -69,12 +32,16 @@ const Detail = ({ label, children }) => (
 const RequirementDetailPage = () => {
   const { requirementId } = useParams();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { can } = useAuth();
   const [state, setState] = useState({ id: null, requirement: null, error: "" });
 
+  // The version to read is in the address (?version=2), so refresh and Back keep it. No version means the newest.
+  const asked = Number.parseInt(searchParams.get("version") ?? "", 10) || undefined;
+
   useEffect(() => {
     let ignore = false;
-    getRequirementApi(requirementId)
+    getRequirementApi(requirementId, asked)
       .then((res) => {
         if (!ignore) setState({ id: requirementId, requirement: res.data.data.requirement, error: "" });
       })
@@ -82,14 +49,23 @@ const RequirementDetailPage = () => {
         if (ignore) return;
         const text =
           getErrorCode(error) === "REQUIREMENT_NOT_FOUND"
-            ? "This requirement does not exist."
+            ? asked
+              ? `Version ${asked} of this requirement does not exist.`
+              : "This requirement does not exist."
             : getErrorMessage(error, "Could not load this requirement.");
         setState({ id: requirementId, requirement: null, error: text });
       });
     return () => {
       ignore = true;
     };
-  }, [requirementId]);
+  }, [requirementId, asked]);
+
+  const openVersion = (version, latest) => {
+    const next = new URLSearchParams(searchParams);
+    if (version === latest) next.delete("version");
+    else next.set("version", String(version));
+    setSearchParams(next, { state: location.state });
+  };
 
   const backTo = location.state?.from ?? "/requirements";
   const { requirement } = state;
@@ -120,6 +96,10 @@ const RequirementDetailPage = () => {
     );
   }
 
+  const shown = requirement.versions.find((v) => v.version === requirement.version);
+  const newest = requirement.versions[0];
+  const changedKeys = new Set(shown?.changes.map((c) => c.field));
+
   return (
     <div className="flex flex-col gap-4">
       {back}
@@ -130,9 +110,28 @@ const RequirementDetailPage = () => {
           {labelFor("status", requirement.status)}
         </span>
         <span className="text-xs text-muted-foreground">
-          Version {requirement.version} · Survey ID {requirement.surveyId} · {labelFor("language", requirement.language)}
+          Version {requirement.version} of {requirement.latestVersion} · Survey ID {requirement.surveyId} · {labelFor("language", requirement.language)}
         </span>
       </div>
+
+      {newest.withdrawal && (
+        <div role="note" className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
+          Withdrawn by the commuter on {formatIst(newest.withdrawal.at)}
+          {newest.withdrawal.reason ? `. Reason: ${newest.withdrawal.reason}` : ""}. History is kept, but this requirement is not counted in current
+          demand. It cannot be updated again; the commuter would submit a new one.
+        </div>
+      )}
+
+      {!requirement.isLatest && (
+        <div role="note" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-secondary-foreground">
+          <span>
+            You are reading version {requirement.version}, an older version. It is kept as history, is read-only and is not counted in current demand.
+          </span>
+          <button type="button" onClick={() => openVersion(requirement.latestVersion, requirement.latestVersion)} className="cursor-pointer font-semibold text-primary hover:underline">
+            Go to the newest version (v{requirement.latestVersion})
+          </button>
+        </div>
+      )}
 
       {requirement.review.needed && (
         <div role="note" className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
@@ -144,74 +143,75 @@ const RequirementDetailPage = () => {
 
       <ReviewDecisions decisions={requirement.review.decisions} />
 
-      <Section title="Answers">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead>
-              <tr className="border-b-2 border-primary text-xs text-primary">
-                <th className="py-2 pr-4 font-semibold">Field</th>
-                <th className="py-2 pr-4 font-semibold">Standard value · code</th>
-                <th className="py-2 font-semibold">Original response</th>
-              </tr>
-            </thead>
-            <tbody>
-              {answerRows(requirement.answers).map((row) => (
-                <tr key={row.field} className="border-b border-slate-100 align-top">
-                  <td className="py-2 pr-4 font-medium text-muted-foreground">{row.field}</td>
-                  <td className="py-2 pr-4">
-                    {row.standard}
-                    {row.code && <span className="ml-2 font-mono text-xs text-muted-foreground">{row.code}</span>}
-                  </td>
-                  <td className="max-w-80 whitespace-normal py-2">{row.original ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Section title={`Answers in v${requirement.version} (${labelFor("status", requirement.status).toLowerCase()})`}>
+            {changedKeys.size > 0 && <p className="mb-2 text-xs text-muted-foreground">Highlighted rows were changed in this version.</p>}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead>
+                  <tr className="border-b-2 border-primary text-xs text-primary">
+                    <th className="py-2 pr-4 font-semibold">Field</th>
+                    <th className="py-2 pr-4 font-semibold">Standard value · code</th>
+                    <th className="py-2 font-semibold">Original response</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {answerRows(requirement.answers).map((row) => {
+                    const changed = changedKeys.has(row.key);
+                    return (
+                      <tr key={row.key} className={`border-b border-slate-100 align-top ${changed ? "bg-amber-50" : ""}`}>
+                        <td className="py-2 pr-4 font-medium text-muted-foreground">
+                          {row.field}
+                          {changed && <span className="ml-2 rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">Changed</span>}
+                        </td>
+                        <td className="py-2 pr-4">
+                          {row.standard}
+                          {row.code && <span className="ml-2 font-mono text-xs text-muted-foreground">{row.code}</span>}
+                        </td>
+                        <td className="max-w-80 whitespace-normal py-2">{row.original ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Section>
         </div>
-      </Section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Record details">
-          <dl className="grid grid-cols-2 gap-3">
-            <Detail label="Mobile">
-              <RevealPhone
-                key={requirement.requirementId}
-                onReveal={async (reason) => (await revealRequirementPhoneApi(requirement.requirementId, reason)).data.data.phone}
-                maskedPhone={requirement.phone}
-                canReveal={can(PERMISSIONS.REQUIREMENTS_VIEW_PII)}
-              />
-            </Detail>
-            <Detail label="Received">{formatIst(requirement.createdAt)}</Detail>
-            <Detail label="Source">{requirement.sourceTag ?? "—"}</Detail>
-            <Detail label="Form">{requirement.formName ?? "—"}</Detail>
-            <Detail label="Master data version">{requirement.masterVersion ?? "—"}</Detail>
-            <Detail label="Consent">
-              {requirement.consent.given ? "Given" : "Not given"}
-              {requirement.consent.givenAt && ` · ${formatIst(requirement.consent.givenAt)}`}
-              {requirement.consent.noticeVersion && ` · notice ${requirement.consent.noticeVersion}`}
-            </Detail>
-            {can(PERMISSIONS.REQUIREMENTS_VIEW_PII) && (
-              <Detail label="Raw payload (original from RannCX)">
-                <RawPayloadViewer key={requirement.requirementId} requirementId={requirement.requirementId} version={requirement.version} />
+        <div className="flex flex-col gap-4">
+          <Section title="Version history">
+            <p className="mb-2 text-xs text-muted-foreground">Select a version to see its answers. Older versions are read-only.</p>
+            <VersionHistory versions={requirement.versions} selected={requirement.version} onSelect={(v) => openVersion(v, requirement.latestVersion)} />
+          </Section>
+
+          <Section title="Record details">
+            <dl className="grid grid-cols-2 gap-3">
+              <Detail label="Mobile">
+                <RevealPhone
+                  key={requirement.requirementId}
+                  onReveal={async (reason) => (await revealRequirementPhoneApi(requirement.requirementId, reason)).data.data.phone}
+                  maskedPhone={requirement.phone}
+                  canReveal={can(PERMISSIONS.REQUIREMENTS_VIEW_PII)}
+                />
               </Detail>
-            )}
-          </dl>
-        </Section>
-
-        <Section title="Version history">
-          <ol className="flex flex-col gap-2">
-            {requirement.versions.map((v) => (
-              <li key={v.version} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold">v{v.version}</span>
-                <span className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${STATUS_CHIP[v.status] ?? ""}`}>
-                  {labelFor("status", v.status)}
-                </span>
-                <span className="text-xs text-muted-foreground">{formatIst(v.createdAt)}</span>
-                {v.changeReason && <span className="text-xs">{v.changeReason}</span>}
-              </li>
-            ))}
-          </ol>
-        </Section>
+              <Detail label="Received">{formatIst(requirement.createdAt)}</Detail>
+              <Detail label="Source">{requirement.sourceTag ?? "—"}</Detail>
+              <Detail label="Form">{requirement.formName ?? "—"}</Detail>
+              <Detail label="Master data version">{requirement.masterVersion ?? "—"}</Detail>
+              <Detail label="Consent">
+                {requirement.consent.given ? "Given" : "Not given"}
+                {requirement.consent.givenAt && ` · ${formatIst(requirement.consent.givenAt)}`}
+                {requirement.consent.noticeVersion && ` · notice ${requirement.consent.noticeVersion}`}
+              </Detail>
+              {can(PERMISSIONS.REQUIREMENTS_VIEW_PII) && (
+                <Detail wide label={`Raw payload of v${requirement.version} (original from RannCX)`}>
+                  <RawPayloadViewer key={`${requirement.requirementId}-${requirement.version}`} requirementId={requirement.requirementId} version={requirement.version} />
+                </Detail>
+              )}
+            </dl>
+          </Section>
+        </div>
       </div>
     </div>
   );
