@@ -66,7 +66,7 @@ const LABELS = {
     prefer_not_say: "Prefer not to say",
   },
   language: { en: "English", hi: "Hindi" },
-  status: { current: "Current", superseded: "Superseded", corrected: "Corrected", withdrawn: "Withdrawn" },
+  status: { current: "Current", superseded: "Superseded", corrected: "Replaced by correction", withdrawn: "Withdrawn" },
   reviewReason: {
     origin_unmatched: "Starting stop not in the master data",
     destination_unmatched: "Ending stop not in the master data",
