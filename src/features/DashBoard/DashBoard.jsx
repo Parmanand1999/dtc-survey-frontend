@@ -98,10 +98,12 @@ const DashBoard = () => {
   const preset = presetOf(from, to);
 
   // The fields show what the officer picked. Only when nothing is picked do they show the default range the server used.
-  const shownFrom = from || data?.range.from || "";
-  const shownTo = to || data?.range.to || "";
+  // Reports and Query analysis answer without a range, so it may be missing.
+  const answered = data?.range;
+  const shownFrom = from || answered?.from || "";
+  const shownTo = to || answered?.to || "";
   // The numbers below belong to the range the server answered for. While a new range is loading, say so.
-  const upToDate = data && data.range.from === shownFrom && data.range.to === shownTo && !loading;
+  const upToDate = answered && answered.from === shownFrom && answered.to === shownTo && !loading;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
@@ -133,7 +135,7 @@ const DashBoard = () => {
         <DateField label="From" value={shownFrom} max={todayIst()} onChange={(v) => setRange({ from: v, to: v && shownTo && v > shownTo ? v : shownTo })} />
         <DateField label="To" value={shownTo} max={todayIst()} onChange={(v) => setRange({ from: v && shownFrom && v < shownFrom ? v : shownFrom, to: v })} />
         <p role="status" className="ml-auto self-center text-xs text-muted-foreground">
-          {data ? (upToDate ? `Showing ${formatDate(data.range.from, "d MMM yyyy")} to ${formatDate(data.range.to, "d MMM yyyy")}` : "Updating…") : ""}
+          {answered ? (upToDate ? `Showing ${formatDate(answered.from, "d MMM yyyy")} to ${formatDate(answered.to, "d MMM yyyy")}` : "Updating…") : ""}
         </p>
       </form>
       )}
