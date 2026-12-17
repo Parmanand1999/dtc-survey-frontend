@@ -1,6 +1,9 @@
 import { QUERY_GROUPS } from "./QueryPanel";
 import { labelFor } from "./requirementLabels";
 
+// "Occupation" -> "occupation", but a word like DTC keeps its capitals
+const headingName = (label) => label.split(" ").map((w) => (w === w.toUpperCase() ? w : w.toLowerCase())).join(" ");
+
 // The table "Summary by ..." above the list: how many matching requirements gave each answer.
 const QuerySummary = ({ groupBy, rows, total }) => {
   const group = QUERY_GROUPS.find((g) => g.key === groupBy);
@@ -14,7 +17,7 @@ const QuerySummary = ({ groupBy, rows, total }) => {
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-input bg-card p-4">
-      <h3 className="text-sm font-semibold">Summary by {group.label.toLowerCase()}</h3>
+      <h3 className="text-sm font-semibold">Summary by {headingName(group.label)}</h3>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No requirements match these filters.</p>
       ) : (

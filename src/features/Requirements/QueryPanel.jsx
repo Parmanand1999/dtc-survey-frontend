@@ -55,6 +55,9 @@ export const QUERY_GROUPS = [
   { key: "ageGroup", label: "Age group", kind: "ageGroup" },
   { key: "gender", label: "Gender", kind: "gender" },
   { key: "occupation", label: "Occupation", kind: "occupation" },
+  { key: "connectivity", label: "Bus availability", kind: "connectivity" }, // direct / change bus / no bus
+  { key: "busUse", label: "DTC bus usage", kind: "busUseStatus" }, // regular / occasional / never
+  { key: "travelDays", label: "Days of travel", kind: "travelDays" }, // weekdays / weekends / all days
 ];
 
 // The query filters and "Summarise by" of the Requirements screen. The choices live in the address bar (`params`),
