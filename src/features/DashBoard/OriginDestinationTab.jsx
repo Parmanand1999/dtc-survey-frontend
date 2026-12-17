@@ -40,7 +40,7 @@ const OriginDestinationTab = ({ data }) => (
               <th className="py-2 pr-3 font-semibold">Origin → Destination</th>
               <th className="py-2 pr-3 text-right font-semibold">Requirements</th>
               <th className="py-2 pr-3 text-right font-semibold">Share</th>
-              <th className="py-2 pr-3 font-semibold">Direct bus today?</th>
+              <th className="py-2 pr-3 font-semibold">Bus for the journey</th>
               <th className="py-2 pr-3 font-semibold">Morning</th>
               <th className="py-2 pr-3 font-semibold">Evening</th>
               <th className="py-2 font-semibold">Usually travel</th>
@@ -77,7 +77,7 @@ const OriginDestinationTab = ({ data }) => (
           </tbody>
         </table>
         <p className="mt-2 text-xs text-muted-foreground">
-          Showing the {data.pairs.length} busiest pairs. Direct bus shares are out of the citizens on that pair; morning, evening and frequency show the most common answer.
+          Showing the {data.pairs.length} busiest pairs. Bus shares are out of the citizens on that pair; morning, evening and frequency show the most common answer.
         </p>
       </div>
     )}

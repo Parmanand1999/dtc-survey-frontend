@@ -18,7 +18,7 @@ const suggestionText = (s) => {
     const band = s.peakMorningBand ? `, most travel ${labelFor("band", s.peakMorningBand)}` : "";
     return {
       title: `More service, ${s.origin} → ${s.destination}`,
-      body: `${s.count.toLocaleString("en-IN")} current requirements, ${s.noDirectShare}% say there is no direct bus${band}.`,
+      body: `${s.count.toLocaleString("en-IN")} current requirements, ${s.noDirectShare}% have no direct bus (they change buses, or there is no bus)${band}.`,
     };
   }
   const late = s.lateReports ? ` and ${s.lateReports.toLocaleString("en-IN")} "bus was late" reports` : "";

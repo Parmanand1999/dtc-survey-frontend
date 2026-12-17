@@ -156,7 +156,7 @@ const RouteStopTab = ({ data }) => (
       {/* A plain block: BarList sizes itself for a row, and would stretch tall in this column */}
       <div>
         <BarList
-          title="Connectivity: is there a direct bus?"
+          title="Is there a bus for the journey?"
           rows={data.connectivity.counts.map((c) => ({ key: c.value, label: labelFor("connectivity", c.value), count: c.count, share: percent(c.count, data.total) }))}
           color="bg-chart-2"
         />
@@ -168,8 +168,8 @@ const RouteStopTab = ({ data }) => (
             <thead>
               <tr className="border-b border-input text-xs text-muted-foreground">
                 <th className="py-2 pr-3 font-semibold">Journey without a direct bus</th>
-                <th className="py-2 pr-3 text-right font-semibold">No direct bus</th>
-                <th className="py-2 text-right font-semibold">Change needed</th>
+                <th className="py-2 pr-3 text-right font-semibold">Need to change bus</th>
+                <th className="py-2 text-right font-semibold">No bus available</th>
               </tr>
             </thead>
             <tbody>
@@ -178,8 +178,8 @@ const RouteStopTab = ({ data }) => (
                   <td className="py-2 pr-3 font-medium">
                     {p.origin} → {p.destination}
                   </td>
-                  <td className="py-2 pr-3 text-right">{number(p.noDirect)}</td>
-                  <td className="py-2 text-right">{number(p.changeNeeded)}</td>
+                  <td className="py-2 pr-3 text-right">{number(p.changeBus)}</td>
+                  <td className="py-2 text-right">{number(p.noBus)}</td>
                 </tr>
               ))}
             </tbody>

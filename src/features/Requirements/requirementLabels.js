@@ -25,7 +25,14 @@ const LABELS = {
   },
   travelDays: { weekdays: "Weekdays", weekends: "Weekends", all_days: "All days" },
   // "Is there a direct DTC bus?" The three answers sent to RannCX as the proposed codes (DTC to approve)
-  connectivity: { direct: "Direct bus available", no_direct: "No direct bus", change_needed: "Change of bus needed" },
+  // no_direct and change_needed are older codes; both meant the same as change_bus
+  connectivity: {
+    direct: "Direct bus available",
+    change_bus: "Need to change bus",
+    no_bus: "No bus available",
+    no_direct: "Need to change bus",
+    change_needed: "Need to change bus",
+  },
   currentMode: {
     dtc_bus: "DTC bus",
     cluster_bus: "Cluster bus",
