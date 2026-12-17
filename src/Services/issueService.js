@@ -18,6 +18,10 @@ export const getIssueSummaryApi = (params) => getData("/issues/summary", params)
 // -> { categories: [{ category, count }], routes: [{ route, count }], withoutRoute }
 export const getIssueFilterOptionsApi = () => getData("/issues/filters");
 
+// One page of route numbers for the Route box (search + infinite scroll), most used first:
+//   { field: "route", search?, page, limit } -> data: [{ value, label, count }], meta: { page, limit, total, hasNextPage }
+export const getIssueFilterValuesApi = (params) => getData("/issues/filter-values", params);
+
 // status: "new" | "under_review" | "actioned" | "closed"; note: why (required, up to 500 characters)
 // -> { issue } (the updated issue). 409 when it already has that status.
 export const updateIssueStatusApi = (issueId, status, note) => patchData(`/issues/${issueId}/status`, { status, note });

@@ -6,7 +6,9 @@ import useDebounce from "@/hooks/useDebounceHook";
 // scrolls. Looks like FilterSelect. "All" (empty) means no filter.
 //   fetchPage({ search, page }) -> { items: [{ value, label, count }], hasNextPage }
 //   value: the chosen value from the address bar. Its name is looked up once when the page opens with it.
-const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
+//   extraItems: fixed choices shown under "All" (not searched), e.g. [{ value: "unknown", label: "Not known", count }]
+const NO_EXTRAS = [];
+const InfiniteFilterSelect = ({ label, value, onChange, fetchPage, extraItems = NO_EXTRAS }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [items, setItems] = useState([]);
@@ -17,6 +19,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
   const [names, setNames] = useState({}); // value -> label, for the button
 
   const boxRef = useRef(null);
+  const listRef = useRef(null);
   const requestRef = useRef(0); // only the newest request may change the list
   const debounced = useDebounce(search.trim(), 300);
 
@@ -29,6 +32,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
         const { items: got, hasNextPage } = await fetchPage({ search: debounced, page: nextPage });
         if (id !== requestRef.current) return;
         setItems((prev) => (reset ? got : [...prev, ...got]));
+        if (reset && listRef.current) listRef.current.scrollTop = 0; // a new search starts at the top
         setNames((prev) => ({ ...prev, ...Object.fromEntries(got.map((i) => [i.value, i.label])) }));
         setPage(nextPage);
         setHasMore(hasNextPage);
@@ -49,9 +53,11 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
     if (open) load(1, true);
   }, [open, load]);
 
+  const extraName = extraItems.find((i) => i.value === value)?.label;
+
   // Opened from a saved link: find the name of the chosen value once
   useEffect(() => {
-    if (!value || names[value]) return;
+    if (!value || names[value] || extraName) return;
     let ignore = false;
     fetchPage({ search: value, page: 1 })
       .then(({ items: got }) => {
@@ -62,7 +68,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
     return () => {
       ignore = true;
     };
-  }, [value, names, fetchPage]);
+  }, [value, names, extraName, fetchPage]);
 
   // Close on a click outside or Escape
   useEffect(() => {
@@ -98,7 +104,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
         onClick={() => setOpen((o) => !o)}
         className="flex h-9 w-44 cursor-pointer items-center justify-between gap-1 rounded-lg border border-input bg-card px-2 text-left text-sm font-normal text-foreground"
       >
-        <span className="truncate">{value ? names[value] ?? value : "All"}</span>
+        <span className="truncate">{value ? (extraName ?? names[value] ?? value) : "All"}</span>
         <span className="flex shrink-0 items-center gap-1">
           {value && (
             <X
@@ -127,7 +133,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
               className="h-9 w-full bg-transparent text-sm text-foreground outline-none"
             />
           </div>
-          <ul role="listbox" onScroll={onScroll} className="max-h-64 overflow-y-auto p-1">
+          <ul ref={listRef} role="listbox" onScroll={onScroll} className="max-h-64 overflow-y-auto p-1">
             {!debounced && (
               <li>
                 <button type="button" onClick={() => choose("")} className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm text-foreground hover:bg-muted">
@@ -135,7 +141,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage }) => {
                 </button>
               </li>
             )}
-            {items.map((item) => (
+            {[...(debounced ? [] : extraItems), ...items].map((item) => (
               <li key={item.value}>
                 <button
                   type="button"

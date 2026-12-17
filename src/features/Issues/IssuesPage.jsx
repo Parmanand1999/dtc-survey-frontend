@@ -5,7 +5,8 @@ import DataTable from "@/components/common/TableComponents/DataTable";
 import { getIssueColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
-import { exportIssuesApi, getIssueFilterOptionsApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
+import { exportIssuesApi, getIssueFilterOptionsApi, getIssueFilterValuesApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
+import InfiniteFilterSelect from "@/components/common/InfiniteFilterSelect";
 import ExportMenu from "@/components/common/ExportMenu";
 import { FILE_FORMATS, downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import useAuth from "@/hooks/useAuth";
@@ -14,6 +15,12 @@ import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel, formatHours } from "./issueLabels";
 import { allChoices, loadAnswerOptions } from "@/features/Requirements/answerOptions";
+
+// One page for the Route box (search + infinite scroll). Issues with no route are the box's "Not known" choice.
+const routePage = async ({ search, page }) => {
+  const res = await getIssueFilterValuesApi({ field: "route", search: search || undefined, page, limit: 20 });
+  return { items: res.data.data, hasNextPage: res.data.meta.hasNextPage };
+};
 
 // The same sizes the table's "Rows per page" box offers
 const PAGE_SIZES = [5, 10, 20, 50, 100];
@@ -198,10 +205,10 @@ const IssuesPage = () => {
   };
 
   const categoryOptions = allChoices(questions, ["issue_category"], options.categories.map((c) => c.category), categoryLabel);
-  const routeOptions = [
-    ...options.routes.map((r) => ({ value: r.route, label: r.route })),
-    ...(options.withoutRoute > 0 ? [{ value: "unknown", label: "Not known" }] : []),
-  ];
+  const routeExtras = useMemo(
+    () => (options.withoutRoute > 0 ? [{ value: "unknown", label: "Not known", count: options.withoutRoute }] : []),
+    [options.withoutRoute],
+  );
 
   const numbers = summary.key === summaryKey ? summary.data : null;
   const dash = numbers ? null : "—";
@@ -267,7 +274,7 @@ const IssuesPage = () => {
           />
         </label>
         <FilterSelect label="Category" value={category} options={categoryOptions} onChange={(value) => update({ category: value })} />
-        <FilterSelect label="Route" value={route} options={routeOptions} onChange={(value) => update({ route: value })} />
+        <InfiniteFilterSelect label="Route" value={route} fetchPage={routePage} extraItems={routeExtras} onChange={(value) => update({ route: value })} />
         <FilterSelect
           label="Stops"
           value={needsReview}
