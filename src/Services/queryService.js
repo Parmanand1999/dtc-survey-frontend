@@ -15,3 +15,7 @@ export const getQueryOptionsApi = () => getData("/query/options");
 // The same filters as the analysis (no page, no limit) -> CSV text of every matching record, with the summary
 // first when groupBy is given. Needs the export permission. The export itself is written to the audit log.
 export const exportQueryApi = (params) => getData("/query/export", params);
+
+// Every survey question with all its answer codes and labels (the same list RannCX gets):
+//   { version, language, questions: [{ field, question, multiple, options: [{ code, label }] }] }
+export const getAnswerOptionsApi = () => getData("/query/answer-options");

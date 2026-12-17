@@ -13,6 +13,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel, formatHours } from "./issueLabels";
+import { allChoices, loadAnswerOptions } from "@/features/Requirements/answerOptions";
 
 // The same sizes the table's "Rows per page" box offers
 const PAGE_SIZES = [5, 10, 20, 50, 100];
@@ -73,6 +74,10 @@ const IssuesPage = () => {
   const [result, setResult] = useState({ key: null, rows: [], total: 0 });
   const [summary, setSummary] = useState({ key: null, data: null });
   const [options, setOptions] = useState({ categories: [], routes: [], withoutRoute: 0 });
+  const [questions, setQuestions] = useState([]);
+  useEffect(() => {
+    loadAnswerOptions().then(setQuestions);
+  }, []);
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "all";
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -198,7 +203,7 @@ const IssuesPage = () => {
     );
   };
 
-  const categoryOptions = options.categories.map((c) => ({ value: c.category, label: categoryLabel(c.category) }));
+  const categoryOptions = allChoices(questions, ["issue_category"], options.categories.map((c) => c.category), categoryLabel);
   const routeOptions = [
     ...options.routes.map((r) => ({ value: r.route, label: r.route })),
     ...(options.withoutRoute > 0 ? [{ value: "unknown", label: "Not known" }] : []),

@@ -82,6 +82,29 @@ const LABELS = {
   },
 };
 
+// Which question of the backend's list each label group belongs to
+const LABEL_FIELDS = {
+  bus_use_status: "busUseStatus",
+  journey_frequency: "journeyFrequency",
+  journey_purpose: "journeyPurpose",
+  travel_days: "travelDays",
+  connectivity: "connectivity",
+  current_mode: "currentMode",
+  improvements: "improvement",
+  payment_preference: "paymentPreference",
+  age_group: "ageGroup",
+  gender: "gender",
+  occupation: "occupation",
+};
+
+// Takes the labels of the backend's list, so an answer added there reads properly here too.
+export const registerAnswerLabels = (questions) => {
+  for (const { field, options } of questions) {
+    const group = LABELS[LABEL_FIELDS[field]];
+    if (group) for (const { code, label } of options) group[code] = label;
+  }
+};
+
 export const humanise = (code) => {
   const text = String(code).replace(/(\d)_(\d)/g, "$1–$2").replaceAll("_", " ").trim();
   return text.charAt(0).toUpperCase() + text.slice(1);

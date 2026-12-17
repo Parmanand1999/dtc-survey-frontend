@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Outlet, useLocation } from "react-router-dom";
@@ -7,6 +7,9 @@ import { getMeApi } from "@/Services/authService";
 import { SIDEBAR_NAV_ITEMS } from "@/constants/routes";
 import { APP_CONFIG } from "@/config/appConfig";
 import IdleTimeout from "@/features/Session/IdleTimeout";
+import { loadAnswerOptions } from "@/features/Requirements/answerOptions";
+import { registerAnswerLabels } from "@/features/Requirements/requirementLabels";
+import { registerCategoryLabels } from "@/features/Issues/issueLabels";
 
 // Header title = the sidebar item for this page (same name in the menu and the header).
 // "/users/123" also matches the "/users" item. Pages that are not in the menu are listed here.
@@ -33,6 +36,16 @@ export default function MainLayout() {
       .catch(() => {}); // errors are already handled by axiosInstance
   }, [login]);
 
+  // The answer labels are needed before a page is drawn
+  const [labelsReady, setLabelsReady] = useState(false);
+  useEffect(() => {
+    loadAnswerOptions().then((questions) => {
+      registerAnswerLabels(questions);
+      registerCategoryLabels(questions);
+      setLabelsReady(true);
+    });
+  }, []);
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#f8fafc] text-slate-800 font-sans">
       {!APP_CONFIG.bypassAuth && <IdleTimeout />}
@@ -58,7 +71,7 @@ export default function MainLayout() {
           </header>
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-4 bg-[#f8fafc]">
-            <Outlet />
+            {labelsReady && <Outlet />}
           </div>
         </main>
       </SidebarProvider>

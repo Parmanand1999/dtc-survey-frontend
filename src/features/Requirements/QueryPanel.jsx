@@ -2,23 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { FilterSelect } from "@/components/common/ListFilters";
 import { getQueryOptionsApi } from "@/Services/queryService";
 import { labelFor } from "./requirementLabels";
+import { allChoices, loadAnswerOptions } from "./answerOptions";
 
 // The query filters (RFP 7) and what each one offers. `kind` is how labelFor writes the saved value.
-// Every box lists only answers that really appear in the saved requirements.
+// `fields` are the survey questions whose every answer the box offers. Route and place boxes have no fixed
+// list: they offer what appears in the saved requirements.
 export const QUERY_FILTERS = [
   { key: "origin", label: "Origin", options: "origins", place: true },
   { key: "destination", label: "Destination", options: "destinations", place: true },
   { key: "stop", label: "Stop (either end)", options: "stops", place: true },
   { key: "route", label: "Route", options: "routes", kind: "route" },
-  { key: "timeBand", label: "Time band", options: "timeBands", kind: "band" },
-  { key: "frequency", label: "Frequency", options: "frequencies", kind: "journeyFrequency" },
-  { key: "mode", label: "Current mode", options: "modes", kind: "currentMode" },
-  { key: "paymentPreference", label: "Payment preference", options: "paymentPreferences", kind: "paymentPreference" },
-  { key: "ageGroup", label: "Age group", options: "ageGroups", kind: "ageGroup" },
-  { key: "gender", label: "Gender", options: "genders", kind: "gender" },
-  { key: "occupation", label: "Occupation", options: "occupations", kind: "occupation" },
-  { key: "purpose", label: "Journey purpose", options: "purposes", kind: "journeyPurpose" },
-  { key: "improvement", label: "Desired improvement", options: "improvements", kind: "improvement" },
+  { key: "timeBand", label: "Time band", options: "timeBands", kind: "band", fields: ["morning_band", "evening_band"] },
+  { key: "frequency", label: "Frequency", options: "frequencies", kind: "journeyFrequency", fields: ["journey_frequency"] },
+  { key: "mode", label: "Current mode", options: "modes", kind: "currentMode", fields: ["current_mode"] },
+  { key: "paymentPreference", label: "Payment preference", options: "paymentPreferences", kind: "paymentPreference", fields: ["payment_preference"] },
+  { key: "ageGroup", label: "Age group", options: "ageGroups", kind: "ageGroup", fields: ["age_group"] },
+  { key: "gender", label: "Gender", options: "genders", kind: "gender", fields: ["gender"] },
+  { key: "occupation", label: "Occupation", options: "occupations", kind: "occupation", fields: ["occupation"] },
+  { key: "purpose", label: "Journey purpose", options: "purposes", kind: "journeyPurpose", fields: ["journey_purpose"] },
+  { key: "improvement", label: "Desired improvement", options: "improvements", kind: "improvement", fields: ["improvements"] },
 ];
 
 // "Summarise by": group -> the heading, and how its saved values are written
@@ -45,8 +47,11 @@ const writeValue = (kind, value) => (kind === "route" ? value : labelFor(kind, v
 const QueryPanel = ({ params, update }) => {
   const [options, setOptions] = useState(null); // null while loading, {} if they could not be loaded
 
+  const [questions, setQuestions] = useState([]);
+
   useEffect(() => {
     let ignore = false;
+    loadAnswerOptions().then((list) => !ignore && setQuestions(list));
     getQueryOptionsApi()
       .then((res) => !ignore && setOptions(res.data.data))
       .catch(() => !ignore && setOptions({}));
@@ -62,10 +67,11 @@ const QueryPanel = ({ params, update }) => {
       QUERY_FILTERS.map((filter) => {
         if (filter.options === "stops") return [filter.key, [...stops.values()]];
         if (filter.place) return [filter.key, places(options?.[filter.options])];
-        return [filter.key, (options?.[filter.options] ?? []).map((o) => ({ value: o.value, label: writeValue(filter.kind, o.value) }))];
+        const saved = (options?.[filter.options] ?? []).map((o) => o.value);
+        return [filter.key, allChoices(questions, filter.fields ?? [], saved, (value) => writeValue(filter.kind, value))];
       }),
     );
-  }, [options]);
+  }, [options, questions]);
 
   const active = QUERY_FILTERS.filter((f) => params.get(f.key)).length;
   const groupBy = params.get("groupBy") ?? "";

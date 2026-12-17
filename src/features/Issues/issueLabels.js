@@ -24,6 +24,11 @@ const CATEGORY = {
   other: "Other",
 };
 
+export const registerCategoryLabels = (questions) => {
+  const list = questions.find((q) => q.field === "issue_category");
+  for (const { code, label } of list?.options ?? []) CATEGORY[code] = label;
+};
+
 export const categoryLabel = (code) => (code ? (CATEGORY[code] ?? humanise(code)) : "—");
 
 export const REVIEW_REASON = {
