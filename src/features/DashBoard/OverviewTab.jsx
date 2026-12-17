@@ -2,6 +2,7 @@ import { labelFor } from "@/features/Requirements/requirementLabels";
 
 const KPI_CARDS = [
   ["validSubmissions", "Valid submissions"],
+  ["newRequirements", "Completed surveys"],
   ["currentRequirements", "Current active requirements"],
   ["updatesAndCorrections", "Updates / corrections"],
   ["withdrawals", "Withdrawals"],

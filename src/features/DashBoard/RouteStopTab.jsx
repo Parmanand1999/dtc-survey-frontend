@@ -1,4 +1,6 @@
+import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
+import BarList from "./BarList";
 
 const number = (n) => n.toLocaleString("en-IN");
 const RATING_COLUMNS = [
@@ -15,6 +17,20 @@ const Card = ({ label, value, hint }) => (
     {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
   </div>
 );
+
+// "Punctuality 2.1 (14 ratings) · 8 issue reports, mostly Bus was late"
+const reviewText = (route) => {
+  const parts = route.lowRatings.map(
+    (r) => `${RATING_COLUMNS.find(([key]) => key === r.rating)?.[1] ?? r.rating} ${r.average} of 5 (${number(r.rated)} ratings)`,
+  );
+  if (route.issueReports) {
+    const mostly = route.topCategory ? `, mostly ${categoryLabel(route.topCategory)}` : "";
+    parts.push(`${number(route.issueReports)} issue ${route.issueReports === 1 ? "report" : "reports"}${mostly}`);
+  }
+  return parts.join(" · ");
+};
+
+const percent = (count, total) => (total ? Math.round((count * 1000) / total) / 10 : 0);
 
 // Route and stop tab: the routes and places citizens name most. Ratings are their feedback, not findings about a route.
 const RouteStopTab = ({ data }) => (
@@ -114,6 +130,78 @@ const RouteStopTab = ({ data }) => (
           </table>
         </div>
       )}
+    </div>
+
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold text-muted-foreground">Routes to review (from citizens&apos; feedback)</h3>
+      <p className="text-xs text-muted-foreground">
+        Listed when a rating is {data.reviewRule.rating} of 5 or less from at least {data.reviewRule.minimum} people, or the route has at
+        least {data.reviewRule.minimum} issue reports. This is a feedback signal, not a finding about the route.
+      </p>
+      {data.reviewRoutes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No route meets this in the date range.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-input/60 rounded-lg border border-input">
+          {data.reviewRoutes.map((route) => (
+            <li key={route.route} className="flex flex-wrap gap-x-3 px-3 py-2 text-sm">
+              <span className="min-w-20 font-semibold">{route.route}</span>
+              <span className="text-muted-foreground">{reviewText(route)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <div className="flex flex-col gap-2">
+      {/* A plain block: BarList sizes itself for a row, and would stretch tall in this column */}
+      <div>
+        <BarList
+          title="Connectivity: is there a direct bus?"
+          rows={data.connectivity.counts.map((c) => ({ key: c.value, label: labelFor("connectivity", c.value), count: c.count, share: percent(c.count, data.total) }))}
+          color="bg-chart-2"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{number(data.connectivity.notGiven)} did not answer.</p>
+      {data.connectivity.pairs.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-input text-xs text-muted-foreground">
+                <th className="py-2 pr-3 font-semibold">Journey without a direct bus</th>
+                <th className="py-2 pr-3 text-right font-semibold">No direct bus</th>
+                <th className="py-2 text-right font-semibold">Change needed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.connectivity.pairs.map((p) => (
+                <tr key={`${p.origin}-${p.destination}`} className="border-b border-input/60">
+                  <td className="py-2 pr-3 font-medium">
+                    {p.origin} → {p.destination}
+                  </td>
+                  <td className="py-2 pr-3 text-right">{number(p.noDirect)}</td>
+                  <td className="py-2 text-right">{number(p.changeNeeded)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+
+    <div className="grid gap-6 md:grid-cols-2">
+      <BarList
+        title="Reason categories: issue reports"
+        rows={data.reasons.issueCategories.map((c) => ({ key: c.category ?? "none", label: c.category ? categoryLabel(c.category) : "Not given",
+          count: c.count,
+          share: percent(c.count, data.reasons.issueCategories.reduce((sum, x) => sum + x.count, 0)),
+        }))}
+        color="bg-chart-4"
+      />
+      <BarList
+        title="Improvements asked for (one person can pick several)"
+        rows={data.reasons.improvements.map((c) => ({ key: c.value, label: labelFor("improvement", c.value), count: c.count, share: percent(c.count, data.total) }))}
+        color="bg-chart-1"
+      />
     </div>
   </section>
 );
