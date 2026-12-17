@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { FilterSelect } from "@/components/common/ListFilters";
-import { getQueryOptionsApi } from "@/Services/queryService";
+import InfiniteFilterSelect from "@/components/common/InfiniteFilterSelect";
+import { getQueryFilterValuesApi, getQueryOptionsApi } from "@/Services/queryService";
 import { labelFor } from "./requirementLabels";
 import { allChoices, loadAnswerOptions } from "./answerOptions";
 
 // The query filters (RFP 7) and what each one offers. `kind` is how labelFor writes the saved value.
-// `fields` are the survey questions whose every answer the box offers. Route and place boxes have no fixed
-// list: they offer what appears in the saved requirements.
+// `fields` are the survey questions whose every answer the box offers. Stop and route boxes (`long`) have no fixed
+// list and can hold thousands of values: they search the saved requirements and load more as the officer scrolls.
 export const QUERY_FILTERS = [
-  { key: "origin", label: "Origin", options: "origins", place: true },
-  { key: "destination", label: "Destination", options: "destinations", place: true },
-  { key: "stop", label: "Stop (either end)", options: "stops", place: true },
-  { key: "route", label: "Route", options: "routes", kind: "route" },
+  { key: "origin", label: "Origin", long: true },
+  { key: "destination", label: "Destination", long: true },
+  { key: "stop", label: "Stop (either end)", long: true },
+  { key: "route", label: "Route", long: true },
   { key: "timeBand", label: "Time band", options: "timeBands", kind: "band", fields: ["morning_band", "evening_band"] },
   { key: "frequency", label: "Frequency", options: "frequencies", kind: "journeyFrequency", fields: ["journey_frequency"] },
   { key: "mode", label: "Current mode", options: "modes", kind: "currentMode", fields: ["current_mode"] },
@@ -21,7 +22,23 @@ export const QUERY_FILTERS = [
   { key: "occupation", label: "Occupation", options: "occupations", kind: "occupation", fields: ["occupation"] },
   { key: "purpose", label: "Journey purpose", options: "purposes", kind: "journeyPurpose", fields: ["journey_purpose"] },
   { key: "improvement", label: "Desired improvement", options: "improvements", kind: "improvement", fields: ["improvements"] },
+  { key: "connectivity", label: "Bus for the journey", options: "connectivity", kind: "connectivity", fields: ["connectivity"] },
+  { key: "busUse", label: "Uses DTC buses", options: "busUse", kind: "busUseStatus", fields: ["bus_use_status"] },
+  { key: "travelDays", label: "Travel days", options: "travelDays", kind: "travelDays", fields: ["travel_days"] },
 ];
+
+const FILTER_PAGE_SIZE = 20;
+
+// One page for a long box: { items, hasNextPage }. One function per box, made once, so the box does not reload.
+const LONG_BOX_PAGES = Object.fromEntries(
+  QUERY_FILTERS.filter((f) => f.long).map((f) => [
+    f.key,
+    async ({ search, page }) => {
+      const res = await getQueryFilterValuesApi({ field: f.key, search: search || undefined, page, limit: FILTER_PAGE_SIZE });
+      return { items: res.data.data, hasNextPage: res.data.meta.hasNextPage };
+    },
+  ]),
+);
 
 // "Summarise by": group -> the heading, and how its saved values are written
 export const QUERY_GROUPS = [
@@ -39,8 +56,6 @@ export const QUERY_GROUPS = [
   { key: "gender", label: "Gender", kind: "gender" },
   { key: "occupation", label: "Occupation", kind: "occupation" },
 ];
-
-const writeValue = (kind, value) => (kind === "route" ? value : labelFor(kind, value));
 
 // The query filters and "Summarise by" of the Requirements screen. The choices live in the address bar (`params`),
 // so a filtered list can be bookmarked or reached again with the browser's back button.
@@ -60,18 +75,17 @@ const QueryPanel = ({ params, update }) => {
     };
   }, []);
 
-  const choices = useMemo(() => {
-    const places = (list) => (list ?? []).map((p) => ({ value: p.id, label: p.name }));
-    const stops = new Map([...places(options?.origins), ...places(options?.destinations)].map((p) => [p.value, p]));
-    return Object.fromEntries(
-      QUERY_FILTERS.map((filter) => {
-        if (filter.options === "stops") return [filter.key, [...stops.values()]];
-        if (filter.place) return [filter.key, places(options?.[filter.options])];
-        const saved = (options?.[filter.options] ?? []).map((o) => o.value);
-        return [filter.key, allChoices(questions, filter.fields ?? [], saved, (value) => writeValue(filter.kind, value))];
-      }),
-    );
-  }, [options, questions]);
+  // The short boxes: every answer of the question, and any other value that was saved
+  const choices = useMemo(
+    () =>
+      Object.fromEntries(
+        QUERY_FILTERS.filter((filter) => !filter.long).map((filter) => {
+          const saved = (options?.[filter.options] ?? []).map((o) => o.value);
+          return [filter.key, allChoices(questions, filter.fields, saved, (value) => labelFor(filter.kind, value))];
+        }),
+      ),
+    [options, questions],
+  );
 
   const active = QUERY_FILTERS.filter((f) => params.get(f.key)).length;
   const groupBy = params.get("groupBy") ?? "";
@@ -83,15 +97,25 @@ const QueryPanel = ({ params, update }) => {
           More filters{active ? ` · ${active} in use` : ""}
         </summary>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          {QUERY_FILTERS.map((filter) => (
-            <FilterSelect
-              key={filter.key}
-              label={filter.label}
-              value={params.get(filter.key) ?? ""}
-              options={choices[filter.key]}
-              onChange={(value) => update({ [filter.key]: value })}
-            />
-          ))}
+          {QUERY_FILTERS.map((filter) =>
+            filter.long ? (
+              <InfiniteFilterSelect
+                key={filter.key}
+                label={filter.label}
+                value={params.get(filter.key) ?? ""}
+                fetchPage={LONG_BOX_PAGES[filter.key]}
+                onChange={(value) => update({ [filter.key]: value })}
+              />
+            ) : (
+              <FilterSelect
+                key={filter.key}
+                label={filter.label}
+                value={params.get(filter.key) ?? ""}
+                options={choices[filter.key]}
+                onChange={(value) => update({ [filter.key]: value })}
+              />
+            ),
+          )}
         </div>
         {options && !Object.keys(options).length && (
           <p className="mt-2 text-xs text-destructive">The choices could not be loaded. Reload the page to try again.</p>
