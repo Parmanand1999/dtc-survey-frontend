@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { Download } from "lucide-react";
 import DataTable from "@/components/common/TableComponents/DataTable";
-import CustomButton from "@/components/common/Buttons/CustomButton";
+import ExportMenu from "@/components/common/ExportMenu";
+import { downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import { exportAuditLogsApi, listAuditLogsApi } from "@/Services/auditService";
 import { listUsersApi } from "@/Services/userService";
 import { getErrorMessage } from "@/utils/apiError";
@@ -118,25 +118,17 @@ const AuditLogPage = () => {
     setPagination((p) => ({ ...p, pageIndex: 1 }));
   };
 
-  const onExport = async () => {
+  const onExport = async (format) => {
     setExporting(true);
     try {
-      const res = await exportAuditLogsApi(filters);
-      // \uFEFF tells Excel the file is UTF-8
-      const url = URL.createObjectURL(
-        new Blob(["\uFEFF", res.data.replace(/^\uFEFF/, "")], { type: "text/csv;charset=utf-8" }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `audit-log-${istDay(0)}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      const res = await exportAuditLogsApi(filters, format);
+      saveFile(res.data, `audit-log-${istDay(0)}.${format}`);
       setPagination((p) => ({ ...p, pageIndex: 1 }));
       setResult((r) => ({ ...r, key: null }));
       const list = await listAuditLogsApi(JSON.parse(requestKey)); // show the new "exported" entry
       setResult({ key: requestKey, entries: list.data.data.entries, total: list.data.meta.total });
     } catch (error) {
-      if (error.response) toast.error(getErrorMessage(error, "Could not export the audit log."));
+      if (error.response) toast.error(await downloadErrorMessage(error, "Could not export the audit log."));
     } finally {
       setExporting(false);
     }
@@ -146,9 +138,7 @@ const AuditLogPage = () => {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm text-muted-foreground">Read-only. Entries cannot be edited or deleted.</p>
-        <CustomButton variant="outline" onClick={onExport} loading={exporting}>
-          <Download className="h-4 w-4" /> Export log
-        </CustomButton>
+        <ExportMenu formats={["xlsx", "csv"]} onExport={onExport} loading={exporting} label="Export log" />
       </div>
 
       <div className="flex flex-wrap gap-3">

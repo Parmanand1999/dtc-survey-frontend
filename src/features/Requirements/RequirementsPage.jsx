@@ -7,8 +7,8 @@ import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
 import { listRequirementsApi } from "@/Services/requirementService";
 import { exportQueryApi, runQueryApi } from "@/Services/queryService";
-import CustomButton from "@/components/common/Buttons/CustomButton";
-import { Download } from "lucide-react";
+import ExportMenu from "@/components/common/ExportMenu";
+import { FILE_FORMATS, downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 import QueryPanel, { QUERY_FILTERS } from "./QueryPanel";
@@ -124,21 +124,15 @@ const RequirementsPage = () => {
 
   // Downloads every record that matches the filters now on screen (not just this page), with the summary first
   // when "Summarise by" is chosen. The server writes the export to the audit log before it sends the file.
-  const onExport = async () => {
+  const onExport = async (format) => {
     setExporting(true);
     try {
       const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
-      const res = await exportQueryApi(filters);
-      // \uFEFF tells Excel the file is UTF-8
-      const url = URL.createObjectURL(new Blob(["\uFEFF", res.data.replace(/^\uFEFF/, "")], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `requirements-${new Date().toISOString().slice(0, 10)}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      toast.success("Export downloaded. It is recorded in the audit log. Mobile numbers stay hidden.");
+      const res = await exportQueryApi(filters, format);
+      saveFile(res.data, `requirements-${new Date().toISOString().slice(0, 10)}.${format}`);
+      toast.success(`${FILE_FORMATS[format].label} downloaded. It is recorded in the audit log. Mobile numbers stay hidden.`);
     } catch (error) {
-      if (error.response) toast.error(getErrorMessage(error, "Could not export the requirements."));
+      if (error.response) toast.error(await downloadErrorMessage(error, "Could not export the requirements."));
     } finally {
       setExporting(false);
     }
@@ -168,9 +162,7 @@ const RequirementsPage = () => {
           </p>
         </div>
         {canExport && (
-          <CustomButton variant="outline" onClick={onExport} loading={exporting} disabled={result.total === 0}>
-            <Download className="h-4 w-4" /> Export CSV
-          </CustomButton>
+          <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />
         )}
       </div>
 

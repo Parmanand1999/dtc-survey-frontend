@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import ExportMenu from "@/components/common/ExportMenu";
+import { downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
 import { DateField } from "@/components/common/ListFilters";
@@ -13,6 +14,8 @@ import { labelFor } from "@/features/Requirements/requirementLabels";
 import { todayIst } from "./dashboardRange";
 
 const number = (n) => n.toLocaleString("en-IN");
+// A report is a short summary, so the record-list hints ("every record", "the newest 500") do not fit
+const REPORT_HINTS = { xlsx: "Readable words, sheet per section", csv: "Saved codes, for other systems", pdf: "For printing and sharing" };
 const PERIODS = [
   { value: "daily", label: "Daily" },
   { value: "weekly", label: "Weekly (Monday to Sunday)" },
@@ -29,19 +32,6 @@ const KPI_LABELS = [
   ["openIssues", "Open issues"],
 ];
 
-// With a file download an error comes back as a Blob: read the message out of it
-async function messageFrom(error) {
-  const data = error.response?.data;
-  if (data instanceof Blob) {
-    try {
-      return JSON.parse(await data.text())?.error?.message ?? null;
-    } catch {
-      return null;
-    }
-  }
-  return getErrorMessage(error, null);
-}
-
 const Section = ({ title, children }) => (
   <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
     <h4 className="text-sm font-semibold text-muted-foreground">{title}</h4>
@@ -49,7 +39,7 @@ const Section = ({ title, children }) => (
   </div>
 );
 
-// Reports tab: a daily, weekly or monthly report made from the same numbers as the other tabs, a CSV download, and the download log.
+// Reports tab: a daily, weekly or monthly report made from the same numbers as the other tabs, a download (Excel, CSV or PDF), and the download log.
 // It has its own period, so the date range above does not apply here.
 const ReportsTab = ({ data: initialLog }) => {
   const { can } = useAuth();
@@ -74,19 +64,14 @@ const ReportsTab = ({ data: initialLog }) => {
     };
   }, [period, date]);
 
-  const download = async () => {
+  const download = async (format) => {
     setDownloading(true);
     try {
-      const res = await downloadDashboardReportApi({ period, date });
-      const url = URL.createObjectURL(new Blob([res.data], { type: "text/csv" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `report-${period}-${report.range.from}${report.range.from === report.range.to ? "" : `-to-${report.range.to}`}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      const res = await downloadDashboardReportApi({ period, date }, format);
+      saveFile(res.data, `report-${period}-${report.range.from}${report.range.from === report.range.to ? "" : `-to-${report.range.to}`}.${format}`);
       getDashboardDownloadLogApi().then((r) => setLog(r.data.data)).catch(() => {});
     } catch (err) {
-      if (err.response) toast.error((await messageFrom(err)) ?? "Could not download the report.");
+      if (err.response) toast.error(await downloadErrorMessage(err, "Could not download the report."));
     } finally {
       setDownloading(false);
     }
@@ -105,14 +90,9 @@ const ReportsTab = ({ data: initialLog }) => {
         </label>
         <DateField label="Any day in the period" value={date} max={todayIst()} onChange={(v) => v && setDate(v)} />
         {can(PERMISSIONS.EXPORT_CREATE) && (
-          <button
-            type="button"
-            onClick={download}
-            disabled={downloading || !report}
-            className="ml-auto inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" /> {downloading ? "Preparing..." : "Download CSV"}
-          </button>
+          <div className="ml-auto">
+            <ExportMenu onExport={download} loading={downloading} disabled={!report} label="Download" variant="default" hints={REPORT_HINTS} />
+          </div>
         )}
       </div>
 

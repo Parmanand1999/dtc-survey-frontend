@@ -1,4 +1,5 @@
 import { getData, patchData, postData } from "./apiServices";
+import axiosInstance from "@/lib/axiosInstance";
 
 // Bus and route issues reported by citizens through the WhatsApp survey. Admin and officer can read them
 // and change the status; mobile numbers come masked. Only an admin can reveal one.
@@ -26,4 +27,5 @@ export const revealIssuePhoneApi = (issueId, reason) => postData(`/issues/${issu
 
 // The same tab, search and filters as the list (no page, no limit) -> CSV text of every matching issue.
 // Needs the export permission. The export itself is written to the audit log.
-export const exportIssuesApi = (params) => getData("/issues/export", params);
+// format: "xlsx" | "csv" | "pdf" (PDF: the newest 500 issues). The file comes back as a Blob.
+export const exportIssuesApi = (params, format) => axiosInstance.get("/issues/export", { params: { ...params, format }, responseType: "blob" });

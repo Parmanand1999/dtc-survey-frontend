@@ -48,7 +48,8 @@ export const getDashboardDataQualityApi = (params) => getData("/dashboard/data-q
 export const getDashboardReportApi = (params) => getData("/dashboard/reports", params);
 
 // The CSV of the same report, as a Blob. Needs export:create. The server writes the download to the audit log first.
-export const downloadDashboardReportApi = (params) => axiosInstance.get("/dashboard/reports/download", { params, responseType: "blob" });
+// format: "xlsx" | "csv" | "pdf"
+export const downloadDashboardReportApi = (params, format) => axiosInstance.get("/dashboard/reports/download", { params: { ...params, format }, responseType: "blob" });
 
 // The latest 20 downloads and exports -> [{ at, userName, action, actionLabel, detail }]. An admin sees everyone's, an officer their own.
 export const getDashboardDownloadLogApi = () => getData("/dashboard/reports/downloads");

@@ -6,8 +6,8 @@ import { getIssueColumns } from "@/components/common/TableComponents/Tablefields
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { Input } from "@/components/ui/input";
 import { exportIssuesApi, getIssueFilterOptionsApi, getIssueSummaryApi, listIssuesApi } from "@/Services/issueService";
-import CustomButton from "@/components/common/Buttons/CustomButton";
-import { Download } from "lucide-react";
+import ExportMenu from "@/components/common/ExportMenu";
+import { FILE_FORMATS, downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 import useDebounce from "@/hooks/useDebounceHook";
@@ -169,21 +169,15 @@ const IssuesPage = () => {
 
   // Downloads every issue that matches the tab, search and filters now on screen (not just this page).
   // The server writes the export to the audit log before it sends the file.
-  const onExport = async () => {
+  const onExport = async (format) => {
     setExporting(true);
     try {
       const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
-      const res = await exportIssuesApi(filters);
-      // \uFEFF tells Excel the file is UTF-8
-      const url = URL.createObjectURL(new Blob(["\uFEFF", res.data.replace(/^\uFEFF/, "")], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `issues-${istDay(0)}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      toast.success("Export downloaded. It is recorded in the audit log. Mobile numbers stay hidden.");
+      const res = await exportIssuesApi(filters, format);
+      saveFile(res.data, `issues-${istDay(0)}.${format}`);
+      toast.success(`${FILE_FORMATS[format].label} downloaded. It is recorded in the audit log. Mobile numbers stay hidden.`);
     } catch (error) {
-      if (error.response) toast.error(getErrorMessage(error, "Could not export the issues."));
+      if (error.response) toast.error(await downloadErrorMessage(error, "Could not export the issues."));
     } finally {
       setExporting(false);
     }
@@ -223,9 +217,7 @@ const IssuesPage = () => {
           </p>
         </div>
         {canExport && (
-          <CustomButton variant="outline" onClick={onExport} loading={exporting} disabled={result.total === 0}>
-            <Download className="h-4 w-4" /> Export CSV
-          </CustomButton>
+          <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} align="start" />
         )}
       </div>
 
