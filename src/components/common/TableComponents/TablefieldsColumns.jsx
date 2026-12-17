@@ -412,6 +412,11 @@ export const getRequirementColumns = ({ search }) => [
     cell: ({ row }) => labelFor("journeyFrequency", row.original.journeyFrequency),
   },
   {
+    accessorKey: "connectivity",
+    header: "Bus availability",
+    cell: ({ row }) => labelFor("connectivity", row.original.connectivity),
+  },
+  {
     accessorKey: "phone",
     header: "Mobile",
     cell: ({ row }) => <span className="whitespace-nowrap">{row.original.phone}</span>,
