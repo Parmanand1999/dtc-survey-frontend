@@ -7,6 +7,7 @@ import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
 import BarList from "./BarList";
+import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, ends, number, plural, routeText, sum } from "./glanceUi";
 
 // Route and stop tab (RFP 7): route and stop selections, connectivity issues, routes perceived by citizens as requiring
 // review, reason categories, unlisted locations and mapping queue. One panel per point, top 5 rows, every row says WHERE.
@@ -15,24 +16,8 @@ import BarList from "./BarList";
 const TOP = 5; // rows on the page
 const FULL = 50; // rows in "View all" (the API's most)
 
-const number = (n) => n.toLocaleString("en-IN");
-const plural = (n, one, many) => `${number(n)} ${n === 1 ? one : many}`;
 const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
-const day = (date, withYear) =>
-  new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "Asia/Kolkata" });
-const dates = (range) => `${day(range.from)} – ${day(range.to, true)}`;
-const sum = (rows) => rows.reduce((total, r) => total + r.count, 0);
 const noDirectBus = (counts) => sum(counts.filter((c) => c.value === "change_bus" || c.value === "no_bus"));
-
-// "Kashmere Gate ⇄ Mehrauli". Not everyone remembers a route number, so its two ends always go with it.
-const ends = (r) => (r.from ? (r.circular ? `${r.from} (circular)` : `${r.from} ⇄ ${r.to}`) : "");
-const routeText = (r) => (r.from ? `${r.route} · ${ends(r)}` : r.route);
-const RouteName = ({ route }) => (
-  <>
-    <strong>{route.route}</strong>
-    {route.from && <span className="text-muted-foreground"> · {ends(route)}</span>}
-  </>
-);
 
 const RATING_NAMES = { punctuality: "Punctuality", cleanliness: "Cleanliness", crew: "Crew behaviour", safety: "Safety" };
 const whyReview = (route) =>
@@ -46,84 +31,7 @@ const givenAs = (p) =>
     .filter(Boolean)
     .join(" · ");
 
-const LINK = "inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-primary hover:underline";
-const ICONS = {
-  green: "bg-chart-1/10 text-chart-1",
-  orange: "bg-chart-2/15 text-chart-5",
-  red: "bg-destructive/10 text-destructive",
-  blue: "bg-chart-3/10 text-chart-3",
-  slate: "bg-chart-5/10 text-chart-5",
-};
-
-// "Place to check": not in DTC's list yet, waiting in the Review queue
-const CheckTag = ({ children = "Place to check" }) => (
-  <span title="Not in DTC's list yet. It waits in the Review queue." className="shrink-0 rounded bg-chart-2/15 px-1.5 py-px text-[11px] whitespace-nowrap text-chart-5">
-    {children}
-  </span>
-);
-
-// A bar with "5 of 14" beside it
-const MiniBar = ({ count, of, widest, color }) => (
-  <span className="flex items-center gap-2">
-    <span className="h-2 flex-1 rounded-full bg-muted">
-      <span className={`block h-2 rounded-full ${color}`} style={{ width: `${Math.max(4, (count / Math.max(1, widest)) * 100)}%` }} />
-    </span>
-    <span className="w-[4.5rem] shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
-      <strong className="text-sm">{number(count)}</strong>
-      {of != null && <span className="text-muted-foreground"> of {number(of)}</span>}
-    </span>
-  </span>
-);
-
 // ---------- The page: five small cards and six panels ----------
-
-const KpiCard = ({ icon: Icon, tone, title, value, note, tip, onOpen }) => (
-  <button type="button" onClick={onOpen} title={tip} className="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-input bg-card px-3 py-2.5 text-left shadow-xs transition-shadow hover:shadow-md">
-    <span className="flex items-start justify-between gap-2">
-      <span className="text-xs font-semibold text-muted-foreground">{title}</span>
-      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${ICONS[tone]}`}>
-        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
-    </span>
-    <span className="text-xl leading-tight font-bold tabular-nums">{value}</span>
-    <span className="truncate text-xs text-muted-foreground">{note}</span>
-  </button>
-);
-
-const Panel = ({ title, tip, extra, onAll, allCount, children }) => (
-  <section className="flex flex-col rounded-xl border border-input bg-card shadow-xs">
-    <header className="flex items-center justify-between gap-3 border-b border-input/60 px-4 py-1.5">
-      <span className="flex min-w-0 items-center gap-3">
-        <h2 className="text-sm font-semibold whitespace-nowrap" title={tip}>
-          {title}
-        </h2>
-        {extra}
-      </span>
-      <button type="button" onClick={onAll} className={`cursor-pointer ${LINK}`}>
-        View all{allCount != null ? ` (${number(allCount)})` : ""} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
-    </header>
-    <ul className="flex flex-1 flex-col px-2 py-1">{children}</ul>
-  </section>
-);
-
-const Empty = ({ text }) => <li className="py-6 text-center text-sm text-muted-foreground">{text}</li>;
-
-// One row of a panel. Click it to open the full list.
-const Row = ({ title, tag, sub, right, tip, onClick }) => (
-  <li>
-    <button type="button" onClick={onClick} title={tip} className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-3 rounded-md px-2 text-left hover:bg-muted/60 ${sub ? "py-1" : "py-1.5"}`}>
-      <span className="min-w-0">
-        <span className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="truncate">{title}</span>
-          {tag}
-        </span>
-        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-      </span>
-      <span className="min-w-0">{right}</span>
-    </button>
-  </li>
-);
 
 const RouteStopTab = ({ data }) => {
   // The side sheet: which list it shows; n makes every opening start fresh (search cleared)
