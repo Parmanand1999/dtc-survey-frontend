@@ -41,8 +41,8 @@ export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-p
 //      distinctPlaces, places: [{ name, type|null, asOrigin, asDestination, total, mapped }] }
 export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
 
-// -> { range, lastUpdated, total, review: { waiting, reasons: [{ reason, open, mapped, cannotMap }], routesNotInMaster },
-//      completeness: [{ field, answered, notGiven, notGivenShare }], issues: { total, withoutCategory, withoutRoute } }
+// -> { range, lastUpdated, masterData: { version|null, stops, localities, routes: { active, inactive }, lastChangedAt|null, daysOld|null, staleAfterDays, stale },
+//      unknown: { stops, localities, routes: { waiting, mapped, cannotMap, top: [{ name, waiting }] } }, imports: null } (all now, not the range)
 export const getDashboardDataQualityApi = (params) => getData("/dashboard/data-quality", params);
 
 // Reports take { period: "daily" | "weekly" | "monthly", date? } (any IST day inside the period; left out: today).
