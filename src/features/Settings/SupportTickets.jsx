@@ -7,6 +7,7 @@ import { getTicketColumns } from "@/components/common/TableComponents/Tablefield
 import { listTicketsApi } from "@/Services/ticketService";
 import { getErrorMessage } from "@/utils/apiError";
 import TicketFormDialog from "./TicketFormDialog";
+import ServiceReport from "./ServiceReport";
 import { TICKET_SEVERITY_OPTIONS, TICKET_STATUS_OPTIONS } from "./ticketSchemas";
 
 const FilterSelect = ({ label, allLabel, value, onChange, options }) => (
@@ -112,6 +113,8 @@ const SupportTickets = () => {
         pagination={pagination}
         setPagination={setPagination}
       />
+
+      <ServiceReport version={version} />
 
       {editor && (
         <TicketFormDialog
