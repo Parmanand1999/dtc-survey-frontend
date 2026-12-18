@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import CustomLoader from "@/components/common/CustomLoader";
 import { PERMISSIONS } from "@/constants/permissions";
 import useAuth from "@/hooks/useAuth";
 import { getRequirementApi, revealRequirementPhoneApi } from "@/Services/requirementService";
@@ -9,9 +8,11 @@ import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import RevealPhone from "@/components/common/RevealPhone";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
-import { answerRows } from "./requirementFields";
+import AnswerGroups from "./AnswerGroups";
 import VersionHistory from "./VersionHistory";
 import ReviewDecisions from "@/features/Review/ReviewDecisions";
+import { RecordNotices, RequirementSummary } from "./RequirementSummary";
+import RatingCards from "./RatingCards";
 
 const Section = ({ title, children }) => (
   <section className="rounded-xl border border-slate-200/80 bg-card p-4 shadow-xs">
@@ -23,7 +24,23 @@ const Section = ({ title, children }) => (
 const Detail = ({ label, children, wide = false }) => (
   <div className={`flex flex-col gap-0.5 ${wide ? "col-span-2" : ""}`}>
     <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-    <dd className="text-sm">{children}</dd>
+    <dd className="min-w-0 break-words text-sm">{children}</dd>
+  </div>
+);
+
+// Grey blocks in the shape of the page while it loads, so the page does not jump when the data arrives.
+const Block = ({ className }) => <div className={`animate-pulse rounded-lg bg-slate-200/70 ${className}`} />;
+const DetailSkeleton = () => (
+  <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading the requirement">
+    <Block className="h-7 w-72" />
+    <Block className="h-32" />
+    <div className="grid items-start gap-4 lg:grid-cols-3">
+      <Block className="h-96 lg:col-span-2" />
+      <div className="flex flex-col gap-4">
+        <Block className="h-56" />
+        <Block className="h-40" />
+      </div>
+    </div>
   </div>
 );
 
@@ -79,7 +96,7 @@ const RequirementDetailPage = () => {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <CustomLoader />
+        <DetailSkeleton />
       </div>
     );
   }
@@ -113,79 +130,31 @@ const RequirementDetailPage = () => {
         </span>
       </div>
 
-      {newest.withdrawal && (
-        <div role="note" className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
-          Withdrawn by the commuter on {formatIst(newest.withdrawal.at)}
-          {newest.withdrawal.reason ? `. Reason: ${newest.withdrawal.reason}` : ""}. History is kept, but this requirement is not counted in current
-          demand. It cannot be updated again; the commuter would submit a new one.
-        </div>
-      )}
-
-      {!requirement.isLatest && (
-        <div role="note" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-secondary-foreground">
-          <span>
-            You are reading version {requirement.version}, an older version. It is kept as history, is read-only and is not counted in current demand.
-          </span>
-          <button type="button" onClick={() => openVersion(requirement.latestVersion, requirement.latestVersion)} className="cursor-pointer font-semibold text-primary hover:underline">
-            Go to the newest version (v{requirement.latestVersion})
-          </button>
-        </div>
-      )}
-
-      {requirement.review.needed && (
-        <div role="note" className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
-          Needs review:{" "}
-          {requirement.review.reasons.map((reason) => labelFor("reviewReason", reason)).join("; ") ||
-            "a stop or route is not in the master data."}
-        </div>
-      )}
+      <RecordNotices requirement={requirement} newest={newest} onOpenNewest={() => openVersion(requirement.latestVersion, requirement.latestVersion)} />
 
       <ReviewDecisions decisions={requirement.review.decisions} />
+
+      <RequirementSummary answers={requirement.answers} />
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Section title={`Answers in v${requirement.version} (${labelFor("status", requirement.status).toLowerCase()})`}>
-            {changedKeys.size > 0 && <p className="mb-2 text-xs text-muted-foreground">Highlighted rows were changed in this version.</p>}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead>
-                  <tr className="border-b-2 border-primary text-xs text-primary">
-                    <th className="py-2 pr-4 font-semibold">Field</th>
-                    <th className="py-2 pr-4 font-semibold">Standard value · code</th>
-                    <th className="py-2 font-semibold">Original response</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {answerRows(requirement.answers).map((row) => {
-                    const changed = changedKeys.has(row.key);
-                    return (
-                      <tr key={row.key} className={`border-b border-slate-100 align-top ${changed ? "bg-amber-50" : ""}`}>
-                        <td className="py-2 pr-4 font-medium text-muted-foreground">
-                          {row.field}
-                          {changed && <span className="ml-2 rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">Changed</span>}
-                        </td>
-                        <td className="py-2 pr-4">
-                          {row.standard}
-                          {row.code && <span className="ml-2 font-mono text-xs text-muted-foreground">{row.code}</span>}
-                        </td>
-                        <td className="max-w-80 whitespace-normal py-2">{row.original ?? "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="mb-4">
+              <RatingCards ratings={requirement.answers.ratings} changedKeys={changedKeys} />
             </div>
+            {changedKeys.size > 0 && <p className="mb-2 text-xs text-muted-foreground">Highlighted answers were changed in this version.</p>}
+            <AnswerGroups answers={requirement.answers} changedKeys={changedKeys} />
           </Section>
         </div>
 
         <div className="flex flex-col gap-4">
           <Section title="Version history">
-            <p className="mb-2 text-xs text-muted-foreground">Select a version to see its answers. Older versions are read-only.</p>
+            <p className="mb-3 text-xs text-muted-foreground">Select a version to see its answers. Older versions are read-only.</p>
             <VersionHistory versions={requirement.versions} selected={requirement.version} onSelect={(v) => openVersion(v, requirement.latestVersion)} />
           </Section>
 
           <Section title="Record details">
-            <dl className="grid grid-cols-2 gap-3">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               <Detail wide label="Mobile">
                 <RevealPhone
                   key={requirement.requirementId}
@@ -198,7 +167,7 @@ const RequirementDetailPage = () => {
               <Detail label="Source">{requirement.sourceTag ?? "—"}</Detail>
               <Detail label="Form">{requirement.formName ?? "—"}</Detail>
               <Detail label="Master data version">{requirement.masterVersion ?? "—"}</Detail>
-              <Detail label="Consent">
+              <Detail wide label="Consent">
                 {requirement.consent.given ? "Given" : "Not given"}
                 {requirement.consent.givenAt && ` · ${formatIst(requirement.consent.givenAt)}`}
                 {requirement.consent.noticeVersion && ` · notice ${requirement.consent.noticeVersion}`}

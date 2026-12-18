@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDate, formatIst } from "@/utils/formatDate";
-import { STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
+import { BUS_CHIP, STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
 import { ISSUE_STATUS, categoryLabel, handlingLabel } from "@/features/Issues/issueLabels";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
@@ -377,15 +377,6 @@ const placeCell = (place) => (
     )}
   </span>
 );
-
-// Bus for the journey as a coloured chip: direct (green), change buses (amber), no bus (red)
-const BUS_CHIP = {
-  direct: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  change_bus: "bg-amber-50 text-amber-800 ring-amber-200",
-  no_direct: "bg-amber-50 text-amber-800 ring-amber-200",
-  change_needed: "bg-amber-50 text-amber-800 ring-amber-200",
-  no_bus: "bg-red-50 text-red-700 ring-red-200",
-};
 
 // One end of the journey. A place not in the master data gets an orange note under it, so the officer
 // sees at once which rows DTC still has to map (RFP 5).

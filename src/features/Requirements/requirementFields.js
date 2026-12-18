@@ -55,6 +55,19 @@ export const answerRows = (answers) =>
     return { ...base, standard: labelFor(meta.kind, value), code: value };
   });
 
+// The answer list in groups, so the officer finds a question by topic. Ratings are not here: they are shown as stars.
+const GROUPS = [
+  { title: "Journey", keys: ["busUseStatus", "journeyFrequency", "journeyPurpose", "travelDays", "morningBand", "eveningBand", "origin", "destination", "currentMode", "connectivity", "routeNumber"] },
+  { title: "Improvements and payment", keys: ["improvements", "paymentPreference"] },
+  { title: "About the commuter", keys: ["ageGroup", "gender", "occupation"] },
+  { title: "Comment", keys: ["comment"], wide: true },
+];
+
+export const answerGroups = (answers) => {
+  const rows = new Map(answerRows(answers).map((row) => [row.key, row]));
+  return GROUPS.map((g) => ({ title: g.title, rows: g.keys.map((key) => ({ ...rows.get(key), wide: Boolean(g.wide) })) }));
+};
+
 const META = Object.fromEntries(FIELDS.map((m) => [m.key, m]));
 
 export const fieldLabel = (key) => META[key]?.label ?? key;

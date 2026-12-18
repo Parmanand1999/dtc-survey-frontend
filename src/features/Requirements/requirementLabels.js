@@ -144,6 +144,15 @@ export const STATUS_CHIP = {
   withdrawn: "bg-warning text-warning-foreground",
 };
 
+// Bus for the journey as a coloured chip: direct (green), change buses (amber), no bus (red)
+export const BUS_CHIP = {
+  direct: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  change_bus: "bg-amber-50 text-amber-800 ring-amber-200",
+  no_direct: "bg-amber-50 text-amber-800 ring-amber-200",
+  change_needed: "bg-amber-50 text-amber-800 ring-amber-200",
+  no_bus: "bg-red-50 text-red-700 ring-red-200",
+};
+
 export const LANGUAGE_OPTIONS = [
   { value: "en", label: "English" },
   { value: "hi", label: "Hindi" },
