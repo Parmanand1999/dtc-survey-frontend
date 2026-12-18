@@ -19,10 +19,14 @@ const NOTE_MAX = 500;
 
 const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
 
+// The master data's English name for the stop ID, with the citizen's own words after it when they differ
+// ("Narela Terminal (नरेला टर्मिनल)"). A typed place or an unknown ID is marked "not in master data".
 const placeText = (place) => {
   const name = place?.text || place?.id;
   if (!name) return "Not given";
-  return place.matched ? name : `${name} (not in master data)`;
+  if (!place.matched) return `${name} (not in master data)`;
+  if (place.masterName && place.text && place.text !== place.masterName) return `${place.masterName} (${place.text})`;
+  return place.masterName || name;
 };
 
 const answerRows = (issue) => [

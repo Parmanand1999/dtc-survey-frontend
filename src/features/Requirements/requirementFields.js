@@ -31,8 +31,13 @@ const valueOf = (answers, key) => (key.startsWith("ratings.") ? answers.ratings?
 const ratingText = (value) => (value ? `${value} of 5` : "Not rated");
 
 const placeRow = (place) => ({
-  // A stop picked from the list has its name saved; a record with only an ID shows the ID
-  standard: place?.text || place?.id ? (place.matched ? place.text || place.id : `${place.text || place.id} (not in master data)`) : "Not given",
+  // Standard value: the master data's English name for the stop ID (masterName, from the API). A typed place or an
+  // ID not in the master data shows what was sent, marked "not in master data".
+  standard: place?.text || place?.id
+    ? place.matched
+      ? place.masterName || place.text || place.id
+      : `${place.text || place.id} (not in master data)`
+    : "Not given",
   code: place?.id ?? null,
   original: place?.text ?? null, // the name exactly as the citizen saw or typed it
 });
