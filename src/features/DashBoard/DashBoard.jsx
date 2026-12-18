@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import CustomLoader from "@/components/common/CustomLoader";
@@ -43,6 +45,10 @@ const TABS = [
   { key: "reports", label: "Reports", load: getDashboardDownloadLogApi, view: ReportsTab, ownRange: true },
 ];
 
+// RFP 7: the dashboard refreshes after a valid submission is saved. The numbers are read live on every load, so the open
+// tab simply loads again every minute (only while the browser tab is visible) and when the officer comes back to it.
+const REFRESH_MS = 60_000;
+
 // Dashboard (RFP 7). The tab and the date range live in the address (?tab=&from=&to=), like the list screens.
 const DashBoard = () => {
   const [params, setParams] = useSearchParams();
@@ -55,6 +61,10 @@ const DashBoard = () => {
   const data = loaded?.key === tab.key ? loaded.data : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // n: +1 = load again. silent: a background refresh keeps the numbers on screen and shows no error toast.
+  const [refresh, setRefresh] = useState({ n: 0, silent: false });
+  const [checkedAt, setCheckedAt] = useState(null);
+  const lastLoaded = useRef(""); // which tab and range the numbers on screen are for
 
   const setRange = (next) => {
     setParams(
@@ -77,22 +87,46 @@ const DashBoard = () => {
 
   useEffect(() => {
     let current = true;
-    setLoading(true);
-    setError("");
+    const want = `${tab.key}|${from}|${to}`;
+    // Only a refresh of the same tab and range is quiet; a new tab or range shows that it is loading
+    const silent = refresh.silent && lastLoaded.current === want;
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     tab
       .load({ from: from || undefined, to: to || undefined })
-      .then((res) => current && setLoaded({ key: tab.key, data: res.data.data }))
-      .catch((err) => {
+      .then((res) => {
         if (!current) return;
+        lastLoaded.current = want;
+        setLoaded({ key: tab.key, data: res.data.data });
+        setCheckedAt(new Date());
+        setError("");
+      })
+      .catch((err) => {
+        if (!current || silent) return; // a failed background refresh keeps the last numbers; the next one tries again
         const message = err.response ? getErrorMessage(err, "Could not load the dashboard.") : "Could not reach the server.";
         setError(message);
         toast.error(message);
       })
-      .finally(() => current && setLoading(false));
+      .finally(() => current && !silent && setLoading(false));
     return () => {
       current = false;
     };
-  }, [tab, from, to]);
+  }, [tab, from, to, refresh]);
+
+  // Every minute while the page is visible, and at once when the officer comes back to it.
+  // Reports and Query analysis have their own controls, so they are left alone.
+  useEffect(() => {
+    if (tab.ownRange) return undefined;
+    const again = () => document.visibilityState === "visible" && setRefresh((r) => ({ n: r.n + 1, silent: true }));
+    const timer = setInterval(again, REFRESH_MS);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [tab]);
 
   const View = tab.view;
   const preset = presetOf(from, to);
@@ -107,11 +141,27 @@ const DashBoard = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {data?.lastUpdated ? `Last updated ${formatIst(data.lastUpdated)} (updates after each saved submission)` : "Updates after each saved submission"}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {data?.lastUpdated ? `Last submission saved ${formatIst(data.lastUpdated)}. ` : ""}
+            {tab.ownRange
+              ? ""
+              : `Refreshes every minute${checkedAt ? `, last checked ${formatIst(checkedAt)}` : ""}.`}
+          </p>
+        </div>
+        {!tab.ownRange && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loading}
+            onClick={() => setRefresh((r) => ({ n: r.n + 1, silent: false }))}
+            className="flex cursor-pointer items-center gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+        )}
       </header>
 
       {!tab.ownRange && (

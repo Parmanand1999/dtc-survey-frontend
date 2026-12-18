@@ -60,6 +60,15 @@ export const QUERY_GROUPS = [
   { key: "travelDays", label: "Days of travel", kind: "travelDays" }, // weekdays / weekends / all days
 ];
 
+// RFP 7: the query facility must say what it covers, who may use it, how its results are checked and its limits,
+// and that it works only on stored data without inventing facts.
+const ABOUT_QUERY = [
+  ["What it covers", "Only the data stored in the portal: what citizens sent on WhatsApp and what officers decided in the review queue. It does not infer or invent facts that were not captured."],
+  ["Who can use it", "Signed-in DTC officers and admins with the query permission. Each query run is written to the audit log (what was asked, not what was found). Export depends on the role, every export is logged, and mobile numbers stay masked."],
+  ["How results are checked", "Current demand counts only the latest valid version of each requirement. Current demand, withdrawn requirements and replaced versions together add up to All versions. The Summarise by rows add up to the number of matching records."],
+  ["Limits", "Filters work on the answers as saved: a question the citizen skipped is not guessed. A stop counts as the master data stop it was matched or mapped to. Travel requirements and issue reports are searched separately and never counted together. Filters never change the stored records."],
+];
+
 // The query filters and "Summarise by" of the Requirements screen. The choices live in the address bar (`params`),
 // so a filtered list can be bookmarked or reached again with the browser's back button.
 const QueryPanel = ({ params, update }) => {
@@ -95,6 +104,18 @@ const QueryPanel = ({ params, update }) => {
 
   return (
     <div className="flex flex-col gap-3">
+      <details className="rounded-xl border border-input bg-muted/40 px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold">About this query</summary>
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          {ABOUT_QUERY.map(([term, text]) => (
+            <div key={term}>
+              <dt className="text-xs font-semibold text-muted-foreground">{term}</dt>
+              <dd className="mt-0.5">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
       <details className="rounded-xl border border-input bg-card px-4 py-3" open={active > 0}>
         <summary className="cursor-pointer text-sm font-semibold">
           More filters{active ? ` · ${active} in use` : ""}
