@@ -34,9 +34,10 @@ import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRa
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
 // ownRange: the tab does not use the date range above (Reports has its own period; Query analysis is a link).
 // top: the tab lists ranked rows, and the officer can pick how many (?top=10|20|50, sent as the API's limit).
+// filters: the tab also has a search, a "not mapped" switch and a sort (?q=&unmapped=1&sort=no_direct).
 const TABS = [
   { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
-  { key: "origin-destination", label: "Origin–destination", load: getDashboardOriginDestinationApi, view: OriginDestinationTab, top: true },
+  { key: "origin-destination", label: "Origin–destination", load: getDashboardOriginDestinationApi, view: OriginDestinationTab, top: true, filters: true },
   { key: "route-stop", label: "Route and stop", load: getDashboardRouteStopApi, view: RouteStopTab, top: true },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
@@ -122,6 +123,23 @@ const DashBoard = () => {
       { replace: true },
     );
 
+  // Origin–destination only: the search words, "only not mapped" and the sort
+  const q = params.get("q") ?? "";
+  const unmapped = params.get("unmapped") === "1";
+  const sort = params.get("sort") === "no_direct" ? "no_direct" : "count";
+  const setFilters = (patch) =>
+    setParams(
+      (old) => {
+        const p = new URLSearchParams(old);
+        if ("q" in patch) patch.q ? p.set("q", patch.q) : p.delete("q");
+        if ("unmapped" in patch) patch.unmapped ? p.set("unmapped", "1") : p.delete("unmapped");
+        if ("sort" in patch) patch.sort === "no_direct" ? p.set("sort", "no_direct") : p.delete("sort");
+        return p;
+      },
+      { replace: true },
+    );
+  const filterKey = tab.filters ? `${q}|${unmapped}|${sort}` : "";
+
   // The numbers are kept with the tab they belong to, so another tab never gets them while its own are loading
   const [loaded, setLoaded] = useState(null);
   const data = loaded?.key === tab.key ? loaded.data : null;
@@ -153,7 +171,7 @@ const DashBoard = () => {
 
   useEffect(() => {
     let current = true;
-    const want = `${tab.key}|${from}|${to}|${tab.top ? top : ""}`;
+    const want = `${tab.key}|${from}|${to}|${tab.top ? top : ""}|${filterKey}`;
     // Only a refresh of the same tab and range is quiet; a new tab or range shows that it is loading
     const silent = refresh.silent && lastLoaded.current === want;
     if (!silent) {
@@ -161,7 +179,14 @@ const DashBoard = () => {
       setError("");
     }
     tab
-      .load({ from: from || undefined, to: to || undefined, limit: tab.top && top !== DEFAULT_TOP ? top : undefined })
+      .load({
+        from: from || undefined,
+        to: to || undefined,
+        limit: tab.top && top !== DEFAULT_TOP ? top : undefined,
+        search: tab.filters && q ? q : undefined,
+        onlyUnmapped: tab.filters && unmapped ? true : undefined,
+        sort: tab.filters && sort === "no_direct" ? "no_direct" : undefined,
+      })
       .then((res) => {
         if (!current) return;
         lastLoaded.current = want;
@@ -179,7 +204,7 @@ const DashBoard = () => {
     return () => {
       current = false;
     };
-  }, [tab, from, to, top, refresh]);
+  }, [tab, from, to, top, filterKey, refresh]);
 
   // Every minute while the page is visible, and at once when the officer comes back to it.
   // Reports and Query analysis have their own controls, so they are left alone.
@@ -295,7 +320,7 @@ const DashBoard = () => {
         <p className="rounded-xl border border-input bg-card p-5 text-sm text-destructive">{error}</p>
       ) : data ? (
         <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
-          <View data={data} top={top} onTop={setTop} />
+          <View data={data} top={top} onTop={setTop} filters={{ q, unmapped, sort }} onFilters={setFilters} />
         </div>
       ) : null}
     </div>

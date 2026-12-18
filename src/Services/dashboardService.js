@@ -24,10 +24,12 @@ export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/chan
 //                handling: { handledCount, medianHours|null, averageHours|null } } }
 export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
 
-// Also takes { limit? } (pairs to list, 1..50, default 20).
-// -> { range, lastUpdated, total, distinctPairs, mapping: { matched, unmatched, incomplete },
-//      pairs: [{ origin, destination, count, share, mapped, connectivity: [{ value, count, share }],
-//                peakMorningBand|null, peakEveningBand|null, commonFrequency|null }] } biggest first
+// Also takes { limit? } (pairs to list, 1..50, default 20), { search? } (words in origin or destination),
+// { onlyUnmapped? } (true: pairs with a place not in the master list) and { sort? } ("count" or "no_direct").
+// -> { range, lastUpdated, total, distinctPairs, matchingPairs, mapping: { matched, unmatched, incomplete },
+//      pairs: [{ origin, destination, originValue, destinationValue (stop ID, else typed text: what the Requirements filters take), count, share, mapped, noDirectCount, noDirectShare,
+//                connectivity|morning|evening|frequency: [{ value, count, share }] (morning and evening in clock order),
+//                peakMorningBand|null, peakEveningBand|null, commonFrequency|null }] }
 export const getDashboardOriginDestinationApi = (params) => getData("/dashboard/origin-destination", params);
 
 // -> { range, lastUpdated, total, currentMode, paymentPreference }, each list as above, biggest first
