@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Plus } from "lucide-react";
 import DataTable from "@/components/common/TableComponents/DataTable";
@@ -7,7 +8,6 @@ import { getTicketColumns } from "@/components/common/TableComponents/Tablefield
 import { listTicketsApi } from "@/Services/ticketService";
 import { getErrorMessage } from "@/utils/apiError";
 import TicketFormDialog from "./TicketFormDialog";
-import ServiceReport from "./ServiceReport";
 import { TICKET_SEVERITY_OPTIONS, TICKET_STATUS_OPTIONS } from "./ticketSchemas";
 
 const FilterSelect = ({ label, allLabel, value, onChange, options }) => (
@@ -80,7 +80,11 @@ const SupportTickets = () => {
           <h2 className="text-base font-semibold">Support tickets</h2>
           <p className="max-w-xl text-xs text-muted-foreground">
             Support is Monday to Saturday, 9 AM to 6 PM. Each request is acknowledged within 4 working hours. Times are
-            Indian time.
+            Indian time. Monthly figures are on the{" "}
+            <Link to="/service-report" className="font-semibold text-primary underline-offset-2 hover:underline">
+              Service report
+            </Link>{" "}
+            page.
           </p>
         </div>
         <CustomButton onClick={() => setEditor({ ticket: null })}>
@@ -113,8 +117,6 @@ const SupportTickets = () => {
         pagination={pagination}
         setPagination={setPagination}
       />
-
-      <ServiceReport version={version} />
 
       {editor && (
         <TicketFormDialog

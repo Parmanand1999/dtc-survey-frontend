@@ -49,9 +49,9 @@ const Table = ({ head, rows, empty }) =>
     </div>
   );
 
-// Monthly service report (RFP 9): tickets acknowledged within 4 working hours, time to resolve, incidents and root causes.
-// version changes after a ticket is saved, so the figures load again.
-const ServiceReport = ({ version }) => {
+// "Service report" menu page, admin only (RFP 9.4): one month of support tickets (acknowledged within 4 working hours,
+// time to resolve) and incidents (DTC notification time, root cause), with a download.
+const ServiceReport = () => {
   const thisMonth = todayIst().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [report, setReport] = useState(null);
@@ -70,7 +70,7 @@ const ServiceReport = ({ version }) => {
     return () => {
       current = false;
     };
-  }, [month, version]);
+  }, [month]);
 
   const download = async (format) => {
     setDownloading(true);
@@ -88,12 +88,13 @@ const ServiceReport = ({ version }) => {
   const inc = report?.incidents;
 
   return (
-    <section className="mt-4 flex flex-col gap-5 rounded-xl border border-input bg-card p-5">
+    <section className="flex flex-col gap-5 rounded-xl border border-input bg-card p-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
           <h2 className="text-base font-semibold">Monthly service report</h2>
           <p className="max-w-xl text-xs text-muted-foreground">
-            Working hours count only Monday to Saturday, 9 AM to 6 PM (Indian time). Incident notification time is in clock hours.
+            Support tickets and incidents of one month, for DTC (RFP 9). Working hours count only Monday to Saturday, 9 AM
+            to 6 PM (Indian time). Incident notification time is in clock hours.
           </p>
         </div>
         <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">

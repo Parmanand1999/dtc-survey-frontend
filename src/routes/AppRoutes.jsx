@@ -26,6 +26,7 @@ const RolesPage = lazy(() => import("@/features/Roles/RolesPage"));
 const SettingsPage = lazy(() => import("@/features/Settings/SettingsPage"));
 const IncidentLog = lazy(() => import("@/features/Settings/IncidentLog"));
 const SupportTickets = lazy(() => import("@/features/Settings/SupportTickets"));
+const ServiceReport = lazy(() => import("@/features/Settings/ServiceReport"));
 const PrivacyNoticePage = lazy(() => import("@/features/PrivacyNotice/PrivacyNoticePage"));
 const MasterDataPage = lazy(() => import("@/features/MasterData/MasterDataPage"));
 const RequirementsPage = lazy(() => import("@/features/Requirements/RequirementsPage"));
@@ -139,6 +140,7 @@ export const APP_ROUTES = [
                     { path: "/settings", element: (<LazyWrapper><SettingsPage /></LazyWrapper>) },
                     { path: "/incidents", element: (<LazyWrapper><IncidentLog /></LazyWrapper>) },
                     { path: "/support", element: (<LazyWrapper><SupportTickets /></LazyWrapper>) },
+                    { path: "/service-report", element: (<LazyWrapper><ServiceReport /></LazyWrapper>) },
                     { path: "/privacy-notice", element: (<LazyWrapper><PrivacyNoticePage /></LazyWrapper>) },
                 ],
             },
