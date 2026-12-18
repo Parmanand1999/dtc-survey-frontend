@@ -14,7 +14,6 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
-import CustomLoader from "../CustomLoader";
 
 const DataTable = ({
   columns,
@@ -193,14 +192,17 @@ const DataTable = ({
 
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length + (isSelectable ? 1 : 0)}
-                  className="text-center py-8"
-                >
-                  <CustomLoader />
-                </TableCell>
-              </TableRow>
+              // Grey rows in the shape of the table while a page loads, so the table does not jump
+              Array.from({ length: Math.min(pagination?.pageSize || 5, 8) }, (_, i) => (
+                <TableRow key={`loading-${i}`} aria-hidden="true">
+                  {isSelectable && <TableCell className="w-12" />}
+                  {columns.map((column, c) => (
+                    <TableCell key={column.id ?? column.accessorKey ?? c} className="py-3.5">
+                      <div className="h-3.5 animate-pulse rounded bg-muted" style={{ width: `${55 + ((i * 7 + c * 13) % 40)}%` }} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
             ) : table.getRowModel().rows.length === 0 ? (
               <TableRow>
                 <TableCell

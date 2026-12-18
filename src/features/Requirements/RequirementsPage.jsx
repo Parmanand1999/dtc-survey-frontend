@@ -21,10 +21,11 @@ import { LANGUAGE_OPTIONS } from "./requirementLabels";
 const PAGE_SIZES = [5, 10, 20, 50, 100];
 const DEFAULT_PAGE_SIZE = 20;
 
+// note: one line under the tabs that says what the open tab counts (RFP 6.3)
 const TABS = [
-  { id: "current", label: "Current demand" },
-  { id: "all", label: "All versions" },
-  { id: "withdrawn", label: "Withdrawn" },
+  { id: "current", label: "Current demand", note: "Only the latest valid version of each requirement. Demand counts and reports use this list." },
+  { id: "all", label: "All versions", note: "Every version ever saved, also the replaced and withdrawn ones. Nothing is overwritten or deleted." },
+  { id: "withdrawn", label: "Withdrawn", note: "Requirements the citizen took back. They stay in the history but leave current demand." },
 ];
 
 const REVIEW_OPTIONS = [
@@ -41,7 +42,7 @@ const RequirementsPage = () => {
   const canQuery = can(PERMISSIONS.QUERY_USE);
   const canExport = canQuery && can(PERMISSIONS.EXPORT_CREATE);
   const [exporting, setExporting] = useState(false);
-  const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null });
+  const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null, tabCounts: null });
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "current";
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -108,13 +109,19 @@ const RequirementsPage = () => {
     (canQuery ? runQueryApi : listRequirementsApi)(JSON.parse(requestKey))
       .then((res) => {
         if (!ignore) {
-          setResult({ key: requestKey, rows: res.data.data.requirements, total: res.data.meta.total, summary: res.data.data.summary ?? null });
+          setResult({
+            key: requestKey,
+            rows: res.data.data.requirements,
+            total: res.data.meta.total,
+            summary: res.data.data.summary ?? null,
+            tabCounts: res.data.data.tabCounts ?? null,
+          });
         }
       })
       .catch((error) => {
         if (ignore) return;
         if (error.response) toast.error(getErrorMessage(error, "Could not load the requirements."));
-        setResult({ key: requestKey, rows: [], total: 0, summary: null });
+        setResult({ key: requestKey, rows: [], total: 0, summary: null, tabCounts: null });
       });
 
     return () => {
@@ -152,52 +159,73 @@ const RequirementsPage = () => {
     );
   };
 
+  // The numbers on the tabs. They are kept from the last answer while a new one loads, so they do not blink.
+  const [tabCounts, setTabCounts] = useState(null);
+  useEffect(() => {
+    if (result.tabCounts) setTabCounts(result.tabCounts);
+  }, [result.tabCounts]);
+  const loaded = result.key === requestKey;
+  const openTab = TABS.find((t) => t.id === tab);
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Requirements</h2>
-          <p className="text-xs text-muted-foreground">
-            Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.
-          </p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
+            Requirements
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+              {loaded ? `${result.total.toLocaleString("en-IN")} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
+            </span>
+          </h2>
+          <p className="text-xs text-muted-foreground">Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.</p>
         </div>
-        {canExport && (
-          <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />
-        )}
+        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />}
       </div>
 
-      <div role="tablist" aria-label="Requirement lists" className="flex flex-wrap gap-2">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => update({ tab: item.id === "current" ? "" : item.id })}
-            className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${
-              tab === item.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input bg-card text-foreground"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="flex flex-col gap-1.5">
+        <div role="tablist" aria-label="Requirement lists" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-muted p-1">
+          {TABS.map((item) => {
+            const on = tab === item.id;
+            const count = tabCounts?.[item.id];
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => update({ tab: item.id === "current" ? "" : item.id })}
+                className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                  on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+                {count !== undefined && (
+                  <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
+                    {count.toLocaleString("en-IN")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">{openTab.note}</p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-          Search
+      {/* One row of filters; the labels are in the boxes, so the table starts higher on the screen */}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex flex-col text-xs font-semibold text-muted-foreground">
+          <span className="sr-only">Search</span>
           <Input
             type="search"
             maxLength={100}
             className="h-9 w-72 bg-card font-normal text-foreground"
-            placeholder="Requirement ID or stop name"
+            placeholder="Search ID or stop name"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
         </label>
         <FilterSelect
+          hideLabel
           label="Language"
           value={language}
           options={LANGUAGE_OPTIONS}
@@ -215,13 +243,15 @@ const RequirementsPage = () => {
           />
         </label> */}
         <FilterSelect
+          hideLabel
           label="Stops"
           value={needsReview}
           options={REVIEW_OPTIONS}
           onChange={(value) => update({ needsReview: value })}
         />
-        <DateField label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
-        <DateField label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
+        <DateField hideLabel label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
+        <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
+        <DateField hideLabel label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
         {hasFilters && (
           <button
             type="button"
@@ -236,17 +266,17 @@ const RequirementsPage = () => {
       {canQuery && <QueryPanel params={params} update={update} />}
 
       {canQuery && groupBy && result.key === requestKey && (
-        <QuerySummary groupBy={groupBy} rows={result.summary ?? []} total={result.total} />
+        <QuerySummary groupBy={groupBy} rows={result.summary ?? []} total={result.total} onClose={() => update({ groupBy: "" })} />
       )}
 
       <DataTable
         columns={columns}
         data={result.rows}
         totalCount={result.total}
-        loading={result.key !== requestKey}
+        loading={!loaded}
         pagination={{ pageIndex: page, pageSize }}
         setPagination={setPagination}
-        maxHeight="65vh"
+        maxHeight="max(420px, calc(100vh - 230px))"
       />
     </div>
   );

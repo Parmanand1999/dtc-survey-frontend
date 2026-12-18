@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Info, SlidersHorizontal, X } from "lucide-react";
 import { FilterSelect } from "@/components/common/ListFilters";
 import InfiniteFilterSelect from "@/components/common/InfiniteFilterSelect";
 import { getQueryFilterValuesApi, getQueryOptionsApi } from "@/Services/queryService";
@@ -99,14 +100,82 @@ const QueryPanel = ({ params, update }) => {
     [options, questions],
   );
 
-  const active = QUERY_FILTERS.filter((f) => params.get(f.key)).length;
+  const inUse = QUERY_FILTERS.filter((f) => params.get(f.key));
   const groupBy = params.get("groupBy") ?? "";
+  const [showFilters, setShowFilters] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
+
+  // Names of the chosen stops and routes, for the chips (the address bar only holds their IDs)
+  const [longNames, setLongNames] = useState({});
+  const rememberName = useCallback((key) => (value, name) => setLongNames((prev) => (prev[key]?.[value] === name ? prev : { ...prev, [key]: { ...prev[key], [value]: name } })), []);
+  const nameSetters = useMemo(() => Object.fromEntries(QUERY_FILTERS.filter((f) => f.long).map((f) => [f.key, rememberName(f.key)])), [rememberName]);
+  const chipText = (filter) => {
+    const value = params.get(filter.key);
+    return filter.long ? (longNames[filter.key]?.[value] ?? value) : labelFor(filter.kind, value);
+  };
+
+  const toolButton = (on) =>
+    `flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+      on ? "border-primary bg-primary/10 text-primary" : "border-input bg-card text-foreground hover:bg-muted"
+    }`;
 
   return (
-    <div className="flex flex-col gap-3">
-      <details className="rounded-xl border border-input bg-muted/40 px-4 py-3">
-        <summary className="cursor-pointer text-sm font-semibold">About this query</summary>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+    <div className="flex flex-col gap-2">
+      {/* One toolbar: the extra filters, Summarise by and About. Each opens below it only when asked. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-expanded={showFilters} aria-controls="more-filters" onClick={() => setShowFilters((v) => !v)} className={toolButton(showFilters)}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          More filters
+          {inUse.length > 0 && <span className="rounded-md bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{inUse.length}</span>}
+        </button>
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-input bg-card pl-3 text-sm font-semibold text-muted-foreground">
+          Summarise by
+          <select
+            className="h-full cursor-pointer rounded-r-lg bg-transparent pr-2 font-semibold text-foreground outline-none"
+            value={groupBy}
+            onChange={(e) => update({ groupBy: e.target.value })}
+          >
+            <option value="">None</option>
+            {QUERY_GROUPS.map((group) => (
+              <option key={group.key} value={group.key}>
+                {group.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" aria-expanded={showAbout} aria-controls="about-query" onClick={() => setShowAbout((v) => !v)} className={toolButton(showAbout)}>
+          <Info className="h-4 w-4" aria-hidden="true" />
+          About this query
+        </button>
+      </div>
+
+      {/* The filters in use, so nothing hidden behind "More filters" is forgotten. Each one is removed with one click. */}
+      {inUse.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Filters in use">
+          {inUse.map((filter) => (
+            <span key={filter.key} className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 py-0.5 pr-1 pl-2.5 text-xs">
+              <span className="text-muted-foreground">{filter.label}:</span>
+              <span className="font-semibold">{chipText(filter)}</span>
+              <button
+                type="button"
+                aria-label={`Remove the ${filter.label} filter`}
+                onClick={() => update({ [filter.key]: "" })}
+                className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {inUse.length > 1 && (
+            <button type="button" onClick={() => update(Object.fromEntries(inUse.map((f) => [f.key, ""])))} className="cursor-pointer px-1 text-xs font-semibold text-primary hover:underline">
+              Remove these
+            </button>
+          )}
+        </div>
+      )}
+
+      {showAbout && (
+        <dl id="about-query" className="grid gap-3 rounded-xl border border-input bg-muted/40 p-4 text-sm sm:grid-cols-2">
           {ABOUT_QUERY.map(([term, text]) => (
             <div key={term}>
               <dt className="text-xs font-semibold text-muted-foreground">{term}</dt>
@@ -114,13 +183,11 @@ const QueryPanel = ({ params, update }) => {
             </div>
           ))}
         </dl>
-      </details>
+      )}
 
-      <details className="rounded-xl border border-input bg-card px-4 py-3" open={active > 0}>
-        <summary className="cursor-pointer text-sm font-semibold">
-          More filters{active ? ` · ${active} in use` : ""}
-        </summary>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
+      {/* Kept on the page while closed, so the names of chosen stops and routes are found for the chips */}
+      <div id="more-filters" hidden={!showFilters} className="rounded-xl border border-input bg-card p-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] items-end gap-3 [&>*]:w-full [&_select]:w-full [&>*>button]:w-full">
           {QUERY_FILTERS.map((filter) =>
             filter.long ? (
               <InfiniteFilterSelect
@@ -128,6 +195,7 @@ const QueryPanel = ({ params, update }) => {
                 label={filter.label}
                 value={params.get(filter.key) ?? ""}
                 fetchPage={LONG_BOX_PAGES[filter.key]}
+                onValueName={nameSetters[filter.key]}
                 onChange={(value) => update({ [filter.key]: value })}
               />
             ) : (
@@ -144,25 +212,6 @@ const QueryPanel = ({ params, update }) => {
         {options && !Object.keys(options).length && (
           <p className="mt-2 text-xs text-destructive">The choices could not be loaded. Reload the page to try again.</p>
         )}
-      </details>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs font-semibold text-muted-foreground">Summarise by</span>
-        {[{ key: "", label: "None" }, ...QUERY_GROUPS].map((group) => (
-          <button
-            key={group.key || "none"}
-            type="button"
-            aria-pressed={groupBy === group.key}
-            onClick={() => update({ groupBy: group.key })}
-            className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold ${
-              groupBy === group.key
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input bg-card text-foreground"
-            }`}
-          >
-            {group.label}
-          </button>
-        ))}
       </div>
     </div>
   );

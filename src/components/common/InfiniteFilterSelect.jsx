@@ -7,8 +7,9 @@ import useDebounce from "@/hooks/useDebounceHook";
 //   fetchPage({ search, page }) -> { items: [{ value, label, count }], hasNextPage }
 //   value: the chosen value from the address bar. Its name is looked up once when the page opens with it.
 //   extraItems: fixed choices shown under "All" (not searched), e.g. [{ value: "unknown", label: "Not known", count }]
+//   onValueName(value, name): told the name of the chosen value once it is known (for a "filter in use" chip)
 const NO_EXTRAS = [];
-const InfiniteFilterSelect = ({ label, value, onChange, fetchPage, extraItems = NO_EXTRAS }) => {
+const InfiniteFilterSelect = ({ label, value, onChange, fetchPage, extraItems = NO_EXTRAS, onValueName }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [items, setItems] = useState([]);
@@ -54,6 +55,10 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage, extraItems = 
   }, [open, load]);
 
   const extraName = extraItems.find((i) => i.value === value)?.label;
+  const chosenName = value ? (extraName ?? names[value]) : undefined;
+  useEffect(() => {
+    if (value && chosenName) onValueName?.(value, chosenName);
+  }, [value, chosenName, onValueName]);
 
   // Opened from a saved link: find the name of the chosen value once
   useEffect(() => {

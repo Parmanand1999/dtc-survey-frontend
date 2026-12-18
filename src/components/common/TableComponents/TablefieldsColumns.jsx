@@ -378,62 +378,102 @@ const placeCell = (place) => (
   </span>
 );
 
+// Bus for the journey as a coloured chip: direct (green), change buses (amber), no bus (red)
+const BUS_CHIP = {
+  direct: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  change_bus: "bg-amber-50 text-amber-800 ring-amber-200",
+  no_direct: "bg-amber-50 text-amber-800 ring-amber-200",
+  change_needed: "bg-amber-50 text-amber-800 ring-amber-200",
+  no_bus: "bg-red-50 text-red-700 ring-red-200",
+};
+
+// One end of the journey. A place not in the master data gets an orange note under it, so the officer
+// sees at once which rows DTC still has to map (RFP 5).
+const journeyEnd = (place, arrow = false) => {
+  const unmatched = (place?.text || place?.id) && !place.matched;
+  return (
+    <span className="block">
+      {arrow && <span aria-hidden="true" className="mr-1 text-muted-foreground">→</span>}
+      <span className={place?.text || place?.id ? "" : "text-muted-foreground"}>{placeText(place)}</span>
+      {unmatched && <span className="block text-[11px] font-medium text-chart-5">Not in the master data yet</span>}
+    </span>
+  );
+};
+
 // `search` is the page's query string, so "back" from the detail page restores the same list.
+// Few, compact columns, so the table fits the screen without scrolling sideways when there are many records.
 export const getRequirementColumns = ({ search }) => [
   {
     accessorKey: "requirementId",
-    header: "Requirement ID",
+    header: "Requirement",
     cell: ({ row }) => (
-      <Link
-        to={`/requirements/${row.original.requirementId}`}
-        state={{ from: `/requirements${search}` }}
-        className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
-      >
-        {row.original.requirementId}
-      </Link>
+      <span className="flex flex-col">
+        <Link
+          to={`/requirements/${row.original.requirementId}`}
+          state={{ from: `/requirements${search}` }}
+          className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
+        >
+          {row.original.requirementId}
+        </Link>
+        <span className="text-[11px] text-muted-foreground">{labelFor("language", row.original.language)}</span>
+      </span>
     ),
   },
   {
     id: "journey",
     header: "Origin → Destination",
     cell: ({ row }) => (
-      <span className="flex items-center gap-1">
-        {placeCell(row.original.origin)}
-        <span aria-hidden="true">→</span>
-        {placeCell(row.original.destination)}
+      <span className="flex min-w-56 max-w-72 flex-col gap-0.5 whitespace-normal leading-snug">
+        {journeyEnd(row.original.origin)}
+        {journeyEnd(row.original.destination, true)}
       </span>
     ),
   },
-  { accessorKey: "morningBand", header: "Morning", cell: ({ row }) => labelFor("band", row.original.morningBand) },
-  { accessorKey: "eveningBand", header: "Evening", cell: ({ row }) => labelFor("band", row.original.eveningBand) },
+  {
+    id: "time",
+    header: "Travel time",
+    cell: ({ row }) => (
+      <span className="flex flex-col whitespace-nowrap leading-snug">
+        <span title="Morning">{row.original.morningBand ? labelFor("band", row.original.morningBand) : "—"}</span>
+        <span className="text-muted-foreground" title="Evening">{row.original.eveningBand ? labelFor("band", row.original.eveningBand) : "—"}</span>
+      </span>
+    ),
+  },
   {
     accessorKey: "journeyFrequency",
     header: "Frequency",
-    cell: ({ row }) => labelFor("journeyFrequency", row.original.journeyFrequency),
+    cell: ({ row }) => <span className="block max-w-24 whitespace-normal leading-snug">{row.original.journeyFrequency ? labelFor("journeyFrequency", row.original.journeyFrequency) : "—"}</span>,
   },
   {
     accessorKey: "connectivity",
-    header: "Bus availability",
-    cell: ({ row }) => labelFor("connectivity", row.original.connectivity),
+    header: "Bus for the journey",
+    cell: ({ row }) =>
+      row.original.connectivity ? (
+        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${BUS_CHIP[row.original.connectivity] ?? "bg-muted text-foreground ring-input"}`}>
+          {labelFor("connectivity", row.original.connectivity)}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Not given</span>
+      ),
   },
   {
     accessorKey: "phone",
     header: "Mobile",
-    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.phone}</span>,
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{row.original.phone}</span>,
   },
-  { accessorKey: "version", header: "Version", cell: ({ row }) => `v${row.original.version}` },
   {
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
       <span className="flex flex-col items-start gap-1">
-        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${STATUS_CHIP[row.original.status] ?? ""}`}>
-          {labelFor("status", row.original.status)}
+        <span className="flex items-center gap-1.5">
+          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_CHIP[row.original.status] ?? ""}`}>
+            {labelFor("status", row.original.status)}
+          </span>
+          <span className="text-xs font-semibold text-muted-foreground" title="Version">v{row.original.version}</span>
         </span>
         {row.original.needsReview && (
-          <span className="rounded-lg bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
-            Needs review
-          </span>
+          <span className="rounded-md bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">Needs review</span>
         )}
       </span>
     ),
@@ -441,7 +481,17 @@ export const getRequirementColumns = ({ search }) => [
   {
     accessorKey: "createdAt",
     header: "Received",
-    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
+    cell: ({ row }) => {
+      // Indian time, split into the day and the time: "18 Dec 2026" / "10:23 am"
+      const shown = formatIst(row.original.createdAt);
+      const cut = shown.lastIndexOf(", ");
+      return (
+        <span className="flex flex-col whitespace-nowrap leading-snug">
+          <span>{cut > 0 ? shown.slice(0, cut) : shown}</span>
+          <span className="text-xs text-muted-foreground">{cut > 0 ? shown.slice(cut + 2) : ""}</span>
+        </span>
+      );
+    },
   },
 ];
 

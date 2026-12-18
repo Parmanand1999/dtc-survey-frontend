@@ -4,15 +4,16 @@ import { Input } from "@/components/ui/input";
 // Small filter controls shared by the list screens (Requirements, Issues).
 
 // A drop-down with an "All" choice. `options`: [{ value, label }]. An empty value means no filter.
-export const FilterSelect = ({ label, value, onChange, options }) => (
+// hideLabel: for a compact row the label is read out by screen readers only, and the "All" choice names the filter.
+export const FilterSelect = ({ label, value, onChange, options, hideLabel = false }) => (
   <label className="flex w-fit flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
+    <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
     <select
       className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value="">All</option>
+      <option value="">{hideLabel ? `${label}: all` : "All"}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}
