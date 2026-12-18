@@ -28,6 +28,14 @@ const TABS = [
   { id: "withdrawn", label: "Withdrawn", note: "Requirements the citizen took back. They stay in the history but leave current demand." },
 ];
 
+// What came in during the dates, as on the dashboard Overview cards. For a withdrawal the dates are the day it was withdrawn.
+const CHANGE_OPTIONS = [
+  { value: "new", label: "New survey" },
+  { value: "edited", label: "Update or correction" },
+  { value: "withdrawn", label: "Withdrawn" },
+];
+const CHANGES = CHANGE_OPTIONS.map((o) => o.value);
+
 const REVIEW_OPTIONS = [
   { value: "true", label: "Needs review" },
   { value: "false", label: "Matched" },
@@ -50,6 +58,7 @@ const RequirementsPage = () => {
   const language = params.get("language") ?? "";
   const sourceTag = params.get("sourceTag") ?? "";
   const needsReview = params.get("needsReview") ?? "";
+  const change = CHANGES.includes(params.get("change")) ? params.get("change") : "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const groupBy = params.get("groupBy") ?? "";
@@ -81,7 +90,7 @@ const RequirementsPage = () => {
   const search = params.get("search") ?? "";
 
   // Everything the officer can narrow the list by. The tab and the page size are not filters, so they stay.
-  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "from", "to", "groupBy", ...QUERY_FILTERS.map((f) => f.key)];
+  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "from", "to", "groupBy", ...QUERY_FILTERS.map((f) => f.key)];
   const hasFilters = FILTER_KEYS.some((key) => params.get(key)) || searchText !== "";
   const clearFilters = () => {
     setSearchText("");
@@ -97,6 +106,7 @@ const RequirementsPage = () => {
     language: language || undefined,
     sourceTag: sourceTag.trim() || undefined,
     needsReview: needsReview || undefined,
+    change: change || undefined,
     from: from || undefined,
     to: to || undefined,
     // The query filters and the summary need the query permission; without it the plain list is shown
@@ -218,7 +228,7 @@ const RequirementsPage = () => {
           <Input
             type="search"
             maxLength={100}
-            className="h-9 w-72 bg-card font-normal text-foreground"
+            className="h-9 w-56 bg-card font-normal text-foreground"
             placeholder="Search ID or stop name"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -249,6 +259,7 @@ const RequirementsPage = () => {
           options={REVIEW_OPTIONS}
           onChange={(value) => update({ needsReview: value })}
         />
+        <FilterSelect hideLabel label="Change" value={change} options={CHANGE_OPTIONS} onChange={(value) => update({ change: value })} />
         <DateField hideLabel label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
         <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
         <DateField hideLabel label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />

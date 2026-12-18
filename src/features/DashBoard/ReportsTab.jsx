@@ -145,17 +145,17 @@ const ReportsTab = ({ data: initialLog }) => {
               tone="blue"
               title="Valid submissions"
               value={number(report.kpis.validSubmissions)}
-              note={`${number(report.kpis.newRequirements)} surveys · ${number(report.kpis.issueReports)} issues`}
-              tip="Completed surveys, updates, corrections, withdrawals and issue reports in this period. Click to see the whole report."
+              note={`${number(report.kpis.newRequirements)} surveys · ${number(report.kpis.issueReports)} complaints`}
+              tip="Completed surveys, updates, corrections, withdrawals and complaints in this period. Click to see the whole report."
               onOpen={() => setSheet("report")}
             />
             <KpiCard
               icon={CircleAlert}
               tone={report.issues.open ? "red" : "green"}
-              title="Open issues"
+              title="Still open"
               value={number(report.issues.open)}
-              note={`of ${plural(report.issues.total, "issue report", "issue reports")}`}
-              tip="Issue reports of this period that are not closed yet. Click to open them."
+              note={`of ${plural(report.issues.total, "complaint", "complaints")}`}
+              tip="Complaints of this period that are not closed yet. Click to open them."
               onOpen={() => navigate(linksFor(report.range).issues({ tab: "open" }))}
             />
             <KpiCard
@@ -173,7 +173,7 @@ const ReportsTab = ({ data: initialLog }) => {
             <Panel title="In this report" tip={`${periodName} report, ${periodText(report.range)}: the top of each part. View all shows the whole report, as in the file.`} onAll={() => setSheet("report")}>
               <ReportRows report={report} navigate={navigate} />
             </Panel>
-            <Panel title="Download log" tip="Every export from the portal (reports, requirements, issues, query results, audit log): who, when and what. The latest 20." onAll={() => setSheet("log")} allCount={log.length}>
+            <Panel title="Download log" tip="Every download from the portal (reports, requirements, complaints, query results, audit log): who, when and what. The latest 20." onAll={() => setSheet("log")} allCount={log.length}>
               {log.length === 0 ? (
                 <Empty text="Nothing downloaded yet." />
               ) : (
@@ -216,16 +216,16 @@ const ReportRows = ({ report, navigate }) => {
       to: link.answers({ origin: pair.originValue, destination: pair.destinationValue }),
     },
     route && {
-      title: <><span className="text-muted-foreground">Most named route:</span> <strong>{route.route}</strong></>,
+      title: <><span className="text-muted-foreground">Route chosen most:</span> <strong>{route.route}</strong></>,
       sub: ends(route) || "Not in DTC's route list",
       right: <Count n={route.count} unit="commuters" />,
-      tip: `Route ${route.route}: named by ${route.count} commuters. Click to open them.`,
+      tip: `Route ${route.route}: chosen by ${route.count} commuters. Click to open them.`,
       to: link.answers({ route: route.route }),
     },
     place && {
-      title: <><span className="text-muted-foreground">Most named place:</span> {place.name}</>,
+      title: <><span className="text-muted-foreground">Place chosen most:</span> {place.name}</>,
       right: <Count n={place.total} unit="times" />,
-      tip: `${place.name}: named ${place.total} times as a start or an end. Click to open the requirements.`,
+      tip: `${place.name}: chosen ${place.total} times as a start or an end. Click to open their answers.`,
       to: link.answers({ stop: place.value }),
     },
     lowest && {
@@ -236,9 +236,9 @@ const ReportRows = ({ report, navigate }) => {
       to: link.answers({ groupBy: lowest.category }),
     },
     reason && {
-      title: <><span className="text-muted-foreground">Top issue:</span> {reason.category ? categoryLabel(reason.category) : "No category"}</>,
-      right: <Count n={reason.count} unit="reports" />,
-      tip: "Click to open these issue reports.",
+      title: <><span className="text-muted-foreground">Top complaint:</span> {reason.category ? categoryLabel(reason.category) : "No category"}</>,
+      right: <Count n={reason.count} unit="complaints" />,
+      tip: "Click to open these complaints.",
       to: link.issues({ category: reason.category ?? undefined }),
     },
     {
@@ -298,7 +298,7 @@ const ReportSheet = ({ open, onClose, report, periodName }) => {
               <Line key={i} name={`${p.origin ?? "Not given"} → ${p.destination ?? "Not given"}`} to={link.answers({ origin: p.originValue, destination: p.destinationValue })} linkText={`${number(p.count)} commuters`} />
             ))}
           </SheetPart>
-          <SheetPart title="Most named routes">
+          <SheetPart title="Routes chosen">
             {report.topRoutes.length === 0 ? <None /> : report.topRoutes.map((r) => (
               <li key={r.route} className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate" title={ends(r)}>
@@ -306,12 +306,12 @@ const ReportSheet = ({ open, onClose, report, periodName }) => {
                 </span>
                 <span className="flex shrink-0 gap-3">
                   <Link to={link.answers({ route: r.route })} className={LINK}>{number(r.count)} commuters <Arrow /></Link>
-                  {r.issueReports > 0 && <Link to={link.issues({ route: r.route })} className={LINK}>{plural(r.issueReports, "issue", "issues")} <Arrow /></Link>}
+                  {r.issueReports > 0 && <Link to={link.issues({ route: r.route })} className={LINK}>{plural(r.issueReports, "complaint", "complaints")} <Arrow /></Link>}
                 </span>
               </li>
             ))}
           </SheetPart>
-          <SheetPart title="Most named stops and localities">
+          <SheetPart title="Stops and places chosen">
             {report.topPlaces.length === 0 ? <None /> : report.topPlaces.map((p) => (
               <Line key={p.value} name={p.name} to={link.answers({ stop: p.value })} linkText={`${number(p.total)} times`} />
             ))}
@@ -321,8 +321,8 @@ const ReportSheet = ({ open, onClose, report, periodName }) => {
               <Line key={r.category} name={`${RATING_NAMES[r.category]}: ${r.average ?? "not rated"}`} to={r.rated ? link.answers({ groupBy: r.category }) : null} linkText={`${number(r.rated)} rated`} />
             ))}
           </SheetPart>
-          <SheetPart title="Issues">
-            <Line name="Issue reports" to={link.issues({})} linkText={number(issues.total)} />
+          <SheetPart title="Complaints">
+            <Line name="Complaints" to={link.issues({})} linkText={number(issues.total)} />
             <Line name="Still open" to={link.issues({ tab: "open" })} linkText={number(issues.open)} />
             <Line name="Median handling time" value={issues.medianHandlingHours == null ? "None handled yet" : formatHours(issues.medianHandlingHours)} />
             {issues.topCategories.map((c) => (

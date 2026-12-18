@@ -1,15 +1,18 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CircleAlert, ClipboardCheck, Inbox, MessageSquareWarning, PencilLine, Route, Undo2 } from "lucide-react";
 
+// open: the list behind the number, for the same dates (the counts match). Valid submissions mixes requirements and
+// complaints, so it has no single list.
 // tone: which family a number belongs to. "all" counts everything that came in; requirement and issue numbers are never mixed.
 const KPI_CARDS = [
   { key: "validSubmissions", label: "Valid submissions", icon: Inbox, tone: "all" },
-  { key: "newRequirements", label: "Completed surveys", icon: ClipboardCheck, tone: "requirement" },
-  { key: "currentRequirements", label: "Current active requirements", icon: Route, tone: "requirement" },
-  { key: "updatesAndCorrections", label: "Updates / corrections", icon: PencilLine, tone: "requirement" },
-  { key: "withdrawals", label: "Withdrawals", icon: Undo2, tone: "requirement" },
-  { key: "issueReports", label: "Issue reports", icon: MessageSquareWarning, tone: "issue" },
-  { key: "openIssues", label: "Open issues", icon: CircleAlert, tone: "issue" },
+  { key: "newRequirements", label: "Completed surveys", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
+  { key: "currentRequirements", label: "Current active requirements", icon: Route, tone: "requirement", open: { page: "requirements" } },
+  { key: "updatesAndCorrections", label: "Updates / corrections", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
+  { key: "withdrawals", label: "Withdrawals", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
+  { key: "issueReports", label: "Issue reports", icon: MessageSquareWarning, tone: "issue", open: { page: "issues", tab: "all" } },
+  { key: "openIssues", label: "Open issues", icon: CircleAlert, tone: "issue", open: { page: "issues", tab: "open" } },
 ];
 
 const TONES = {
@@ -22,11 +25,23 @@ const n = (value) => value.toLocaleString("en-IN");
 const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const weekDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
 
-const KpiCard = ({ card, value }) => {
+// The address of the list behind a card: Requirements or Issues, same dates
+const listLink = ({ page, ...params }, range) =>
+  page === "issues"
+    ? `/issues?${new URLSearchParams({ ...params, range: "custom", from: range.from, to: range.to })}`
+    : `/requirements?${new URLSearchParams({ ...params, from: range.from, to: range.to })}`;
+
+const KpiCard = ({ card, value, range }) => {
+  const navigate = useNavigate();
   const tone = TONES[card.tone];
   const Icon = card.icon;
+  const Box = card.open ? "button" : "div";
   return (
-    <div className={`flex flex-col gap-2 rounded-xl border p-3.5 shadow-xs ${tone.card}`}>
+    <Box
+      {...(card.open && { type: "button", onClick: () => navigate(listLink(card.open, range)) })}
+      title={card.open ? `${n(value)} ${card.label.toLowerCase()}, ${shortDay(range.from)} – ${shortDay(range.to)}. Click to open the list.` : "Completed surveys, updates / corrections and issue reports together"}
+      className={`flex flex-col gap-2 rounded-xl border p-3.5 text-left shadow-xs ${card.open ? "cursor-pointer transition-shadow hover:shadow-md" : ""} ${tone.card}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <span className={`text-xs font-semibold leading-snug ${tone.label}`}>{card.label}</span>
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tone.icon}`}>
@@ -34,7 +49,7 @@ const KpiCard = ({ card, value }) => {
         </span>
       </div>
       <span className="mt-auto text-2xl font-bold tabular-nums">{n(value)}</span>
-    </div>
+    </Box>
   );
 };
 
@@ -186,14 +201,14 @@ const TrendChart = ({ data }) => {
 
 // Overview tab: the main numbers and the daily chart.
 const OverviewTab = ({ data }) => {
-  const { kpis, trend } = data;
+  const { kpis, trend, range } = data;
 
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="Overview" className="flex flex-col gap-2">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3">
           {KPI_CARDS.map((card) => (
-            <KpiCard key={card.key} card={card} value={kpis[card.key]} />
+            <KpiCard key={card.key} card={card} value={kpis[card.key]} range={range} />
           ))}
         </div>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
