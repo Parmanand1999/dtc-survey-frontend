@@ -31,7 +31,7 @@ import { DEFAULT_TOP, TOP_CHOICES } from "./dashboardUi";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
-// ownRange: the tab does not use the date range above (Reports has its own period; Query analysis is a link).
+// ownRange: the tab does not use the date range above (Reports has its own period).
 // top: the tab lists ranked rows, and the officer can pick how many (?top=10|20|50, sent as the API's limit).
 // filters: the tab also has a search, a "not mapped" switch and a sort (?q=&unmapped=1&sort=no_direct).
 const TABS = [
@@ -205,7 +205,7 @@ const DashBoard = () => {
   }, [tab, from, to, top, filterKey, refresh]);
 
   // Every minute while the page is visible, and at once when the officer comes back to it.
-  // Reports and Query analysis have their own controls, so they are left alone.
+  // Reports has its own controls, so they are left alone.
   useEffect(() => {
     if (tab.ownRange) return undefined;
     const again = () => document.visibilityState === "visible" && setRefresh((r) => ({ n: r.n + 1, silent: true }));

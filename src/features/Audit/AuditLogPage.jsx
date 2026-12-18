@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import ExportMenu from "@/components/common/ExportMenu";
@@ -71,8 +72,10 @@ const FilterSelect = ({ label, value, onChange, options }) => (
 
 const AuditLogPage = () => {
   const [userId, setUserId] = useState("");
-  const [category, setCategory] = useState("");
-  const [period, setPeriod] = useState("7");
+  // Opened from the dashboard download log as ?category=export&period= (all dates)
+  const [params] = useSearchParams();
+  const [category, setCategory] = useState(() => (CATEGORIES.some((c) => c.value === params.get("category")) ? params.get("category") : ""));
+  const [period, setPeriod] = useState(() => (PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "7"));
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ pageIndex: 1, pageSize: 20 });
   const [result, setResult] = useState({ key: null, entries: [], total: 0 });
