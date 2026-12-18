@@ -2,6 +2,7 @@ import { labelFor } from "@/features/Requirements/requirementLabels";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { formatIst } from "@/utils/formatDate";
 import BarList from "./BarList";
+import { TABLE_BOX } from "./dashboardUi";
 
 const number = (n) => n.toLocaleString("en-IN");
 
@@ -52,7 +53,7 @@ const Card = ({ label, value, hint, warn }) => (
 
 // Data quality tab: how far the numbers can be trusted. Skipped answers are shown as "not given", never guessed.
 const DataQualityTab = ({ data }) => (
-  <section className="flex flex-col gap-6 rounded-xl border border-input bg-card p-5">
+  <section className="flex flex-col gap-6 rounded-xl border border-input bg-card p-5 shadow-xs">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-base font-semibold">Data quality</h2>
       <span className="text-xs text-muted-foreground">From {number(data.total)} current requirements and {number(data.issues.total)} issue reports.</span>
@@ -72,19 +73,19 @@ const DataQualityTab = ({ data }) => (
       {data.review.reasons.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing was sent to review in this date range.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-left text-sm">
+        <div className={TABLE_BOX}>
+          <table className="w-full min-w-[480px] text-left">
             <thead>
-              <tr className="border-b border-input text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-semibold">Reason</th>
-                <th className="py-2 pr-3 text-right font-semibold">Waiting</th>
-                <th className="py-2 pr-3 text-right font-semibold">Mapped</th>
-                <th className="py-2 text-right font-semibold">Cannot map</th>
+              <tr className="text-xs text-muted-foreground">
+                <th className="pr-3 font-semibold">Reason</th>
+                <th className="pr-3 text-right font-semibold">Waiting</th>
+                <th className="pr-3 text-right font-semibold">Mapped</th>
+                <th className="text-right font-semibold">Cannot map</th>
               </tr>
             </thead>
             <tbody>
               {data.review.reasons.map((r) => (
-                <tr key={r.reason} className="border-b border-input/60">
+                <tr key={r.reason} className="border-t border-input/60">
                   <td className="py-2 pr-3 font-medium">{labelFor("reviewReason", r.reason)}</td>
                   <td className="py-2 pr-3 text-right font-semibold">{number(r.open)}</td>
                   <td className="py-2 pr-3 text-right">{number(r.mapped)}</td>

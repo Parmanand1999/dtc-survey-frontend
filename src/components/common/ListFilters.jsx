@@ -28,7 +28,7 @@ export const FilterSelect = ({ label, value, onChange, options }) => (
 // (4-digit year) or the box was emptied and left.
 const isCompleteDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number(v.slice(0, 4)) >= 2000;
 
-export const DateField = ({ label, value, onChange, max, min }) => {
+export const DateField = ({ label, value, onChange, max, min, hideLabel = false }) => {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
 
@@ -44,10 +44,10 @@ export const DateField = ({ label, value, onChange, max, min }) => {
 
   return (
     <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-      {label}
+      <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
       <Input
         type="date"
-        className="h-9 w-40 bg-card font-normal text-foreground"
+        className={`h-9 bg-card font-normal text-foreground ${hideLabel ? "w-36" : "w-40"}`}
         value={draft}
         min={min}
         max={max}
