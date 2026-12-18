@@ -1,19 +1,23 @@
 import { useState } from "react";
-import { CalendarDays, Repeat, Sun, Sunset } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, CalendarDays, Repeat, Sun, Sunset } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { labelFor } from "@/features/Requirements/requirementLabels";
-import { Empty, KpiCard, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
 
 // Time patterns tab (RFP 7): separate morning/evening travel bands; weekday/weekend and frequency patterns where captured.
 // Four panels, one per point. Every answer says WHERE it comes from most: the journey (From → To) and the route.
-// Empty answers are only counted ("not given"), never drawn as a pattern.
+// Empty answers are only counted ("not given"), never drawn as a pattern. Every bar and row opens the commuters' answers.
 
 const PARTS = {
-  morning: { title: "Morning travel", kind: "band", color: "bg-chart-1" },
-  evening: { title: "Evening travel", kind: "band", color: "bg-chart-2" },
-  travelDays: { title: "Weekdays or weekends", kind: "travelDays", color: "bg-chart-3" },
-  frequency: { title: "How often", kind: "journeyFrequency", color: "bg-chart-5" },
+  morning: { title: "Morning travel", kind: "band", color: "bg-chart-1", filter: "timeBand" },
+  evening: { title: "Evening travel", kind: "band", color: "bg-chart-2", filter: "timeBand" },
+  travelDays: { title: "Weekdays or weekends", kind: "travelDays", color: "bg-chart-3", filter: "travelDays" },
+  frequency: { title: "How often", kind: "journeyFrequency", color: "bg-chart-5", filter: "frequency" },
 };
+const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
+// The commuters behind one answer, on the Requirements page (its filters), for the same dates
+const answersOf = (part, value, range, extra = {}) => `/requirements?${query({ [PARTS[part].filter]: value, ...extra, from: range.from, to: range.to })}`;
 const label = (part, value) => labelFor(PARTS[part].kind, value);
 
 // "Narela Terminal → Jaitpur Crossing · Route 764 · Jharoda Kalan ⇄ Nehru Place"
@@ -26,7 +30,8 @@ const whereTip = (r) =>
 const busiest = (rows) => rows.reduce((best, r) => (!best || r.count > best.count ? r : best), null);
 
 // The bands of one part of the day as columns, in clock order. Hover a column for its numbers and where.
-const BandChart = ({ part, section, when, onOpen }) => {
+const BandChart = ({ part, section, when, range }) => {
+  const navigate = useNavigate();
   const { rows, answered } = section;
   const widest = Math.max(1, ...rows.map((r) => r.count));
   const top = busiest(rows);
@@ -38,8 +43,8 @@ const BandChart = ({ part, section, when, onOpen }) => {
           <button
             key={r.value}
             type="button"
-            onClick={onOpen}
-            title={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}`}
+            onClick={() => navigate(answersOf(part, r.value, range))}
+            title={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
             className="group flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1"
           >
             <span className="text-xs font-semibold tabular-nums">{number(r.count)}</span>
@@ -59,7 +64,8 @@ const BandChart = ({ part, section, when, onOpen }) => {
 };
 
 // Weekdays/weekends and frequency: one row per answer, with where it comes from most
-const AnswerRows = ({ part, section, when, onOpen }) => {
+const AnswerRows = ({ part, section, when, range }) => {
+  const navigate = useNavigate();
   const { rows, answered } = section;
   const widest = Math.max(1, ...rows.map((r) => r.count));
   if (rows.length === 0) return <Empty text="Nobody answered this in these dates." />;
@@ -69,8 +75,8 @@ const AnswerRows = ({ part, section, when, onOpen }) => {
       title={label(part, r.value)}
       sub={whereText(r)}
       right={<MiniBar count={r.count} of={answered} widest={widest} color={PARTS[part].color} />}
-      tip={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}`}
-      onClick={onOpen}
+      tip={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
+      onClick={() => navigate(answersOf(part, r.value, range))}
     />
   ));
 };
@@ -129,12 +135,12 @@ const TimePatternsTab = ({ data }) => {
       <div className="grid gap-4 lg:grid-cols-2">
         {["morning", "evening"].map((part) => (
           <Panel key={part} title={PARTS[part].title} tip={`${tip(data[part])}. Morning and evening are counted apart.`} onAll={open(part)}>
-            <BandChart part={part} section={data[part]} when={when} onOpen={open(part)} />
+            <BandChart part={part} section={data[part]} when={when} range={data.range} />
           </Panel>
         ))}
         {["travelDays", "frequency"].map((part) => (
           <Panel key={part} title={PARTS[part].title} tip={tip(data[part])} onAll={open(part)}>
-            <AnswerRows part={part} section={data[part]} when={when} onOpen={open(part)} />
+            <AnswerRows part={part} section={data[part]} when={when} range={data.range} />
           </Panel>
         ))}
       </div>
@@ -179,6 +185,16 @@ const AllSheet = ({ sheet, data, onClose }) => {
                           Route {routeText(r.topRoute)} ({number(r.topRoute.count)})
                         </span>
                       )}
+                      <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                        {r.topRoute && (
+                          <Link to={answersOf(sheet.part, r.value, data.range, { route: r.topRoute.route })} className={LINK}>
+                            On route {r.topRoute.route} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        )}
+                        <Link to={answersOf(sheet.part, r.value, data.range)} className={LINK}>
+                          {r.count === 1 ? "1 answer" : `All ${number(r.count)} answers`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </span>
                     </li>
                   ))}
                 </ul>

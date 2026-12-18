@@ -1,128 +1,304 @@
-import { Link } from "react-router-dom";
-import { CircleAlert, MessageSquareWarning, Star, Timer } from "lucide-react";
-import { RatingLegend, StarRating, ratingTone } from "@/components/common/StarRating";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, CircleAlert, MessageSquareWarning, Star, Timer } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { StarRating, ratingTone } from "@/components/common/StarRating";
 import { ISSUE_STATUS, categoryLabel, formatHours } from "@/features/Issues/issueLabels";
-import BarList from "./BarList";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, ends, number, routeText } from "./glanceUi";
+
+// Ratings and issues tab (RFP 7): ratings by category where collected; issue/complaint categories; status and handling time
+// where applicable. Four panels, one per point. Each figure says WHERE (the route rated lowest, the place and route a
+// complaint comes up most), and every row leads to the records: the commuters' answers or the complaints.
 
 const RATING_NAMES = { punctuality: "Punctuality", cleanliness: "Cleanliness", crew: "Crew behaviour", safety: "Safety" };
-const n = (value) => value.toLocaleString("en-IN");
+const reason = (value) => (value ? categoryLabel(value) : "No reason given");
+const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
 
-// One service rating: the average, how many gave it, and how the 1 to 5 were spread.
-const RatingCard = ({ rating }) => {
-  const peak = Math.max(1, ...rating.distribution.map((d) => d.count));
-  const tone = ratingTone(rating.average);
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-input p-4 shadow-xs">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">{RATING_NAMES[rating.category]}</span>
-        <span className="text-xs text-muted-foreground" title={`${n(rating.notRated)} skipped this rating`}>
-          {n(rating.rated)} rated
-        </span>
-      </div>
-      <div className="flex items-center gap-3">
-        <span className={`rounded-lg px-2 py-0.5 text-2xl font-bold tabular-nums ${tone.bg} ${tone.text}`}>{rating.average ?? "—"}</span>
-        <div className="flex flex-col gap-0.5">
-          <StarRating value={rating.average} size={18} />
-          <span className="text-xs text-muted-foreground">{rating.average === null ? "No ratings yet" : `of 5 · ${n(rating.notRated)} skipped`}</span>
-        </div>
-      </div>
-      <div className="flex flex-col gap-1">
-        {[...rating.distribution].reverse().map((d) => (
-          <div key={d.rating} className="flex items-center gap-2 text-xs" title={`${d.rating} of 5: ${n(d.count)}`}>
-            <span className="flex w-6 shrink-0 items-center justify-end gap-0.5 text-muted-foreground">
-              {d.rating}
-              <Star className="h-3 w-3 text-amber-400" fill="currentColor" strokeWidth={0} aria-hidden="true" />
-            </span>
-            <div className="h-2 flex-1 rounded-full bg-muted">
-              <div className={`h-2 rounded-full ${ratingTone(d.rating).bar}`} style={{ width: `${Math.round((d.count / peak) * 100)}%` }} />
-            </div>
-            <span className="w-9 shrink-0 text-right tabular-nums text-muted-foreground">{n(d.count)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+// "At Dwarka Mor · Route 534 · Kashmere Gate ⇄ Mehrauli": the place first, so a cut line still says where
+const whereText = (g) => [g.topPlace && `At ${g.topPlace.name}`, g.topRoute && `Route ${routeText(g.topRoute)}`].filter(Boolean).join(" · ") || "No place or route given";
+const whereTip = (g) =>
+  [g.topPlace && `Most at ${g.topPlace.name} (${number(g.topPlace.count)})`, g.topRoute && `route ${routeText(g.topRoute)} (${number(g.topRoute.count)})`].filter(Boolean).join(" · ");
+// Short, so it is never cut: "23 rated · Lowest: Route 764 (1.9)". The route's ends are in the tooltip.
+const lowestText = (r) => {
+  if (!r.rated) return "Not collected in these dates";
+  const [low] = r.lowestRoutes;
+  return `${number(r.rated)} rated · ${low ? `Lowest: Route ${low.route} (${low.average})` : "No route rated by 5 yet"}`;
 };
+const handledWhere = (h) => [h.place && `At ${h.place.name}`, h.route && `Route ${routeText(h.route)}`].filter(Boolean).join(" · ") || "No place or route given";
 
-// A number tile in the issue colours, like the Overview tab
-const IssueTile = ({ label, value, icon: Icon, hint }) => (
-  <div className="flex flex-col gap-2 rounded-xl border border-input p-3.5 shadow-xs">
-    <div className="flex items-start justify-between gap-2">
-      <span className="text-xs font-semibold leading-snug text-muted-foreground">{label}</span>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-chart-2/15 text-chart-5">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-    </div>
-    <span className="text-2xl font-bold tabular-nums">{value}</span>
-    {hint && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
-  </div>
+// "★★★★☆ 4.2" in the colour of the rating
+const Score = ({ value }) => (
+  <span className="flex items-center justify-end gap-1.5">
+    <StarRating value={value} size={12} />
+    <span className={`w-9 rounded px-1 text-center text-sm font-bold tabular-nums ${ratingTone(value).bg} ${ratingTone(value).text}`}>{value ?? "—"}</span>
+  </span>
 );
 
-// Ratings and issues tab (RFP 7): service ratings by category, then the issue reports with their categories, status and handling time.
+// Where the records are: the Requirements page (commuters' answers) and the Issues page (complaints), for the same dates
+const linksFor = (range) => ({
+  answers: (params) => `/requirements?${query({ ...params, from: range.from, to: range.to })}`,
+  complaints: (params) => `/issues?${query({ ...params, range: "custom", from: range.from, to: range.to })}`,
+  complaint: (issueId) => `/issues/${issueId}`,
+});
+
 const RatingsIssuesTab = ({ data }) => {
-  const { ratings, issues } = data;
-  const categoryRows = issues.byCategory.map((c) => ({
-    key: c.value ?? "none",
-    label: c.value === null ? "No category" : categoryLabel(c.value),
-    count: c.count,
-    share: c.share,
-  }));
-  const statusRows = Object.entries(issues.byStatus).map(([status, count]) => ({
-    key: status,
-    label: ISSUE_STATUS[status]?.label ?? status,
-    count,
-    share: issues.total ? Math.round((count / issues.total) * 1000) / 10 : 0,
-  }));
+  const navigate = useNavigate();
+  const [sheet, setSheet] = useState({ kind: null, open: false });
+  const open = (kind) => () => setSheet({ kind, open: true });
+  const { ratings, issues, range } = data;
+  const when = dates(range);
+  const total = issues.total;
+  const links = linksFor(range);
+  const go = (to) => () => navigate(to);
+
+  const lowest = ratings.filter((r) => r.average !== null).reduce((low, r) => (!low || r.average < low.average ? r : low), null);
+  const topReason = issues.byCategory.find((c) => c.value);
+  const { handling } = issues;
+  const widest = (rows) => Math.max(1, ...rows.map((r) => r.count));
+  const ratingTip = (r) =>
+    `${when} · ${RATING_NAMES[r.category]}: ${r.average ?? "not rated"} of 5 from ${number(r.rated)} commuters (${number(r.notRated)} skipped)\n` +
+    [...r.distribution].reverse().map((d) => `${d.rating}★ ${number(d.count)}`).join(" · ") +
+    (r.lowestRoutes.length ? `\nLowest: route ${routeText(r.lowestRoutes[0])}, ${r.lowestRoutes[0].average} from ${number(r.lowestRoutes[0].rated)}` : "") +
+    "\nClick to see it by route.";
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-3 rounded-xl border border-input bg-card p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold">Service ratings (1–5)</h2>
-            <p className="text-xs text-muted-foreground">From {n(data.totalRequirements)} current requirements. A skipped rating is not counted as zero.</p>
-          </div>
-          <RatingLegend />
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
+        <KpiCard
+          icon={Star}
+          tone="red"
+          title="Lowest rating"
+          value={lowest ? `${lowest.average} of 5` : "—"}
+          note={lowest ? `${RATING_NAMES[lowest.category]} · ${number(lowest.rated)} rated` : "Not collected"}
+          tip={lowest ? ratingTip(lowest) : when}
+          onOpen={open("ratings")}
+        />
+        <KpiCard
+          icon={MessageSquareWarning}
+          tone="blue"
+          title="Complaints"
+          value={number(total)}
+          note={topReason ? `Most: ${reason(topReason.value)}` : "None"}
+          tip={`${when}: complaints commuters sent. Click to open them.`}
+          onOpen={go(links.complaints({}))}
+        />
+        <KpiCard
+          icon={CircleAlert}
+          tone="orange"
+          title="Still open"
+          value={number(issues.open)}
+          note={`of ${number(total)} complaints`}
+          tip="New and under review. Click to open them."
+          onOpen={go(links.complaints({ tab: "open" }))}
+        />
+        <KpiCard
+          icon={Timer}
+          tone="green"
+          title="Usual handling time"
+          value={formatHours(handling.medianHours)}
+          note={handling.handledCount ? `${number(handling.handledCount)} of ${number(total)} handled` : "None handled yet"}
+          tip={`${when}: middle time from receiving a complaint until it was actioned or closed${handling.averageHours !== null ? ` · average ${formatHours(handling.averageHours)}` : ""}`}
+          onOpen={open("handling")}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Service ratings" tip={`${when} · 1 to 5 from commuters; a skipped rating is not counted`} onAll={open("ratings")}>
           {ratings.map((r) => (
-            <RatingCard key={r.category} rating={r} />
+            <Row
+              key={r.category}
+              title={RATING_NAMES[r.category]}
+              sub={lowestText(r)}
+              right={<Score value={r.average} />}
+              tip={ratingTip(r)}
+              onClick={open("ratings")}
+            />
           ))}
-        </div>
-      </section>
+        </Panel>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-input bg-card p-5 shadow-xs">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">Issue reports</h2>
-          <span className="text-xs text-muted-foreground">Counted on their own, never added to requirement counts.</span>
-        </div>
+        <Panel title="Complaints by reason" tip={`${when}: ${number(total)} complaints, with the place and route each reason comes up most`} onAll={open("reasons")} allCount={issues.byCategory.length}>
+          {issues.byCategory.length === 0 && <Empty text="No complaint in these dates." />}
+          {issues.byCategory.slice(0, 5).map((c) => (
+            <Row
+              key={c.value ?? "none"}
+              title={reason(c.value)}
+              sub={whereText(c)}
+              right={<MiniBar count={c.count} of={total} widest={widest(issues.byCategory)} color="bg-destructive/70" />}
+              tip={`${when} · ${reason(c.value)}: ${number(c.count)} of ${number(total)}\n${whereTip(c)}\nClick to open these complaints.`}
+              onClick={c.value ? go(links.complaints({ category: c.value })) : open("reasons")}
+            />
+          ))}
+        </Panel>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-          <IssueTile label="Issue reports" value={n(issues.total)} icon={MessageSquareWarning} />
-          <IssueTile label="Open (new + under review)" value={n(issues.open)} icon={CircleAlert} />
-          <IssueTile
-            label="Median handling time"
-            value={formatHours(issues.handling.medianHours)}
-            icon={Timer}
-            hint={
-              issues.handling.handledCount === 0
-                ? "No report is actioned or closed yet"
-                : `From ${n(issues.handling.handledCount)} actioned or closed · average ${formatHours(issues.handling.averageHours)}`
-            }
-          />
-        </div>
+        <Panel title="Status" tip={`${when}: where the complaints are now. Click one to open them.`} onAll={go(links.complaints({}))}>
+          {issues.byStatus.map((s) => (
+            <Row
+              key={s.status}
+              title={ISSUE_STATUS[s.status]?.label ?? s.status}
+              sub={s.count ? whereText(s) : "None"}
+              right={<MiniBar count={s.count} of={total} widest={widest(issues.byStatus)} color="bg-chart-2" />}
+              tip={`${when} · ${ISSUE_STATUS[s.status]?.label}: ${number(s.count)} of ${number(total)}${s.count ? `\n${whereTip(s)}` : ""}`}
+              onClick={go(links.complaints({ tab: s.status }))}
+            />
+          ))}
+        </Panel>
 
-        <div className="flex flex-wrap gap-6">
-          <BarList title="Issue categories" rows={categoryRows} emptyText="No issue reports in this period." />
-          <BarList title="Status" rows={statusRows} color="bg-chart-2" emptyText="No issue reports in this period." />
-        </div>
+        <Panel
+          title="Handling time"
+          tip={`${when}: from receiving a complaint until it was actioned or closed. Usual ${formatHours(handling.medianHours)} from ${number(handling.handledCount)} handled. Slowest first; click one to open it.`}
+          onAll={open("handling")}
+          allCount={handling.handledCount}
+        >
+          {handling.slowest.length === 0 && <Empty text="No complaint is actioned or closed yet." />}
+          {handling.slowest.slice(0, 5).map((h) => (
+            <Row
+              key={h.issueId}
+              title={reason(h.category)}
+              sub={handledWhere(h)}
+              right={<span className="block text-right text-sm font-semibold tabular-nums">{formatHours(h.hours)}</span>}
+              tip={`${h.issueId} · ${reason(h.category)} · handled in ${formatHours(h.hours)}\n${handledWhere(h)}\nClick to open it.`}
+              onClick={go(links.complaint(h.issueId))}
+            />
+          ))}
+        </Panel>
+      </div>
 
-        <Link to="/issues" className="self-start text-sm font-semibold text-primary hover:underline">
-          All issues →
-        </Link>
-      </section>
+      <AllSheet sheet={sheet} data={data} links={links} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
     </div>
   );
 };
+
+// ---------- "View all": the full list, every row with a way to the records ----------
+
+const TITLES = { ratings: "Service ratings", reasons: "Complaints by reason", handling: "Handling time" };
+const LIST = "divide-y divide-input/60 rounded-lg border border-input";
+const NONE = "py-8 text-center text-sm text-muted-foreground";
+
+const Go = ({ to, children }) => (
+  <Link to={to} className={LINK}>
+    {children} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+  </Link>
+);
+
+const RatingsList = ({ ratings, links }) => (
+  <ul className={LIST}>
+    {ratings.map((r) => {
+      const peak = Math.max(1, ...r.distribution.map((d) => d.count));
+      return (
+        <li key={r.category} className="flex flex-col gap-1.5 px-3 py-2.5">
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium">{RATING_NAMES[r.category]}</span>
+            <Score value={r.average} />
+          </span>
+          <span className="text-xs text-muted-foreground">{r.rated ? `${number(r.rated)} rated · ${number(r.notRated)} skipped` : "Not collected in these dates"}</span>
+          {r.rated > 0 && (
+            <span className="flex gap-3">
+              {[...r.distribution].reverse().map((d) => (
+                <span key={d.rating} className="flex flex-1 items-center gap-1 text-xs" title={`${d.rating} of 5: ${number(d.count)}`}>
+                  <span className="w-4 text-muted-foreground">{d.rating}★</span>
+                  <span className="h-1.5 flex-1 rounded-full bg-muted">
+                    <span className={`block h-1.5 rounded-full ${ratingTone(d.rating).bar}`} style={{ width: `${(d.count / peak) * 100}%` }} />
+                  </span>
+                  <span className="w-5 text-right tabular-nums">{number(d.count)}</span>
+                </span>
+              ))}
+            </span>
+          )}
+          {r.rated > 0 && (
+            <span className="mt-1 flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                {r.lowestRoutes.length ? "By route, lowest first" : "No route rated by 5 commuters yet"}
+              </span>
+              {r.lowestRoutes.map((low) => (
+                <span key={low.route} className="flex items-center gap-2 text-xs" title={`Route ${routeText(low)}: ${low.average} of 5 from ${number(low.rated)} commuters`}>
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-medium">Route {low.route}</span>
+                    {low.from && <span className="text-muted-foreground"> · {ends(low)}</span>}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">{number(low.rated)} rated</span>
+                  <span className={`w-8 shrink-0 rounded px-1 text-center font-bold tabular-nums ${ratingTone(low.average).bg} ${ratingTone(low.average).text}`}>{low.average}</span>
+                  <span className="shrink-0" title={`All ${number(low.answers)} answers on route ${low.route} in these dates, rated or not. Open one to see its stars.`}>
+                    <Go to={links.answers({ route: low.route })}>{low.answers === 1 ? "1 answer" : `${number(low.answers)} answers`}</Go>
+                  </span>
+                </span>
+              ))}
+            </span>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+);
+
+const ReasonsList = ({ issues, links }) => {
+  const widest = Math.max(1, ...issues.byCategory.map((c) => c.count));
+  if (issues.byCategory.length === 0) return <p className={NONE}>No complaint in these dates.</p>;
+  return (
+    <ul className={LIST}>
+      {issues.byCategory.map((c) => (
+        <li key={c.value ?? "none"} className="flex flex-col gap-1 px-3 py-2">
+          <span className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
+            <span className="text-sm font-medium">{reason(c.value)}</span>
+            <MiniBar count={c.count} of={issues.total} widest={widest} color="bg-destructive/70" />
+          </span>
+          <span className="text-xs text-muted-foreground">{whereTip(c) || "No place or route given"}</span>
+          {c.value && (
+            <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+              {c.topPlace && <Go to={links.complaints({ category: c.value, search: c.topPlace.name })}>At {c.topPlace.name}</Go>}
+              {c.topRoute && <Go to={links.complaints({ category: c.value, route: c.topRoute.route })}>On route {c.topRoute.route}</Go>}
+              <Go to={links.complaints({ category: c.value })}>All {number(c.count)}</Go>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const HandledList = ({ handling, links }) => {
+  if (handling.slowest.length === 0) return <p className={NONE}>No complaint is actioned or closed yet.</p>;
+  return (
+    <>
+      <p className="mb-2 text-xs text-muted-foreground">
+        Usual {formatHours(handling.medianHours)} · average {formatHours(handling.averageHours)} · {number(handling.handledCount)} handled
+        {handling.slowest.length < handling.handledCount && `, slowest ${number(handling.slowest.length)} shown`}
+      </p>
+      <ul className={LIST}>
+        {handling.slowest.map((h) => (
+          <li key={h.issueId} className="flex flex-col gap-1 px-3 py-2">
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium">{reason(h.category)}</span>
+              <span className="text-sm font-semibold tabular-nums">{formatHours(h.hours)}</span>
+            </span>
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 text-xs text-muted-foreground">{handledWhere(h)}</span>
+              <Go to={links.complaint(h.issueId)}>{h.issueId}</Go>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
+const AllSheet = ({ sheet, data, links, onClose }) => (
+  <Sheet open={sheet.open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
+      {sheet.kind && (
+        <>
+          <SheetHeader className="border-b border-input/60 pr-12">
+            <SheetTitle className="text-base font-semibold">{TITLES[sheet.kind]}</SheetTitle>
+            <SheetDescription>{dates(data.range)}</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            {sheet.kind === "ratings" && <RatingsList ratings={data.ratings} links={links} />}
+            {sheet.kind === "reasons" && <ReasonsList issues={data.issues} links={links} />}
+            {sheet.kind === "handling" && <HandledList handling={data.issues.handling} links={links} />}
+          </div>
+        </>
+      )}
+    </SheetContent>
+  </Sheet>
+);
 
 export default RatingsIssuesTab;

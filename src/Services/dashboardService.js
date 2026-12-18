@@ -19,9 +19,9 @@ export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-
 export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/change-history", params);
 
 // -> { range, lastUpdated, totalRequirements,
-//      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
-//      issues: { total, byCategory: [{ value, count, share }], byStatus: { new, under_review, actioned, closed }, open,
-//                handling: { handledCount, medianHours|null, averageHours|null } } }
+//      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }], lowestRoutes: [{ route, from, to, circular, average, rated, answers }] (up to 5, lowest first) }] (four categories),
+//      issues: { total, open, byCategory: [{ value, count, topRoute, topPlace }], byStatus: [{ status, count, topRoute, topPlace }] (four),
+//                handling: { handledCount, medianHours|null, averageHours|null, slowest: [{ issueId, category, hours, place, route }] } } }
 export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
 
 // Also takes { limit? } (pairs to list, 1..50, default 20), { search? } (words in origin or destination),
