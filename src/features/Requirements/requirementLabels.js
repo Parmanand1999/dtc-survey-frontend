@@ -4,6 +4,7 @@
 // so a new answer option from RannCX never breaks the screen.
 
 const LABELS = {
+  rating: { 1: "1 star", 2: "2 stars", 3: "3 stars", 4: "4 stars", 5: "5 stars" },
   busUseStatus: { regular: "Regular bus user", occasional: "Occasional bus user", never: "Does not use the bus" },
   journeyFrequency: {
     daily: "Daily",

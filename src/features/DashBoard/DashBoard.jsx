@@ -23,7 +23,6 @@ import DataQualityTab from "./DataQualityTab";
 import ModePaymentTab from "./ModePaymentTab";
 import OriginDestinationTab from "./OriginDestinationTab";
 import OverviewTab from "./OverviewTab";
-import QueryAnalysisTab from "./QueryAnalysisTab";
 import RatingsIssuesTab from "./RatingsIssuesTab";
 import ReportsTab from "./ReportsTab";
 import RouteStopTab from "./RouteStopTab";
@@ -42,7 +41,6 @@ const TABS = [
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
   { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
-  { key: "query", label: "Query analysis", load: () => Promise.resolve({ data: { data: {} } }), view: QueryAnalysisTab, ownRange: true },
   { key: "history", label: "Change history", load: getDashboardChangeHistoryApi, view: ChangeHistoryTab },
   { key: "quality", label: "Data quality", load: getDashboardDataQualityApi, view: DataQualityTab },
   { key: "reports", label: "Reports", load: getDashboardDownloadLogApi, view: ReportsTab, ownRange: true },

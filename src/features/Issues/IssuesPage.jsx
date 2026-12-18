@@ -15,6 +15,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel, formatHours } from "./issueLabels";
+import IssueSummary, { ISSUE_GROUPS } from "./IssueSummary";
 import { allChoices, loadAnswerOptions } from "@/features/Requirements/answerOptions";
 
 // One page for the Route box (search + infinite scroll). Issues with no route are the box's "Not known" choice.
@@ -93,7 +94,7 @@ const IssuesPage = () => {
   const { can } = useAuth();
   const canExport = can(PERMISSIONS.EXPORT_CREATE);
   const [exporting, setExporting] = useState(false);
-  const [result, setResult] = useState({ key: null, rows: [], total: 0, tabCounts: null });
+  const [result, setResult] = useState({ key: null, rows: [], total: 0, tabCounts: null, summary: null });
   const [summary, setSummary] = useState({ key: null, data: null });
   const [options, setOptions] = useState({ categories: [], routes: [], withoutRoute: 0 });
   const [questions, setQuestions] = useState([]);
@@ -107,6 +108,7 @@ const IssuesPage = () => {
   const category = params.get("category") ?? "";
   const route = params.get("route") ?? "";
   const needsReview = params.get("needsReview") ?? "";
+  const groupBy = ISSUE_GROUPS.some((g) => g.key === params.get("groupBy")) ? params.get("groupBy") : "";
   const range = RANGES.some((r) => r.value === params.get("range")) ? params.get("range") : DEFAULT_RANGE;
   const { from, to } = rangeDays(range, params.get("from") ?? "", params.get("to") ?? "");
 
@@ -157,6 +159,7 @@ const IssuesPage = () => {
     needsReview: needsReview || undefined,
     from: from || undefined,
     to: to || undefined,
+    groupBy: groupBy || undefined,
   });
 
   useEffect(() => {
@@ -164,12 +167,13 @@ const IssuesPage = () => {
 
     listIssuesApi(JSON.parse(requestKey))
       .then((res) => {
-        if (!ignore) setResult({ key: requestKey, rows: res.data.data.issues, total: res.data.meta.total, tabCounts: res.data.data.tabCounts ?? null });
+        if (!ignore)
+          setResult({ key: requestKey, rows: res.data.data.issues, total: res.data.meta.total, tabCounts: res.data.data.tabCounts ?? null, summary: res.data.data.summary ?? null });
       })
       .catch((error) => {
         if (ignore) return;
         if (error.response) toast.error(getErrorMessage(error, "Could not load the issues."));
-        setResult({ key: requestKey, rows: [], total: 0, tabCounts: null });
+        setResult({ key: requestKey, rows: [], total: 0, tabCounts: null, summary: null });
       });
 
     return () => {
@@ -194,7 +198,7 @@ const IssuesPage = () => {
   const onExport = async (format) => {
     setExporting(true);
     try {
-      const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
+      const { page: _page, limit: _limit, groupBy: _groupBy, ...filters } = JSON.parse(requestKey);
       const res = await exportIssuesApi(filters, format);
       saveFile(res.data, `issues-${istDay(0)}.${format}`);
       toast.success(`${FILE_FORMATS[format].label} downloaded. It is recorded in the audit log. Mobile numbers stay hidden.`);
@@ -347,6 +351,17 @@ const IssuesPage = () => {
             ))}
           </select>
         </label>
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-input bg-card pl-3 text-sm font-semibold text-muted-foreground">
+          Summarise by
+          <select className="h-full cursor-pointer rounded-r-lg bg-transparent pr-2 font-semibold text-foreground outline-none" value={groupBy} onChange={(e) => update({ groupBy: e.target.value })}>
+            <option value="">None</option>
+            {ISSUE_GROUPS.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {range === "custom" && (
           <>
             <DateField hideLabel label="From" value={params.get("from") ?? ""} max={params.get("to") || undefined} onChange={(value) => update({ from: value })} />
@@ -382,6 +397,19 @@ const IssuesPage = () => {
             </button>
           )}
         </div>
+      )}
+
+      {groupBy && result.key === requestKey && result.summary && (
+        <IssueSummary
+          groupBy={groupBy}
+          rows={result.summary}
+          total={result.total}
+          onPick={(filter) => {
+            if (filter.search !== undefined) setSearchText(filter.search);
+            update({ ...filter, groupBy: "" });
+          }}
+          onClose={() => update({ groupBy: "" })}
+        />
       )}
 
       <DataTable

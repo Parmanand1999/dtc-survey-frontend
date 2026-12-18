@@ -6,6 +6,14 @@ import { getQueryFilterValuesApi, getQueryOptionsApi } from "@/Services/querySer
 import { labelFor } from "./requirementLabels";
 import { allChoices, loadAnswerOptions } from "./answerOptions";
 
+const RATINGS = [
+  ["punctuality", "Punctuality"],
+  ["cleanliness", "Cleanliness"],
+  ["crew", "Crew"],
+  ["safety", "Safety"],
+];
+const STARS = ["5", "4", "3", "2", "1"];
+
 // The query filters (RFP 7) and what each one offers. `kind` is how labelFor writes the saved value.
 // `fields` are the survey questions whose every answer the box offers. Stop and route boxes (`long`) have no fixed
 // list and can hold thousands of values: they search the saved requirements and load more as the officer scrolls.
@@ -26,6 +34,8 @@ export const QUERY_FILTERS = [
   { key: "connectivity", label: "Bus for the journey", options: "connectivity", kind: "connectivity", fields: ["connectivity"] },
   { key: "busUse", label: "Uses DTC buses", options: "busUse", kind: "busUseStatus", fields: ["bus_use_status"] },
   { key: "travelDays", label: "Travel days", options: "travelDays", kind: "travelDays", fields: ["travel_days"] },
+  // The four service ratings, 1 to 5 stars (RFP 7 "other captured fields"): a fixed list, not loaded
+  ...RATINGS.map(([key, label]) => ({ key, label: `${label} rating`, kind: "rating", fixed: STARS })),
 ];
 
 const FILTER_PAGE_SIZE = 20;
@@ -59,6 +69,7 @@ export const QUERY_GROUPS = [
   { key: "connectivity", label: "Bus availability", kind: "connectivity" }, // direct / change bus / no bus
   { key: "busUse", label: "DTC bus usage", kind: "busUseStatus" }, // regular / occasional / never
   { key: "travelDays", label: "Days of travel", kind: "travelDays" }, // weekdays / weekends / all days
+  ...RATINGS.map(([key, label]) => ({ key, label: `${label} rating`, kind: "rating" })),
 ];
 
 // RFP 7: the query facility must say what it covers, who may use it, how its results are checked and its limits,
@@ -93,6 +104,7 @@ const QueryPanel = ({ params, update }) => {
     () =>
       Object.fromEntries(
         QUERY_FILTERS.filter((filter) => !filter.long).map((filter) => {
+          if (filter.fixed) return [filter.key, filter.fixed.map((value) => ({ value, label: labelFor(filter.kind, value) }))];
           const saved = (options?.[filter.options] ?? []).map((o) => o.value);
           return [filter.key, allChoices(questions, filter.fields, saved, (value) => labelFor(filter.kind, value))];
         }),
