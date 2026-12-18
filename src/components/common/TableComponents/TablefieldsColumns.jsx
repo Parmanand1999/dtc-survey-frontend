@@ -381,6 +381,18 @@ const journeyEnd = (place, arrow = false) => {
   );
 };
 
+// The route the commuter named, with its two ends from DTC's list (few people remember route numbers)
+const routeLine = (route) => {
+  if (!route) return null;
+  const ends = route.from ? (route.circular ? `${route.from} (circular)` : `${route.from} ⇄ ${route.to}`) : null;
+  return (
+    <span className="block max-w-36 truncate text-[11px] leading-snug" title={ends ? `Route ${route.number}: ${ends}` : `Route ${route.number}: not in the master data yet`}>
+      <span className="font-semibold">Route {route.number}</span>
+      <span className={ends ? "text-muted-foreground" : "font-medium text-chart-5"}> · {ends ?? "Not in the master data yet"}</span>
+    </span>
+  );
+};
+
 // Indian time, split into the day and the time: "18 Dec 2026" / "10:23 am"
 const receivedCell = (at) => {
   const shown = formatIst(at);
@@ -440,14 +452,18 @@ export const getRequirementColumns = ({ search }) => [
   {
     accessorKey: "connectivity",
     header: "Bus for the journey",
-    cell: ({ row }) =>
-      row.original.connectivity ? (
-        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${BUS_CHIP[row.original.connectivity] ?? "bg-muted text-foreground ring-input"}`}>
-          {labelFor("connectivity", row.original.connectivity)}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">Not given</span>
-      ),
+    cell: ({ row }) => (
+      <span className="flex flex-col items-start gap-0.5">
+        {row.original.connectivity ? (
+          <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${BUS_CHIP[row.original.connectivity] ?? "bg-muted text-foreground ring-input"}`}>
+            {labelFor("connectivity", row.original.connectivity)}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Not given</span>
+        )}
+        {routeLine(row.original.route)}
+      </span>
+    ),
   },
   {
     accessorKey: "phone",
@@ -460,7 +476,7 @@ export const getRequirementColumns = ({ search }) => [
     cell: ({ row }) => (
       <span className="flex flex-col items-start gap-1">
         <span className="flex items-center gap-1.5">
-          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_CHIP[row.original.status] ?? ""}`}>
+          <span className={`inline-block max-w-28 whitespace-normal rounded-md px-2 py-0.5 text-xs leading-tight font-semibold ${STATUS_CHIP[row.original.status] ?? ""}`}>
             {labelFor("status", row.original.status)}
           </span>
           <span className="text-xs font-semibold text-muted-foreground" title="Version">v{row.original.version}</span>

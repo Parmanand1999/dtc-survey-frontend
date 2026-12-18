@@ -175,6 +175,15 @@ const RequirementsPage = () => {
     if (result.tabCounts) setTabCounts(result.tabCounts);
   }, [result.tabCounts]);
   const loaded = result.key === requestKey;
+  const clearButton = hasFilters && (
+    <button
+      type="button"
+      onClick={clearFilters}
+      className="h-9 cursor-pointer rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground hover:bg-muted"
+    >
+      Clear all filters
+    </button>
+  );
   const openTab = TABS.find((t) => t.id === tab);
 
   return (
@@ -263,18 +272,10 @@ const RequirementsPage = () => {
         <DateField hideLabel label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
         <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
         <DateField hideLabel label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="h-9 cursor-pointer rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground hover:bg-muted"
-          >
-            Clear all filters
-          </button>
-        )}
+        {!canQuery && clearButton}
       </div>
 
-      {canQuery && <QueryPanel params={params} update={update} />}
+      {canQuery && <QueryPanel params={params} update={update} toolbarEnd={clearButton} />}
 
       {canQuery && groupBy && result.key === requestKey && (
         <QuerySummary groupBy={groupBy} rows={result.summary ?? []} total={result.total} onClose={() => update({ groupBy: "" })} />

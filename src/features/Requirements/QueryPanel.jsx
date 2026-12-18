@@ -83,7 +83,8 @@ const ABOUT_QUERY = [
 
 // The query filters and "Summarise by" of the Requirements screen. The choices live in the address bar (`params`),
 // so a filtered list can be bookmarked or reached again with the browser's back button.
-const QueryPanel = ({ params, update }) => {
+// toolbarEnd: shown at the end of the toolbar (the page puts "Clear all filters" there, so the filter row stays one line)
+const QueryPanel = ({ params, update, toolbarEnd = null }) => {
   const [options, setOptions] = useState(null); // null while loading, {} if they could not be loaded
 
   const [questions, setQuestions] = useState([]);
@@ -159,6 +160,7 @@ const QueryPanel = ({ params, update }) => {
           <Info className="h-4 w-4" aria-hidden="true" />
           About this query
         </button>
+        {toolbarEnd}
       </div>
 
       {/* The filters in use, so nothing hidden behind "More filters" is forgotten. Each one is removed with one click. */}

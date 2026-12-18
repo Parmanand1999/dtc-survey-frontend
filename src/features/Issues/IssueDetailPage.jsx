@@ -298,8 +298,6 @@ const IssueDetailPage = () => {
                 />
               </Detail>
               <Detail label="Received">{formatIst(issue.createdAt)}</Detail>
-              <Detail label="Source">{issue.sourceTag ?? "—"}</Detail>
-              <Detail label="Form">{issue.formName ?? "—"}</Detail>
               <Detail label="Master data version">{issue.masterVersion ?? "—"}</Detail>
               <Detail wide label="Consent">
                 {issue.consent.given ? "Given" : "Not given"}

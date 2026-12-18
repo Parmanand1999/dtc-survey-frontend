@@ -149,8 +149,6 @@ const RequirementDetailPage = () => {
                 />
               </Detail>
               <Detail label="Received">{formatIst(requirement.createdAt)}</Detail>
-              <Detail label="Source">{requirement.sourceTag ?? "—"}</Detail>
-              <Detail label="Form">{requirement.formName ?? "—"}</Detail>
               <Detail label="Master data version">{requirement.masterVersion ?? "—"}</Detail>
               <Detail wide label="Consent">
                 {requirement.consent.given ? "Given" : "Not given"}
