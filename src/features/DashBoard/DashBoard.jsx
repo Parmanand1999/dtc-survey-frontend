@@ -34,11 +34,12 @@ import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRa
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
 // ownRange: the tab does not use the date range above (Reports has its own period; Query analysis is a link).
 // top: the tab lists ranked rows, and the officer can pick how many (?top=10|20|50, sent as the API's limit).
+// searches: the tab has a route search and a place search (?rq=&pq=).
 // filters: the tab also has a search, a "not mapped" switch and a sort (?q=&unmapped=1&sort=no_direct).
 const TABS = [
   { key: "overview", label: "Overview", load: getDashboardOverviewApi, view: OverviewTab },
   { key: "origin-destination", label: "Origin–destination", load: getDashboardOriginDestinationApi, view: OriginDestinationTab, top: true, filters: true },
-  { key: "route-stop", label: "Route and stop", load: getDashboardRouteStopApi, view: RouteStopTab, top: true },
+  { key: "route-stop", label: "Route and stop", load: getDashboardRouteStopApi, view: RouteStopTab, top: true, searches: true },
   { key: "time", label: "Time patterns", load: getDashboardTimePatternsApi, view: TimePatternsTab },
   { key: "ratings-issues", label: "Ratings and issues", load: getDashboardRatingsIssuesApi, view: RatingsIssuesTab },
   { key: "mode-payment", label: "Mode and payment", load: getDashboardModePaymentApi, view: ModePaymentTab },
@@ -138,7 +139,20 @@ const DashBoard = () => {
       },
       { replace: true },
     );
-  const filterKey = tab.filters ? `${q}|${unmapped}|${sort}` : "";
+  // Route and stop only: the route search and the place search
+  const rq = params.get("rq") ?? "";
+  const pq = params.get("pq") ?? "";
+  const setSearches = (patch) =>
+    setParams(
+      (old) => {
+        const p = new URLSearchParams(old);
+        if ("rq" in patch) patch.rq ? p.set("rq", patch.rq) : p.delete("rq");
+        if ("pq" in patch) patch.pq ? p.set("pq", patch.pq) : p.delete("pq");
+        return p;
+      },
+      { replace: true },
+    );
+  const filterKey = tab.filters ? `${q}|${unmapped}|${sort}` : tab.searches ? `${rq}|${pq}` : "";
 
   // The numbers are kept with the tab they belong to, so another tab never gets them while its own are loading
   const [loaded, setLoaded] = useState(null);
@@ -186,6 +200,8 @@ const DashBoard = () => {
         search: tab.filters && q ? q : undefined,
         onlyUnmapped: tab.filters && unmapped ? true : undefined,
         sort: tab.filters && sort === "no_direct" ? "no_direct" : undefined,
+        routeSearch: tab.searches && rq ? rq : undefined,
+        placeSearch: tab.searches && pq ? pq : undefined,
       })
       .then((res) => {
         if (!current) return;
@@ -320,7 +336,7 @@ const DashBoard = () => {
         <p className="rounded-xl border border-input bg-card p-5 text-sm text-destructive">{error}</p>
       ) : data ? (
         <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
-          <View data={data} top={top} onTop={setTop} filters={{ q, unmapped, sort }} onFilters={setFilters} />
+          <View data={data} top={top} onTop={setTop} filters={tab.searches ? { rq, pq } : { q, unmapped, sort }} onFilters={tab.searches ? setSearches : setFilters} />
         </div>
       ) : null}
     </div>

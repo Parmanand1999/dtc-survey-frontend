@@ -20,7 +20,7 @@ const BarList = ({ title, rows, color = "bg-primary", emptyText = "No answers in
           </div>
           {outOf ? (
             <>
-              <span className="w-14 shrink-0 text-right font-semibold tabular-nums">
+              <span className="w-[4.5rem] shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
                 {row.count.toLocaleString("en-IN")} of {outOf.toLocaleString("en-IN")}
               </span>
               <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{row.share}%</span>
