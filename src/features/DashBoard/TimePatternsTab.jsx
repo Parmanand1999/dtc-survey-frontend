@@ -188,7 +188,7 @@ const AllSheet = ({ sheet, data, onClose }) => {
                       <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
                         {r.topRoute && (
                           <Link to={answersOf(sheet.part, r.value, data.range, { route: r.topRoute.route })} className={LINK}>
-                            On route {r.topRoute.route} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            {number(r.topRoute.count)} on route {r.topRoute.route} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         )}
                         <Link to={answersOf(sheet.part, r.value, data.range)} className={LINK}>

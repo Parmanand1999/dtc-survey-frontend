@@ -32,7 +32,7 @@ export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/rati
 //                peakMorningBand|null, peakEveningBand|null, commonFrequency|null }] }
 export const getDashboardOriginDestinationApi = (params) => getData("/dashboard/origin-destination", params);
 
-// -> { range, lastUpdated, total, currentMode, paymentPreference }, each list as above, biggest first
+// -> { range, lastUpdated, total, currentMode, paymentPreference }, each { answered, notGiven, rows: [{ value, count, topJourney|null, topRoute|null }] } biggest first (as time patterns)
 export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-payment", params);
 
 // Also takes { limit? } (rows per list, 1..50, default 20).
