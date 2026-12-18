@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { CircleAlert, ClipboardCheck, Clock, Inbox, MessageSquareWarning, PencilLine, Route, TrendingUp, Undo2 } from "lucide-react";
-import { labelFor } from "@/features/Requirements/requirementLabels";
+import { CircleAlert, ClipboardCheck, Inbox, MessageSquareWarning, PencilLine, Route, Undo2 } from "lucide-react";
 
 // tone: which family a number belongs to. "all" counts everything that came in; requirement and issue numbers are never mixed.
 const KPI_CARDS = [
@@ -23,24 +22,6 @@ const n = (value) => value.toLocaleString("en-IN");
 const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const weekDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
 
-// Plain sentences made from the numbers the API sends, nothing else (RFP 7: no invented facts).
-const suggestionText = (s) => {
-  if (s.kind === "od_demand") {
-    const band = s.peakMorningBand ? `, most travel ${labelFor("band", s.peakMorningBand)}` : "";
-    return {
-      icon: TrendingUp,
-      title: `More service, ${s.origin} → ${s.destination}`,
-      body: `${n(s.count)} current requirements, ${s.noDirectShare}% have no direct bus (they change buses, or there is no bus)${band}.`,
-    };
-  }
-  const late = s.lateReports ? ` and ${n(s.lateReports)} "bus was late" reports` : "";
-  return {
-    icon: Clock,
-    title: `Check punctuality on Route ${s.route}`,
-    body: `Lowest punctuality rating (${s.averagePunctuality} of 5, from ${n(s.rated)} ratings)${late}.`,
-  };
-};
-
 const KpiCard = ({ card, value }) => {
   const tone = TONES[card.tone];
   const Icon = card.icon;
@@ -57,31 +38,78 @@ const KpiCard = ({ card, value }) => {
   );
 };
 
-// Last 14 days as bars. Hovering a bar shows the day and its count; the grid lines give the scale.
-const TrendChart = ({ trend }) => {
+// What the chart can show. "all" stacks the first three; the others show one kind on its own.
+const SERIES = [
+  { key: "surveys", label: "Surveys", bar: "bg-chart-1", dot: "bg-chart-1" },
+  { key: "updates", label: "Updates", bar: "bg-chart-3", dot: "bg-chart-3" },
+  { key: "issues", label: "Issues", bar: "bg-chart-2", dot: "bg-chart-2" },
+  { key: "withdrawals", label: "Withdrawals", bar: "bg-destructive", dot: "bg-destructive" },
+];
+const STACKED = SERIES.slice(0, 3);
+const DAY_CHOICES = [7, 15, 30];
+const VIEWS = [{ key: "all", label: "All" }, ...SERIES.map(({ key, label }) => ({ key, label }))];
+
+// The last 7, 15 or 30 days as bars (the API sends 30). "All" stacks surveys, updates and issues; the buttons switch to one kind. Hover shows a day's numbers.
+const TrendChart = ({ data }) => {
+  const [view, setView] = useState("all");
+  const [days, setDays] = useState(15);
+  const trend = data.slice(-days);
   const [hover, setHover] = useState(null);
-  const peak = Math.max(1, ...trend.map((d) => d.count));
-  const total = trend.reduce((sum, d) => sum + d.count, 0);
-  const shown = hover ?? trend[trend.length - 1];
+  const parts = view === "all" ? STACKED : SERIES.filter((s) => s.key === view);
+  const valueOf = (d) => parts.reduce((sum, p) => sum + d[p.key], 0);
+  const peak = Math.max(1, ...trend.map(valueOf));
+  const total = trend.reduce((sum, d) => sum + valueOf(d), 0);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-input bg-card p-5 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Valid submissions per day, last 14 days</h2>
-          <p className="text-xs text-muted-foreground">New requirements, updates and issue reports</p>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="text-base font-semibold">Last {days} days</h2>
+            <div role="group" aria-label="Number of days" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+              {DAY_CHOICES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={days === d}
+                  onClick={() => setDays(d)}
+                  className={`rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors ${days === d ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-1">
+            {VIEWS.map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                aria-pressed={view === v.key}
+                onClick={() => setView(v.key)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  view === v.key ? "border-primary bg-primary text-primary-foreground" : "border-input text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-5 text-right">
-          <div>
-            <div className="text-xs text-muted-foreground">14-day total</div>
-            <div className="text-lg font-bold tabular-nums">{n(total)}</div>
-          </div>
-          <div aria-live="polite">
-            <div className="text-xs text-muted-foreground">{hover ? `${weekDay(shown.date)}, ${shortDay(shown.date)}` : "Latest day"}</div>
-            <div className="text-lg font-bold tabular-nums text-primary">{n(shown.count)}</div>
-          </div>
+        <div className="text-right">
+          <div className="text-xs text-muted-foreground">Total in {days} days</div>
+          <div className="text-lg font-bold tabular-nums">{n(total)}</div>
         </div>
       </div>
+
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {parts.map((p) => (
+          <span key={p.key} className="inline-flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${p.dot}`} /> {p.label}
+          </span>
+        ))}
+      </p>
 
       <div className="relative h-44" onMouseLeave={() => setHover(null)}>
         {/* Grid lines at the peak, half of it and zero */}
@@ -92,22 +120,51 @@ const TrendChart = ({ trend }) => {
           </div>
         ))}
         <div className="absolute inset-y-0 right-0 left-9 flex items-end gap-1.5">
-          {trend.map((d) => {
+          {trend.map((d, i) => {
             const on = hover?.date === d.date;
+            const value = valueOf(d);
+            const barHeight = value === 0 ? 0 : Math.max(3, (value / peak) * 85);
+            // The first and last bars keep the tooltip inside the card
+            const side = i < 2 ? "left-0" : i >= trend.length - 2 ? "right-0" : "left-1/2 -translate-x-1/2";
             return (
               <button
                 key={d.date}
                 type="button"
-                aria-label={`${shortDay(d.date)}: ${d.count}`}
+                aria-label={`${shortDay(d.date)}: ${parts.map((p) => `${d[p.key]} ${p.label.toLowerCase()}`).join(", ")}`}
                 onMouseEnter={() => setHover(d)}
                 onFocus={() => setHover(d)}
                 onBlur={() => setHover(null)}
-                className="group flex h-full flex-1 cursor-default items-end justify-center"
+                className="group relative flex h-full flex-1 cursor-default items-end justify-center"
               >
+                {/* Stacked: each kind is a slice of the bar, in proportion to its count */}
                 <div
-                  className={`w-full max-w-9 rounded-t-md transition-colors ${on ? "bg-primary" : "bg-primary/70 group-hover:bg-primary"}`}
-                  style={{ height: d.count === 0 ? "2px" : `${Math.max(3, (d.count / peak) * 85)}%` }}
-                />
+                  className={`flex w-full max-w-9 flex-col-reverse overflow-hidden rounded-t-md transition-opacity ${hover && !on ? "opacity-60" : ""}`}
+                  style={{ height: value === 0 ? "2px" : `${barHeight}%` }}
+                >
+                  {value === 0 ? <div className="h-full bg-border" /> : parts.map((p) => d[p.key] > 0 && <div key={p.key} className={p.bar} style={{ height: `${(d[p.key] / value) * 100}%` }} />)}
+                </div>
+                {on && (
+                  <div role="tooltip" className={`pointer-events-none absolute z-10 w-max min-w-36 rounded-lg border border-input bg-card px-3 py-2 text-left text-xs shadow-md ${side}`} style={{ bottom: `calc(${barHeight}% + 10px)` }}>
+                    <div className="mb-1 font-semibold">
+                      {weekDay(d.date)}, {shortDay(d.date)}
+                      {d.date === today && <span className="ml-1.5 font-normal text-muted-foreground">Today</span>}
+                    </div>
+                    {parts.map((p) => (
+                      <div key={p.key} className="flex items-center justify-between gap-4 py-0.5">
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                          <span className={`h-2 w-2 rounded-full ${p.dot}`} /> {p.label}
+                        </span>
+                        <strong className="tabular-nums">{n(d[p.key])}</strong>
+                      </div>
+                    ))}
+                    {parts.length > 1 && (
+                      <div className="mt-1 flex items-center justify-between gap-4 border-t border-input pt-1">
+                        <span className="text-muted-foreground">Total</span>
+                        <strong className="tabular-nums">{n(value)}</strong>
+                      </div>
+                    )}
+                  </div>
+                )}
               </button>
             );
           })}
@@ -115,9 +172,11 @@ const TrendChart = ({ trend }) => {
       </div>
       <div className="ml-9 flex gap-1.5 text-[10.5px] text-muted-foreground">
         {trend.map((d, i) => (
-          <span key={d.date} className="flex-1 text-center">
-            {/* Every other day, so the dates never run into each other */}
-            {i % 2 === (trend.length - 1) % 2 ? shortDay(d.date) : ""}
+          <span key={d.date} className="relative h-4 flex-1">
+            {/* Not every day on a long chart, so the dates never run into each other; the last day always has one */}
+            {(trend.length - 1 - i) % (trend.length > 16 ? 3 : trend.length > 8 ? 2 : 1) === 0 && (
+              <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{shortDay(d.date)}</span>
+            )}
           </span>
         ))}
       </div>
@@ -125,9 +184,9 @@ const TrendChart = ({ trend }) => {
   );
 };
 
-// Overview tab: the main numbers, the last 14 days and points for officers to look at.
+// Overview tab: the main numbers and the daily chart.
 const OverviewTab = ({ data }) => {
-  const { kpis, trend, suggestions } = data;
+  const { kpis, trend } = data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -144,42 +203,10 @@ const OverviewTab = ({ data }) => {
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-chart-2" /> Issue reports
           </span>
-          <span>Counted on the dates the answers were saved. Issue reports are kept apart from requirements and never added to demand counts.</span>
         </p>
       </section>
 
-      <TrendChart trend={trend} />
-
-      <section className="flex flex-col gap-3 rounded-xl border border-input bg-card p-5 shadow-xs">
-        <div>
-          <h2 className="text-base font-semibold">Data-driven suggestions</h2>
-          <p className="text-xs text-muted-foreground">
-            Worked out from the numbers above, only where at least 5 answers are behind them. Points for officers to review, not decisions.
-          </p>
-        </div>
-        {suggestions.length === 0 ? (
-          <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">Not enough answers in this period to suggest anything yet.</p>
-        ) : (
-          <ol className="grid gap-3 lg:grid-cols-2">
-            {suggestions.map((s, i) => {
-              const { icon: Icon, title, body } = suggestionText(s);
-              return (
-                <li key={s.kind} className="flex gap-3 rounded-lg border border-input bg-muted/30 p-3.5 text-sm">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <strong className="block">
-                      {i + 1}. {title}
-                    </strong>
-                    <span className="text-muted-foreground">{body}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+      <TrendChart data={trend} />
     </div>
   );
 };
