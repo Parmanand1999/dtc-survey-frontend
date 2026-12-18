@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { Archive, CircleCheck, Inbox, ListChecks, Timer, X } from "lucide-react";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import { getIssueColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { DateField, FilterSelect } from "@/components/common/ListFilters";
@@ -26,13 +27,14 @@ const routePage = async ({ search, page }) => {
 const PAGE_SIZES = [5, 10, 20, 50, 100];
 const DEFAULT_PAGE_SIZE = 20;
 
+// note: one line under the tabs that says what the open tab lists
 const TABS = [
-  { id: "all", label: "All" },
-  { id: "open", label: "Open (new + under review)" },
-  { id: "new", label: "New" },
-  { id: "under_review", label: "Under review" },
-  { id: "actioned", label: "Actioned" },
-  { id: "closed", label: "Closed" },
+  { id: "all", label: "All", note: "Every issue report, whatever its status." },
+  { id: "open", label: "Open", note: "New and under review: issues still waiting for action (the dashboard's open issues)." },
+  { id: "new", label: "New", note: "Received on WhatsApp, nobody has looked at them yet." },
+  { id: "under_review", label: "Under review", note: "An officer is looking into them." },
+  { id: "actioned", label: "Actioned", note: "Action was taken. The handling time stops here." },
+  { id: "closed", label: "Closed", note: "Finished. The handling time stays as it was when they were actioned." },
 ];
 
 const REVIEW_OPTIONS = [
@@ -63,10 +65,23 @@ const rangeDays = (range, from, to) => {
   return { from: istDay(29), to: istDay(0) };
 };
 
-const SummaryCard = ({ label, value }) => (
-  <div className="rounded-xl border border-slate-200/80 bg-card p-4 shadow-xs">
-    <div className="text-xs text-muted-foreground">{label}</div>
-    <div className="mt-1 text-2xl font-bold">{value}</div>
+// One number of the strip above the list: a small icon in the tone of its meaning, the label and the value.
+const TONES = {
+  all: "bg-primary text-primary-foreground",
+  open: "bg-orange-50 text-orange-600",
+  actioned: "bg-teal-50 text-teal-600",
+  closed: "bg-slate-100 text-slate-600",
+  time: "bg-sky-50 text-sky-600",
+};
+const SummaryCard = ({ icon: Icon, tone, label, value }) => (
+  <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-card px-3 py-2.5 shadow-xs">
+    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}>
+      <Icon size={18} aria-hidden="true" />
+    </span>
+    <div className="min-w-0">
+      <div className="truncate text-xs font-semibold text-muted-foreground">{label}</div>
+      <div className="text-xl font-bold leading-tight tabular-nums">{value}</div>
+    </div>
   </div>
 );
 
@@ -78,7 +93,7 @@ const IssuesPage = () => {
   const { can } = useAuth();
   const canExport = can(PERMISSIONS.EXPORT_CREATE);
   const [exporting, setExporting] = useState(false);
-  const [result, setResult] = useState({ key: null, rows: [], total: 0 });
+  const [result, setResult] = useState({ key: null, rows: [], total: 0, tabCounts: null });
   const [summary, setSummary] = useState({ key: null, data: null });
   const [options, setOptions] = useState({ categories: [], routes: [], withoutRoute: 0 });
   const [questions, setQuestions] = useState([]);
@@ -149,12 +164,12 @@ const IssuesPage = () => {
 
     listIssuesApi(JSON.parse(requestKey))
       .then((res) => {
-        if (!ignore) setResult({ key: requestKey, rows: res.data.data.issues, total: res.data.meta.total });
+        if (!ignore) setResult({ key: requestKey, rows: res.data.data.issues, total: res.data.meta.total, tabCounts: res.data.data.tabCounts ?? null });
       })
       .catch((error) => {
         if (ignore) return;
         if (error.response) toast.error(getErrorMessage(error, "Could not load the issues."));
-        setResult({ key: requestKey, rows: [], total: 0 });
+        setResult({ key: requestKey, rows: [], total: 0, tabCounts: null });
       });
 
     return () => {
@@ -210,60 +225,95 @@ const IssuesPage = () => {
     [options.withoutRoute],
   );
 
+  // The numbers on the tabs. They are kept from the last answer while a new one loads, so they do not blink.
+  const [tabCounts, setTabCounts] = useState(null);
+  useEffect(() => {
+    if (result.tabCounts) setTabCounts(result.tabCounts);
+  }, [result.tabCounts]);
+  const openTab = TABS.find((item) => item.id === tab);
+
+  // The filters in use, shown as chips so each can be removed with one click. A route's name is only known to the Route box.
+  const [routeNames, setRouteNames] = useState({});
+  const onRouteName = useCallback((value, name) => setRouteNames((prev) => (prev[value] === name ? prev : { ...prev, [value]: name })), []);
+  const inUse = [
+    category && { label: "Category", text: categoryLabel(category), clear: { category: "" } },
+    route && { label: "Route", text: routeNames[route] ?? route, clear: { route: "" } },
+    needsReview && { label: "Stops", text: REVIEW_OPTIONS.find((o) => o.value === needsReview)?.label ?? needsReview, clear: { needsReview: "" } },
+    range !== DEFAULT_RANGE && {
+      label: "Dates",
+      text: range === "custom" ? [from || "start", to || "today"].join(" to ") : RANGES.find((r) => r.value === range)?.label,
+      clear: { range: "", from: "", to: "" },
+    },
+  ].filter(Boolean);
+
   const numbers = summary.key === summaryKey ? summary.data : null;
   const dash = numbers ? null : "—";
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Issues</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-80">
+          <h2 className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
+            Issues
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+              {result.key === requestKey ? `${result.total.toLocaleString("en-IN")} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
+            </span>
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Bus and route complaints sent by citizens on WhatsApp. They are kept apart from travel requirements, so they
-            never change the demand counts. Mobile numbers are hidden in this list.
+            Bus and route complaints sent by citizens on WhatsApp. Kept apart from travel requirements, so they never change the demand counts.
+            Mobile numbers are hidden.
           </p>
         </div>
-        {canExport && (
-          <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} align="start" />
-        )}
+        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <SummaryCard label="Issue reports" value={dash ?? numbers.total} />
-        <SummaryCard label="Open (new + under review)" value={dash ?? numbers.open} />
-        <SummaryCard label="Actioned" value={dash ?? numbers.byStatus.actioned} />
-        <SummaryCard label="Closed" value={dash ?? numbers.byStatus.closed} />
-        <SummaryCard label="Median handling time" value={dash ?? formatHours(numbers.medianHandlingHours)} />
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+        <SummaryCard icon={ListChecks} tone="all" label="Issue reports" value={dash ?? numbers.total} />
+        <SummaryCard icon={Inbox} tone="open" label="Open issues" value={dash ?? numbers.open} />
+        <SummaryCard icon={CircleCheck} tone="actioned" label="Actioned" value={dash ?? numbers.byStatus.actioned} />
+        <SummaryCard icon={Archive} tone="closed" label="Closed" value={dash ?? numbers.byStatus.closed} />
+        <SummaryCard icon={Timer} tone="time" label="Median handling time" value={dash ?? formatHours(numbers.medianHandlingHours)} />
       </div>
       {numbers && (
-        <p className="-mt-2 text-xs text-muted-foreground">
-          The numbers are for the dates chosen below. {numbers.openNow} issue{numbers.openNow === 1 ? " is" : "s are"} open
-          right now, whenever they were received.
+        <p className="-mt-1 text-xs text-muted-foreground">
+          Numbers are for the dates chosen below · {numbers.openNow.toLocaleString("en-IN")} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
+          received.
         </p>
       )}
 
-      <div role="tablist" aria-label="Issue lists" className="flex flex-wrap gap-2">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => update({ tab: item.id === "all" ? "" : item.id })}
-            className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${
-              tab === item.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input bg-card text-foreground"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="flex flex-col gap-1.5">
+        <div role="tablist" aria-label="Issue lists" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-muted p-1">
+          {TABS.map((item) => {
+            const on = tab === item.id;
+            const count = tabCounts?.[item.id];
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => update({ tab: item.id === "all" ? "" : item.id })}
+                className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                  on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+                {count !== undefined && (
+                  <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
+                    {count.toLocaleString("en-IN")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">{openTab.note}</p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-          Search
+      {/* One row of filters; the names are in the boxes, so the table starts higher on the screen */}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex flex-col text-xs font-semibold text-muted-foreground">
+          <span className="sr-only">Search</span>
           <Input
             type="search"
             maxLength={100}
@@ -273,16 +323,11 @@ const IssuesPage = () => {
             onChange={(e) => setSearchText(e.target.value)}
           />
         </label>
-        <FilterSelect label="Category" value={category} options={categoryOptions} onChange={(value) => update({ category: value })} />
-        <InfiniteFilterSelect label="Route" value={route} fetchPage={routePage} extraItems={routeExtras} onChange={(value) => update({ route: value })} />
-        <FilterSelect
-          label="Stops"
-          value={needsReview}
-          options={REVIEW_OPTIONS}
-          onChange={(value) => update({ needsReview: value })}
-        />
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-          Dates
+        <FilterSelect hideLabel label="Category" value={category} options={categoryOptions} onChange={(value) => update({ category: value })} />
+        <InfiniteFilterSelect hideLabel label="Route" value={route} fetchPage={routePage} extraItems={routeExtras} onValueName={onRouteName} onChange={(value) => update({ route: value })} />
+        <FilterSelect hideLabel label="Stops" value={needsReview} options={REVIEW_OPTIONS} onChange={(value) => update({ needsReview: value })} />
+        <label className="flex flex-col text-xs font-semibold text-muted-foreground">
+          <span className="sr-only">Dates</span>
           <select
             className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
             value={range}
@@ -304,11 +349,40 @@ const IssuesPage = () => {
         </label>
         {range === "custom" && (
           <>
-            <DateField label="From" value={params.get("from") ?? ""} max={params.get("to") || undefined} onChange={(value) => update({ from: value })} />
-            <DateField label="To" value={params.get("to") ?? ""} min={params.get("from") || undefined} onChange={(value) => update({ to: value })} />
+            <DateField hideLabel label="From" value={params.get("from") ?? ""} max={params.get("to") || undefined} onChange={(value) => update({ from: value })} />
+            <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
+            <DateField hideLabel label="To" value={params.get("to") ?? ""} min={params.get("from") || undefined} onChange={(value) => update({ to: value })} />
           </>
         )}
       </div>
+
+      {inUse.length > 0 && (
+        <div className="-mt-1 flex flex-wrap items-center gap-1.5" aria-label="Filters in use">
+          {inUse.map((filter) => (
+            <span key={filter.label} className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 py-0.5 pr-1 pl-2.5 text-xs">
+              <span className="text-muted-foreground">{filter.label}:</span>
+              <span className="font-semibold">{filter.text}</span>
+              <button
+                type="button"
+                aria-label={`Remove the ${filter.label} filter`}
+                onClick={() => update(filter.clear)}
+                className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {inUse.length > 1 && (
+            <button
+              type="button"
+              onClick={() => update(Object.assign({}, ...inUse.map((f) => f.clear)))}
+              className="cursor-pointer px-1 text-xs font-semibold text-primary hover:underline"
+            >
+              Remove these
+            </button>
+          )}
+        </div>
+      )}
 
       <DataTable
         columns={columns}
@@ -317,7 +391,7 @@ const IssuesPage = () => {
         loading={result.key !== requestKey}
         pagination={{ pageIndex: page, pageSize }}
         setPagination={setPagination}
-        maxHeight="65vh"
+        maxHeight="max(420px, calc(100vh - 300px))"
       />
     </div>
   );

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatDate, formatIst } from "@/utils/formatDate";
 import { BUS_CHIP, STATUS_CHIP, labelFor } from "@/features/Requirements/requirementLabels";
-import { ISSUE_STATUS, categoryLabel, handlingLabel } from "@/features/Issues/issueLabels";
+import { ISSUE_STATUS, categoryLabel, formatHours, waitTone } from "@/features/Issues/issueLabels";
 
 // All table column definitions live here. A page imports a getXColumns() function and passes it
 // to DataTable; the page itself never writes a `columns` array.
@@ -368,16 +368,6 @@ export const routeColumns = [
 // The name the citizen saw. A stop picked from the list is saved with its name; if a record has only the ID, the ID is shown.
 const placeText = (place) => place?.text || place?.id || "Not given";
 
-// Where a stop is not in the master data, a small mark tells the officer DTC still has to review it.
-const placeCell = (place) => (
-  <span className="block max-w-48 whitespace-normal">
-    {placeText(place)}
-    {(place?.text || place?.id) && !place.matched && (
-      <span className="ml-1 rounded bg-warning px-1 text-[10px] font-semibold text-warning-foreground">unmatched</span>
-    )}
-  </span>
-);
-
 // One end of the journey. A place not in the master data gets an orange note under it, so the officer
 // sees at once which rows DTC still has to map (RFP 5).
 const journeyEnd = (place, arrow = false) => {
@@ -387,6 +377,18 @@ const journeyEnd = (place, arrow = false) => {
       {arrow && <span aria-hidden="true" className="mr-1 text-muted-foreground">→</span>}
       <span className={place?.text || place?.id ? "" : "text-muted-foreground"}>{placeText(place)}</span>
       {unmatched && <span className="block text-[11px] font-medium text-chart-5">Not in the master data yet</span>}
+    </span>
+  );
+};
+
+// Indian time, split into the day and the time: "18 Dec 2026" / "10:23 am"
+const receivedCell = (at) => {
+  const shown = formatIst(at);
+  const cut = shown.lastIndexOf(", ");
+  return (
+    <span className="flex flex-col whitespace-nowrap leading-snug">
+      <span>{cut > 0 ? shown.slice(0, cut) : shown}</span>
+      <span className="text-xs text-muted-foreground">{cut > 0 ? shown.slice(cut + 2) : ""}</span>
     </span>
   );
 };
@@ -472,62 +474,59 @@ export const getRequirementColumns = ({ search }) => [
   {
     accessorKey: "createdAt",
     header: "Received",
-    cell: ({ row }) => {
-      // Indian time, split into the day and the time: "18 Dec 2026" / "10:23 am"
-      const shown = formatIst(row.original.createdAt);
-      const cut = shown.lastIndexOf(", ");
-      return (
-        <span className="flex flex-col whitespace-nowrap leading-snug">
-          <span>{cut > 0 ? shown.slice(0, cut) : shown}</span>
-          <span className="text-xs text-muted-foreground">{cut > 0 ? shown.slice(cut + 2) : ""}</span>
-        </span>
-      );
-    },
+    cell: ({ row }) => receivedCell(row.original.createdAt),
   },
 ];
 
 // ---------- Issues table (Issues page) ----------
 
 // `search` is the page's query string, so "back" from the detail page restores the same list.
+// Compact columns, so the table fits the screen without scrolling sideways when there are many issues.
+// `search` is the page's query string, so "back" from the detail page restores the same list.
 export const getIssueColumns = ({ search }) => [
   {
     accessorKey: "issueId",
-    header: "Issue ID",
+    header: "Issue",
     cell: ({ row }) => (
-      <Link
-        to={`/issues/${row.original.issueId}`}
-        state={{ from: `/issues${search}` }}
-        className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
-      >
-        {row.original.issueId}
-      </Link>
+      <span className="flex flex-col leading-snug">
+        <span className="font-semibold">{categoryLabel(row.original.category)}</span>
+        <Link
+          to={`/issues/${row.original.issueId}`}
+          state={{ from: `/issues${search}` }}
+          className="whitespace-nowrap font-mono text-xs font-semibold text-primary hover:underline"
+        >
+          {row.original.issueId}
+        </Link>
+      </span>
     ),
   },
   {
-    accessorKey: "category",
-    header: "Category",
-    cell: ({ row }) => <span className="font-semibold">{categoryLabel(row.original.category)}</span>,
+    id: "route",
+    header: "Route and bus",
+    cell: ({ row }) => (
+      <span className="flex flex-col whitespace-nowrap leading-snug">
+        <span className={row.original.routeNumber ? "font-medium" : "text-muted-foreground"}>
+          {row.original.routeNumber ? `Route ${row.original.routeNumber}` : "Route not given"}
+        </span>
+        <span className="text-xs text-muted-foreground">{row.original.busNumber ?? "Bus number not given"}</span>
+      </span>
+    ),
   },
-  { accessorKey: "routeNumber", header: "Route", cell: ({ row }) => row.original.routeNumber ?? "—" },
-  { id: "place", header: "Place", cell: ({ row }) => (row.original.place.text || row.original.place.id ? placeCell(row.original.place) : "—") },
-  { accessorKey: "busNumber", header: "Bus number", cell: ({ row }) => row.original.busNumber ?? "—" },
   {
-    accessorKey: "phone",
-    header: "Mobile",
-    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.phone}</span>,
+    id: "place",
+    header: "Place",
+    cell: ({ row }) => <span className="flex min-w-40 max-w-64 flex-col whitespace-normal leading-snug">{journeyEnd(row.original.place)}</span>,
   },
   {
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
-      <span className="flex flex-col items-start gap-1">
-        <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${ISSUE_STATUS[row.original.status]?.className ?? ""}`}>
+      <span className="flex flex-wrap items-center gap-1">
+        <span className={`rounded-lg px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${ISSUE_STATUS[row.original.status]?.className ?? ""}`}>
           {ISSUE_STATUS[row.original.status]?.label ?? row.original.status}
         </span>
         {row.original.needsReview && (
-          <span className="rounded-lg bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
-            Needs review
-          </span>
+          <span className="rounded-md bg-warning px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-warning-foreground">Needs review</span>
         )}
       </span>
     ),
@@ -535,11 +534,23 @@ export const getIssueColumns = ({ search }) => [
   {
     id: "handling",
     header: "Handling time",
-    cell: ({ row }) => <span className="whitespace-nowrap">{handlingLabel(row.original)}</span>,
+    cell: ({ row }) => (
+      <span className="flex flex-col whitespace-nowrap leading-snug">
+        <span className={waitTone(row.original)}>{formatHours(row.original.handlingHours)}</span>
+        <span className="text-xs text-muted-foreground">
+          {row.original.handled ? (ISSUE_STATUS[row.original.status]?.label ?? row.original.status).toLowerCase() : "still open"}
+        </span>
+      </span>
+    ),
+  },
+  {
+    accessorKey: "phone",
+    header: "Mobile",
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{row.original.phone}</span>,
   },
   {
     accessorKey: "createdAt",
     header: "Received",
-    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.createdAt)}</span>,
+    cell: ({ row }) => receivedCell(row.original.createdAt),
   },
 ];

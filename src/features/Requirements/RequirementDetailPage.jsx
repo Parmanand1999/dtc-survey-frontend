@@ -13,6 +13,7 @@ import VersionHistory from "./VersionHistory";
 import ReviewDecisions from "@/features/Review/ReviewDecisions";
 import { RecordNotices, RequirementSummary } from "./RequirementSummary";
 import RatingCards from "./RatingCards";
+import DetailSkeleton from "@/components/common/DetailSkeleton";
 
 const Section = ({ title, children }) => (
   <section className="rounded-xl border border-slate-200/80 bg-card p-4 shadow-xs">
@@ -25,22 +26,6 @@ const Detail = ({ label, children, wide = false }) => (
   <div className={`flex flex-col gap-0.5 ${wide ? "col-span-2" : ""}`}>
     <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
     <dd className="min-w-0 break-words text-sm">{children}</dd>
-  </div>
-);
-
-// Grey blocks in the shape of the page while it loads, so the page does not jump when the data arrives.
-const Block = ({ className }) => <div className={`animate-pulse rounded-lg bg-slate-200/70 ${className}`} />;
-const DetailSkeleton = () => (
-  <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading the requirement">
-    <Block className="h-7 w-72" />
-    <Block className="h-32" />
-    <div className="grid items-start gap-4 lg:grid-cols-3">
-      <Block className="h-96 lg:col-span-2" />
-      <div className="flex flex-col gap-4">
-        <Block className="h-56" />
-        <Block className="h-40" />
-      </div>
-    </div>
   </div>
 );
 
@@ -96,7 +81,7 @@ const RequirementDetailPage = () => {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <DetailSkeleton />
+        <DetailSkeleton label="Loading the requirement" />
       </div>
     );
   }

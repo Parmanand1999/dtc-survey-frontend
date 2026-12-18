@@ -70,7 +70,7 @@ const NOTICE_TONE = {
   info: "bg-secondary text-secondary-foreground",
 };
 
-const Notice = ({ icon: Icon, tone, children }) => (
+export const Notice = ({ icon: Icon, tone, children }) => (
   <div role="note" className={`flex items-start gap-2 rounded-lg px-3 py-1.5 text-sm font-medium ${NOTICE_TONE[tone]}`}>
     <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
     <div className="min-w-0 flex-1">{children}</div>

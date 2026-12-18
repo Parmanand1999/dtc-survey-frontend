@@ -46,9 +46,11 @@ export const formatHours = (hours) => {
   return unit(round(hours / 24), "day");
 };
 
-// The handling time of one issue as the list and the detail page show it:
-// "open 2.4 days" while it waits, "1.1 days (actioned)" once handled.
-export const handlingLabel = (issue) =>
-  issue.handled
-    ? `${formatHours(issue.handlingHours)} (${ISSUE_STATUS[issue.status]?.label.toLowerCase() ?? issue.status})`
-    : `open ${formatHours(issue.handlingHours)}`;
+// How long an issue has waited, as a colour: a day or two is normal, a week or more is not. Only a guide for the eye
+// (the targets are for DTC to set, RFP 9). An issue that is already actioned or closed is shown calm.
+export const waitTone = (issue) => {
+  if (issue.handled) return "text-foreground";
+  if (issue.handlingHours >= 24 * 7) return "font-semibold text-red-700";
+  if (issue.handlingHours >= 24 * 2) return "font-semibold text-amber-700";
+  return "text-foreground";
+};

@@ -170,7 +170,7 @@ const RequirementsPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-80">
           <h2 className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
             Requirements
             <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
