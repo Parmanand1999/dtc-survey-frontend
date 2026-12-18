@@ -1,111 +1,176 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, FilePlus2, Pencil, RotateCcw, Undo2 } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
 import { formatIst } from "@/utils/formatDate";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
 
-const n = (value) => value.toLocaleString("en-IN");
+// Change history tab (RFP 7): new, updated, corrected, superseded and withdrawn records; current versus historical
+// requirements. Left: what changed in the dates, each change with WHERE (journey and route) and a way to the requirement.
+// Right: every version ever saved, current against the older ones kept, and whether they add up (RFP 10 acceptance).
 
-const CHANGE_CARDS = [
-  ["newRequirements", "New requirements"],
-  ["updates", "Updated by commuter"],
-  ["corrections", "Corrected"],
-  ["withdrawals", "Withdrawn"],
-];
+const TYPES = {
+  new: { label: "New", count: "newRequirements", icon: FilePlus2, tone: "green", title: "New requirements", tag: "bg-chart-1/15 text-chart-1" },
+  update: { label: "Updated", count: "updates", icon: RotateCcw, tone: "blue", title: "Updated by commuter", tag: "bg-chart-3/15 text-chart-3" },
+  correction: { label: "Corrected", count: "corrections", icon: Pencil, tone: "orange", title: "Corrected", tag: "bg-chart-2/15 text-chart-5" },
+  withdrawal: { label: "Withdrawn", count: "withdrawals", icon: Undo2, tone: "red", title: "Withdrawn", tag: "bg-destructive/10 text-destructive" },
+};
+const TYPE_KEYS = Object.keys(TYPES);
 
+const TypeTag = ({ type }) => <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ${TYPES[type].tag}`}>{TYPES[type].label}</span>;
+const journey = (r) => (r.origin || r.destination ? `${r.origin ?? "—"} → ${r.destination ?? "—"}` : null);
+const whereText = (r) => [journey(r), r.route && `Route ${routeText(r.route)}`].filter(Boolean).join(" · ") || "No place or route given";
+const shortDate = (at) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const detail = (r) => `/requirements/${r.requirementId}`;
+
+// Every version ever saved, all time. Superseded and corrected versions are kept inside their requirement's history.
 const VERSION_ROWS = [
-  ["current", "Current", "the latest valid version of a requirement"],
-  ["superseded", "Superseded", "replaced by an update"],
-  ["corrected", "Corrected", "replaced by a correction"],
-  ["withdrawn", "Withdrawn", "taken back by the commuter"],
+  { key: "current", label: "Current", tip: "The latest valid version of each requirement: the demand counts use only these.", to: "/requirements", color: "bg-chart-1" },
+  { key: "withdrawn", label: "Withdrawn", tip: "Taken back by the commuter. Kept, never counted as demand.", to: "/requirements?tab=withdrawn", color: "bg-destructive" },
+  { key: "superseded", label: "Superseded", tip: "Older versions replaced by an update. Open a requirement to see its versions.", color: "bg-chart-3" },
+  { key: "corrected", label: "Corrected", tip: "Older versions replaced by a correction. Open a requirement to see its versions.", color: "bg-chart-2" },
 ];
 
-const TYPE_TEXT = { update: "Update", correction: "Correction", withdrawal: "Withdrawal" };
-
-// Change history tab (RFP 6, 10): what commuters changed, and proof that no version is lost.
 const ChangeHistoryTab = ({ data }) => {
-  const { changes, versions, reconciliation, recent } = data;
+  const navigate = useNavigate();
+  const [sheet, setSheet] = useState({ type: "all", open: false });
+  const open = (type) => () => setSheet({ type, open: true });
+  const { changes, versions, reconciliation, lists, range } = data;
+  const when = dates(range);
+  // The panel shows changes to requirements already sent (new ones have their own card), so they are not buried
+  const EDITS = ["update", "correction", "withdrawal"];
+  const latest = EDITS.flatMap((type) => lists[type].map((r) => ({ ...r, type }))).sort((a, b) => new Date(b.at) - new Date(a.at));
+  const widest = Math.max(1, ...VERSION_ROWS.map((v) => versions[v.key]));
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-3 rounded-xl border border-input bg-card p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">Changes in this period</h2>
-          <span className="text-xs text-muted-foreground">A correction or update saves a new version; the old one is kept.</span>
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-          {CHANGE_CARDS.map(([key, label]) => (
-            <div key={key} className="rounded-xl border border-input p-4">
-              <div className="text-sm font-medium text-muted-foreground">{label}</div>
-              <div className="mt-1 text-2xl font-bold">{n(changes[key])}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="flex flex-wrap gap-4">
-        <section className="flex min-w-0 flex-1 basis-80 flex-col gap-2 rounded-xl border border-input bg-card p-5">
-          <h2 className="text-base font-semibold">Versions kept (all time)</h2>
-          <p className="text-xs text-muted-foreground">Every version ever saved. Nothing is overwritten or deleted.</p>
-          {VERSION_ROWS.map(([key, label, note]) => (
-            <div key={key} className="flex items-baseline justify-between gap-3 border-t border-border pt-2 text-sm">
-              <span>
-                {label} <span className="text-xs text-muted-foreground">· {note}</span>
-              </span>
-              <strong>{n(versions[key])}</strong>
-            </div>
-          ))}
-          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 text-sm">
-            <span className="font-semibold">Total versions saved</span>
-            <strong>{n(versions.total)}</strong>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
-            <span>Older versions kept (superseded + corrected)</span>
-            <span>{n(versions.kept)}</span>
-          </div>
-        </section>
-
-        <section className="flex min-w-0 flex-1 basis-80 flex-col gap-2 rounded-xl border border-input bg-card p-5">
-          <h2 className="text-base font-semibold">Do the numbers add up?</h2>
-          <p className="text-xs text-muted-foreground">Each requirement has one newest version, and it must be current or withdrawn.</p>
-          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 text-sm">
-            <span>Requirements (reference codes)</span>
-            <strong>{n(reconciliation.requirements)}</strong>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span>Newest version is current</span>
-            <strong>{n(reconciliation.withCurrentVersion)}</strong>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span>Newest version is withdrawn</span>
-            <strong>{n(reconciliation.withdrawn)}</strong>
-          </div>
-          <div
-            role="status"
-            className={`mt-1 rounded-lg px-3 py-2 text-sm font-medium ${reconciliation.balanced ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}
-          >
-            {reconciliation.balanced
-              ? "Everything adds up: current versions plus the withdrawn ones are all the requirements."
-              : `${n(reconciliation.inconsistent)} requirement(s) have a newest version that is neither current nor withdrawn. The data needs a look.`}
-          </div>
-        </section>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
+        {TYPE_KEYS.map((type) => (
+          <KpiCard
+            key={type}
+            icon={TYPES[type].icon}
+            tone={TYPES[type].tone}
+            title={TYPES[type].title}
+            value={number(changes[TYPES[type].count])}
+            note={when}
+            tip={`${when}: ${number(changes[TYPES[type].count])}. Click to see them.`}
+            onOpen={open(type)}
+          />
+        ))}
       </div>
 
-      <section className="flex flex-col gap-2 rounded-xl border border-input bg-card p-5">
-        <h2 className="text-base font-semibold">Latest changes in this period</h2>
-        {recent.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No updates, corrections or withdrawals in this period.</p>
-        ) : (
-          recent.map((r) => (
-            <div key={`${r.requirementId}-${r.version}-${r.type}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border pt-2 text-sm">
-              <Link to={`/requirements/${r.requirementId}`} className="font-semibold text-primary hover:underline">
-                {r.requirementId}
-              </Link>
-              <span className="rounded-lg bg-muted px-2 py-0.5 text-xs font-semibold">{TYPE_TEXT[r.type]}</span>
-              <span className="text-xs text-muted-foreground">v{r.version} · {formatIst(r.at)}</span>
-              {r.reason && <span className="text-xs">Reason given: {r.reason}</span>}
-            </div>
-          ))
-        )}
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Latest changes" tip={`${when}: updates, corrections and withdrawals, newest first. Click one to open the requirement and its versions.`} onAll={open("all")}>
+          {latest.length === 0 && <Empty text="No updates, corrections or withdrawals in these dates." />}
+          {latest.slice(0, 5).map((r) => (
+            <Row
+              key={`${r.type}-${r.requirementId}-${r.version}`}
+              title={r.requirementId}
+              tag={<TypeTag type={r.type} />}
+              sub={whereText(r)}
+              right={<span className="block text-right text-xs text-muted-foreground tabular-nums">v{r.version} · {shortDate(r.at)}</span>}
+              tip={`${TYPES[r.type].label} · ${formatIst(r.at)}${r.reason ? `\nReason: ${r.reason}` : ""}\n${whereText(r)}\nClick to open it.`}
+              onClick={() => navigate(detail(r))}
+            />
+          ))}
+        </Panel>
+
+        <Panel
+          title="Current and older versions"
+          tip="All time: every version ever saved. Nothing is overwritten or deleted."
+          extra={
+            <span
+              title={`${number(reconciliation.requirements)} requirements: ${number(reconciliation.withCurrentVersion)} have a current version, ${number(reconciliation.withdrawn)} are withdrawn.${reconciliation.balanced ? "" : ` ${number(reconciliation.inconsistent)} have neither: the data needs a look.`}`}
+              className={`shrink-0 rounded px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ${reconciliation.balanced ? "bg-chart-1/15 text-chart-1" : "bg-destructive/10 text-destructive"}`}
+            >
+              {reconciliation.balanced ? "Adds up ✓" : `${number(reconciliation.inconsistent)} to check`}
+            </span>
+          }
+          onAll={() => navigate("/requirements?tab=all")}
+          allCount={versions.total}
+        >
+          {VERSION_ROWS.map((v) => (
+            <Row
+              key={v.key}
+              title={v.label}
+              sub={v.key === "current" || v.key === "withdrawn" ? (v.key === "current" ? "Counted as demand" : "Kept, not counted") : "Kept in the requirement's history"}
+              right={<MiniBar count={versions[v.key]} of={versions.total} widest={widest} color={v.color} />}
+              tip={`${v.tip}\n${number(versions[v.key])} of ${number(versions.total)} versions${v.to ? ". Click to list them." : ""}`}
+              onClick={v.to ? () => navigate(v.to) : undefined}
+            />
+          ))}
+        </Panel>
+      </div>
+
+      <ChangeSheet sheet={sheet} setSheet={setSheet} lists={lists} changes={changes} when={when} />
     </div>
+  );
+};
+
+// "View all": the changes of one kind (or all), each with where, the reason and a link to the requirement
+const ChangeSheet = ({ sheet, setSheet, lists, changes, when }) => {
+  const [search, setSearch] = useState("");
+  const types = sheet.type === "all" ? TYPE_KEYS : [sheet.type];
+  const words = search.trim().toLowerCase();
+  const rows = types
+    .flatMap((type) => lists[type].map((r) => ({ ...r, type })))
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .filter((r) => !words || [r.requirementId, r.origin, r.destination, r.route?.route, r.reason].some((v) => v && String(v).toLowerCase().includes(words)));
+  const total = types.reduce((s, t) => s + changes[TYPES[t].count], 0);
+  const shown = types.reduce((s, t) => s + lists[t].length, 0);
+
+  return (
+    <Sheet open={sheet.open} onOpenChange={(isOpen) => !isOpen && setSheet((s) => ({ ...s, open: false }))}>
+      <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
+        <SheetHeader className="border-b border-input/60 pr-12">
+          <SheetTitle className="text-base font-semibold">Changes</SheetTitle>
+          <SheetDescription>
+            {when} · {number(total)}
+            {shown < total && `, newest ${number(shown)} shown`}
+          </SheetDescription>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {["all", ...TYPE_KEYS].map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setSheet((s) => ({ ...s, type }))}
+                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sheet.type === type ? "border-primary bg-primary/10 text-primary" : "border-input text-muted-foreground hover:bg-muted"}`}
+              >
+                {type === "all" ? "All" : TYPES[type].label} {number(type === "all" ? TYPE_KEYS.reduce((s, t) => s + changes[TYPES[t].count], 0) : changes[TYPES[type].count])}
+              </button>
+            ))}
+          </div>
+          <Input type="text" className="mt-1 h-8" placeholder="Search ID, place, route or reason" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto p-4">
+          {rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No changes to show.</p>
+          ) : (
+            <ul className="divide-y divide-input/60 rounded-lg border border-input">
+              {rows.map((r) => (
+                <li key={`${r.type}-${r.requirementId}-${r.version}`} className="flex flex-col gap-0.5 px-3 py-2">
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm font-medium">{r.requirementId}</span>
+                    <TypeTag type={r.type} />
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                      v{r.version} · {formatIst(r.at)}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">{whereText(r)}</span>
+                  {r.reason && <span className="text-xs">Reason: {r.reason}</span>}
+                  <span className="flex justify-end">
+                    <Link to={detail(r)} className={LINK}>
+                      Open requirement <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 };
 

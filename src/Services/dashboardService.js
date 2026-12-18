@@ -15,7 +15,7 @@ export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-
 // -> { range, lastUpdated, changes: { newRequirements, updates, corrections, withdrawals },
 //      versions: { current, superseded, corrected, withdrawn, total, kept } (all time),
 //      reconciliation: { requirements, withCurrentVersion, withdrawn, inconsistent, balanced },
-//      recent: [{ requirementId, version, type: "update" | "correction" | "withdrawal", at, reason|null }] }
+//      lists: { new, update, correction, withdrawal }: each [{ requirementId, version, at, reason|null, origin, destination, route: { route, from, to, circular }|null }] newest 50 }
 export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/change-history", params);
 
 // -> { range, lastUpdated, totalRequirements,
