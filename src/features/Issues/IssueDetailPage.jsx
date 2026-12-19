@@ -179,7 +179,16 @@ const IssueDetailPage = () => {
             <PlaceLine place={issue.place} />
           </Fact>
           <Fact icon={RouteIcon} label="Route">
-            {issue.routeNumber ?? "Not given"}
+            {issue.route ? (
+              <>
+                {issue.route.number}
+                <span className={`block text-xs ${issue.route.from ? "font-normal text-muted-foreground" : "font-medium text-chart-5"}`}>
+                  {issue.route.from ? (issue.route.circular ? `${issue.route.from} (circular)` : `${issue.route.from} ⇄ ${issue.route.to}`) : "Not in the master data yet"}
+                </span>
+              </>
+            ) : (
+              "Not given"
+            )}
           </Fact>
           <Fact icon={Bus} label="Bus number">
             {issue.busNumber ?? "Not given"}

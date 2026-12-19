@@ -521,9 +521,7 @@ export const getIssueColumns = ({ search }) => [
     header: "Route and bus",
     cell: ({ row }) => (
       <span className="flex flex-col whitespace-nowrap leading-snug">
-        <span className={row.original.routeNumber ? "font-medium" : "text-muted-foreground"}>
-          {row.original.routeNumber ? `Route ${row.original.routeNumber}` : "Route not given"}
-        </span>
+        {row.original.route ? routeLine(row.original.route) : <span className="text-muted-foreground">Route not given</span>}
         <span className="text-xs text-muted-foreground">{row.original.busNumber ?? "Bus number not given"}</span>
       </span>
     ),

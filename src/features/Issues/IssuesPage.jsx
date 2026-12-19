@@ -74,17 +74,27 @@ const TONES = {
   closed: "bg-slate-100 text-slate-600",
   time: "bg-sky-50 text-sky-600",
 };
-const SummaryCard = ({ icon: Icon, tone, label, value }) => (
-  <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-card px-3 py-2.5 shadow-xs">
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}>
-      <Icon size={18} aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="truncate text-xs font-semibold text-muted-foreground">{label}</div>
-      <div className="text-xl font-bold leading-tight tabular-nums">{value}</div>
-    </div>
-  </div>
-);
+// A card with onClick opens its tab; the card of the tab on show is marked.
+const SummaryCard = ({ icon: Icon, tone, label, value, onClick, active }) => {
+  const Tag = onClick ? "button" : "div";
+  const clickable = onClick ? { type: "button", onClick, "aria-pressed": active, title: `Show ${label.toLowerCase()}` } : {};
+  return (
+    <Tag
+      {...clickable}
+      className={`flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left shadow-xs ${onClick ? "cursor-pointer transition-colors hover:border-primary/40" : ""} ${
+        active ? "border-primary/60 ring-1 ring-primary/30" : "border-slate-200/80"
+      }`}
+    >
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}>
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <div className="truncate text-xs font-semibold text-muted-foreground">{label}</div>
+        <div className="text-xl font-bold leading-tight tabular-nums">{value}</div>
+      </div>
+    </Tag>
+  );
+};
 
 // "Issues" menu page (RFP 6.6, 7): bus and route complaints citizens sent through WhatsApp, with the counts,
 // the status and the handling time. Every choice (tab, search, filters, page) lives in the address bar,
@@ -272,10 +282,17 @@ const IssuesPage = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-        <SummaryCard icon={ListChecks} tone="all" label="Issue reports" value={dash ?? numbers.total} />
-        <SummaryCard icon={Inbox} tone="open" label="Open issues" value={dash ?? numbers.open} />
-        <SummaryCard icon={CircleCheck} tone="actioned" label="Actioned" value={dash ?? numbers.byStatus.actioned} />
-        <SummaryCard icon={Archive} tone="closed" label="Closed" value={dash ?? numbers.byStatus.closed} />
+        <SummaryCard icon={ListChecks} tone="all" label="Issue reports" value={dash ?? numbers.total} onClick={() => update({ tab: "" })} active={tab === "all"} />
+        <SummaryCard icon={Inbox} tone="open" label="Open issues" value={dash ?? numbers.open} onClick={() => update({ tab: "open" })} active={tab === "open"} />
+        <SummaryCard
+          icon={CircleCheck}
+          tone="actioned"
+          label="Actioned"
+          value={dash ?? numbers.byStatus.actioned}
+          onClick={() => update({ tab: "actioned" })}
+          active={tab === "actioned"}
+        />
+        <SummaryCard icon={Archive} tone="closed" label="Closed" value={dash ?? numbers.byStatus.closed} onClick={() => update({ tab: "closed" })} active={tab === "closed"} />
         <SummaryCard icon={Timer} tone="time" label="Median handling time" value={dash ?? formatHours(numbers.medianHandlingHours)} />
       </div>
       {numbers && (
