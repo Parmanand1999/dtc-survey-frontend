@@ -103,35 +103,36 @@ export const INCIDENT_STATUS = {
 export const getIncidentColumns = ({ onEdit }) => [
   {
     accessorKey: "startedAt",
-    header: "Started",
-    cell: ({ row }) => <span className="whitespace-nowrap">{formatIst(row.original.startedAt)}</span>,
-  },
-  {
-    accessorKey: "typeLabel",
-    header: "Type",
-    cell: ({ row }) => <span className="whitespace-nowrap font-semibold">{row.original.typeLabel}</span>,
+    header: "Incident",
+    cell: ({ row }) => (
+      <span className="block whitespace-nowrap">
+        <span className="block font-semibold">{row.original.typeLabel}</span>
+        <span className="block text-xs text-muted-foreground">{formatIst(row.original.startedAt)}</span>
+      </span>
+    ),
   },
   {
     accessorKey: "description",
     header: "What happened",
-    cell: ({ row }) => <span className="block max-w-72 whitespace-normal">{row.original.description}</span>,
+    cell: ({ row }) => (
+      <span className="block max-w-xl whitespace-normal">
+        {row.original.description}
+        {row.original.rootCause && <span className="mt-0.5 block text-xs text-muted-foreground">Root cause: {row.original.rootCause}</span>}
+      </span>
+    ),
   },
   {
     accessorKey: "notifiedAt",
     header: "DTC notified",
-    cell: ({ row }) =>
-      row.original.notifiedAt ? (
-        <span className="whitespace-nowrap">{formatIst(row.original.notifiedAt)}</span>
+    // an open incident DTC has not been told about is the one thing to act on here
+    cell: ({ row }) => {
+      if (row.original.notifiedAt) return <span className="whitespace-nowrap">{formatIst(row.original.notifiedAt)}</span>;
+      return row.original.status === "open" ? (
+        <span className="rounded-lg bg-warning px-2 py-1 text-xs font-semibold whitespace-nowrap text-warning-foreground">Not yet</span>
       ) : (
         "Not yet"
-      ),
-  },
-  {
-    accessorKey: "rootCause",
-    header: "Root cause",
-    cell: ({ row }) => (
-      <span className="block max-w-72 whitespace-normal">{row.original.rootCause ?? "—"}</span>
-    ),
+      );
+    },
   },
   {
     accessorKey: "status",

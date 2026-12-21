@@ -6,12 +6,13 @@ import CustomButton from "@/components/common/Buttons/CustomButton";
 import { getIncidentColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { listIncidentsApi } from "@/Services/incidentService";
 import { getErrorMessage } from "@/utils/apiError";
+import { formatCount } from "@/utils/formatNumber";
 import IncidentFormDialog from "./IncidentFormDialog";
 
-const STATUS_OPTIONS = [
-  { value: "", label: "All incidents" },
-  { value: "open", label: "Open" },
-  { value: "closed", label: "Closed" },
+const TABS = [
+  { id: "", key: "all", label: "All", note: "Every incident, newest first." },
+  { id: "open", key: "open", label: "Open", note: "Still being worked on." },
+  { id: "closed", key: "closed", label: "Closed", note: "Finished, with the root cause written." },
 ];
 
 // "Incident log" menu page, admin only (RFP 8.9): outages, unauthorised access, breaches.
@@ -36,7 +37,7 @@ const IncidentLog = () => {
 
     listIncidentsApi(JSON.parse(requestKey))
       .then((res) => {
-        if (!ignore) setResult({ key: requestKey, incidents: res.data.data.incidents, total: res.data.meta.total });
+        if (!ignore) setResult({ key: requestKey, incidents: res.data.data.incidents, total: res.data.meta.total, tabCounts: res.data.data.tabCounts });
       })
       .catch((error) => {
         if (ignore) return;
@@ -57,35 +58,51 @@ const IncidentLog = () => {
     setPagination((p) => ({ ...p, pageIndex: 1 }));
   };
 
+  const counts = result.tabCounts;
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Incident log</h2>
-          <p className="max-w-xl text-xs text-muted-foreground">
-            Suspected breaches, outages and unauthorised access, with the time DTC was told. Incidents can be edited but
-            never deleted. Times are Indian time.
-          </p>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">
+          Incident log{" "}
+          <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+            {counts ? `${formatCount(counts.all)} ${counts.all === 1 ? "incident" : "incidents"}` : "Loading…"}
+          </span>
+        </h2>
         <CustomButton onClick={() => setEditor({ incident: null })}>
           <Plus className="h-4 w-4" /> Record incident
         </CustomButton>
       </div>
 
-      <label className="flex w-fit flex-col gap-1 text-xs font-semibold text-muted-foreground">
-        Status
-        <select
-          className="h-9 min-w-40 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
-          value={status}
-          onChange={(e) => onStatusChange(e.target.value)}
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex flex-col gap-1.5">
+        <div role="tablist" aria-label="Incident lists" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-muted p-1">
+          {TABS.map((tab) => {
+            const on = status === tab.id;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => onStatusChange(tab.id)}
+                className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                  on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+                {counts && (
+                  <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
+                    {formatCount(counts[tab.key])}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {TABS.find((tab) => tab.id === status).note} Incidents can be edited, never deleted.
+        </p>
+      </div>
 
       <DataTable
         columns={columns}
@@ -94,6 +111,7 @@ const IncidentLog = () => {
         loading={result.key !== requestKey}
         pagination={pagination}
         setPagination={setPagination}
+        maxHeight="max(420px, calc(100vh - 330px))"
       />
 
       {editor && (

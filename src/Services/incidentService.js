@@ -3,7 +3,7 @@ import { getData, patchData, postData } from "./apiServices";
 // Incident log (RFP 8.9). Every call needs the "settings:manage" permission (admin).
 // There is no delete call: incidents are never removed.
 
-// { page, limit, status? ("open" or "closed") } -> { incidents }, meta: { page, limit, total }
+// { page, limit, status? ("open" or "closed") } -> { incidents, tabCounts: { all, open, closed } }, meta: { page, limit, total }
 // Newest incident first.
 export const listIncidentsApi = (params) => getData("/incidents", params);
 
