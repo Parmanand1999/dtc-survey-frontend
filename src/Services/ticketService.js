@@ -21,8 +21,8 @@ export const updateTicketApi = (ticketId, data) => patchData(`/tickets/${ticketI
 
 // Monthly service report (RFP 9). { month?: "2026-12" } (IST calendar month; left out: this month, figures so far)
 // -> { month, range, complete, supportHours, acknowledgeTargetHours, tickets: { raised, onTime, late, waiting, onTimeShare,
-//      averageHoursToAcknowledge, averageHoursToResolve, resolvedInMonth, openAtMonthEnd, bySeverity, lateTickets, list },
-//      incidents: { total, open, closed, notNotified, withoutRootCause, byType, list } }
+//      averageHoursToAcknowledge, averageHoursToResolve, openAtMonthEnd, bySeverity, list },
+//      incidents: { total, open, closed, notNotified, list } }
 export const getServiceReportApi = (params) => getData("/tickets/service-report", params);
 
 // The same report as a file (format "xlsx" | "csv" | "pdf"), as a Blob. The server writes the download to the audit log first.
