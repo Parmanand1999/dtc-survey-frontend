@@ -177,36 +177,39 @@ export const getTicketColumns = ({ onEdit }) => [
   {
     accessorKey: "ticketNo",
     header: "Ticket",
-    cell: ({ row }) => <span className="whitespace-nowrap font-mono text-xs">{row.original.ticketNo}</span>,
-  },
-  {
-    accessorKey: "raisedAt",
-    header: "Raised",
-    cell: ({ row }) => istCell(row.original.raisedAt, "—"),
-  },
-  {
-    accessorKey: "severity",
-    header: "Severity",
     cell: ({ row }) => (
-      <span className={row.original.severity === "critical" ? "font-semibold text-destructive" : ""}>
-        {row.original.severityLabel}
+      <span className="block whitespace-nowrap">
+        <span className="block font-mono text-xs font-semibold">{row.original.ticketNo}</span>
+        <span className="block text-xs text-muted-foreground">{formatIst(row.original.raisedAt)}</span>
       </span>
     ),
   },
   {
     accessorKey: "subject",
     header: "Subject",
-    cell: ({ row }) => <span className="block max-w-80 whitespace-normal">{row.original.subject}</span>,
+    cell: ({ row }) => (
+      <span className="block max-w-xl whitespace-normal">
+        {row.original.subject}
+        <span className={`mt-0.5 block text-xs ${row.original.severity === "critical" ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+          {row.original.severityLabel}
+        </span>
+      </span>
+    ),
   },
   {
     accessorKey: "acknowledgedAt",
     header: "Acknowledged",
-    cell: ({ row }) => istCell(row.original.acknowledgedAt, "Not yet"),
-  },
-  {
-    accessorKey: "resolvedAt",
-    header: "Resolved",
-    cell: ({ row }) => istCell(row.original.resolvedAt, "—"),
+    // "Late" = past the 4 working hours, whether it has been acknowledged since or not
+    cell: ({ row }) => (
+      <span className="flex items-center gap-2 whitespace-nowrap">
+        {istCell(row.original.acknowledgedAt, "Not yet")}
+        {row.original.acknowledgement === "late" && (
+          <span title="Not acknowledged within 4 working hours" className="rounded-lg bg-warning px-2 py-1 text-xs font-semibold text-warning-foreground">
+            Late
+          </span>
+        )}
+      </span>
+    ),
   },
   {
     accessorKey: "status",
@@ -214,8 +217,9 @@ export const getTicketColumns = ({ onEdit }) => [
     cell: ({ row }) => {
       const chip = TICKET_STATUS[row.original.status];
       return (
-        <span className={`whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>
-          {chip?.label ?? row.original.status}
+        <span className="block whitespace-nowrap">
+          <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${chip?.className ?? ""}`}>{chip?.label ?? row.original.status}</span>
+          {row.original.resolvedAt && <span className="mt-1.5 block text-xs text-muted-foreground">{formatIst(row.original.resolvedAt)}</span>}
         </span>
       );
     },

@@ -7,26 +7,12 @@ import CustomButton from "@/components/common/Buttons/CustomButton";
 import { getTicketColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { listTicketsApi } from "@/Services/ticketService";
 import { getErrorMessage } from "@/utils/apiError";
+import { FilterSelect } from "@/components/common/ListFilters";
+import { formatCount } from "@/utils/formatNumber";
 import TicketFormDialog from "./TicketFormDialog";
 import { TICKET_SEVERITY_OPTIONS, TICKET_STATUS_OPTIONS } from "./ticketSchemas";
 
-const FilterSelect = ({ label, allLabel, value, onChange, options }) => (
-  <label className="flex w-fit flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
-    <select
-      className="h-9 min-w-40 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">{allLabel}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  </label>
-);
+const TABS = [{ value: "", key: "all", label: "All" }, ...TICKET_STATUS_OPTIONS.map((option) => ({ ...option, key: option.value }))];
 
 // "Support" menu page, admin only (RFP 9.1, 9.2, 9.4).
 // Newest first. Tickets can be raised and updated, never deleted.
@@ -52,7 +38,7 @@ const SupportTickets = () => {
 
     listTicketsApi(JSON.parse(requestKey))
       .then((res) => {
-        if (!ignore) setResult({ key: requestKey, tickets: res.data.data.tickets, total: res.data.meta.total });
+        if (!ignore) setResult({ key: requestKey, tickets: res.data.data.tickets, total: res.data.meta.total, tabCounts: res.data.data.tabCounts });
       })
       .catch((error) => {
         if (ignore) return;
@@ -73,40 +59,56 @@ const SupportTickets = () => {
     setPagination((p) => ({ ...p, pageIndex: 1 }));
   };
 
+  const counts = result.tabCounts;
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Support tickets</h2>
-          <p className="max-w-xl text-xs text-muted-foreground">
-            Support is Monday to Saturday, 9 AM to 6 PM. Each request is acknowledged within 4 working hours. Times are
-            Indian time. Monthly figures are on the{" "}
-            <Link to="/service-report" className="font-semibold text-primary underline-offset-2 hover:underline">
-              Service report
-            </Link>{" "}
-            page.
-          </p>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">
+          Support tickets{" "}
+          <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+            {counts ? `${formatCount(counts.all)} ${counts.all === 1 ? "ticket" : "tickets"}` : "Loading…"}
+          </span>
+        </h2>
         <CustomButton onClick={() => setEditor({ ticket: null })}>
           <Plus className="h-4 w-4" /> Raise a ticket
         </CustomButton>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <FilterSelect
-          label="Status"
-          allLabel="All statuses"
-          value={status}
-          onChange={change(setStatus)}
-          options={TICKET_STATUS_OPTIONS}
-        />
-        <FilterSelect
-          label="Severity"
-          allLabel="All severities"
-          value={severity}
-          onChange={change(setSeverity)}
-          options={TICKET_SEVERITY_OPTIONS}
-        />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Ticket lists" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-muted p-1">
+            {TABS.map((tab) => {
+              const on = status === tab.value;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => change(setStatus)(tab.value)}
+                  className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                    on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                  {counts && (
+                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
+                      {formatCount(counts[tab.key])}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <FilterSelect hideLabel label="Severity" value={severity} options={TICKET_SEVERITY_OPTIONS} onChange={change(setSeverity)} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Mon–Sat, 9 AM–6 PM. A ticket should be acknowledged within 4 working hours. Monthly figures:{" "}
+          <Link to="/service-report" className="font-semibold text-primary underline-offset-2 hover:underline">
+            Service report
+          </Link>
+        </p>
       </div>
 
       <DataTable
@@ -116,6 +118,7 @@ const SupportTickets = () => {
         loading={result.key !== requestKey}
         pagination={pagination}
         setPagination={setPagination}
+        maxHeight="max(420px, calc(100vh - 330px))"
       />
 
       {editor && (

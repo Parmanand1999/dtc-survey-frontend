@@ -4,7 +4,8 @@ import { getData, patchData, postData } from "./apiServices";
 // Support tickets (RFP 9). Every call needs the "settings:manage" permission (admin).
 // There is no delete call: tickets are never removed.
 
-// { page, limit, status?, severity? } -> { tickets }, meta: { page, limit, total }
+// { page, limit, status?, severity? } -> { tickets, tabCounts: { all, open, in_progress, resolved } }, meta: { page, limit, total }
+// Each ticket has acknowledgement: "on_time" | "late" | "waiting" (4 working hours).
 // status: "open" | "in_progress" | "resolved". severity: "critical" | "high" | "normal".
 // Newest ticket first.
 export const listTicketsApi = (params) => getData("/tickets", params);
