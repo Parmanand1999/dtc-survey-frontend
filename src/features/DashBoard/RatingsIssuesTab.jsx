@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CircleAlert, MessageSquareWarning, Star, Timer } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StarRating, ratingTone } from "@/components/common/StarRating";
 import { ISSUE_STATUS, categoryLabel, formatHours } from "@/features/Issues/issueLabels";
+import { formatIst } from "@/utils/formatDate";
+import { getDashboardRatingAnswersApi } from "@/Services/dashboardService";
 import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, ends, number, routeText } from "./glanceUi";
 
 // Ratings and issues tab (RFP 7): ratings by category where collected; issue/complaint categories; status and handling time
@@ -45,6 +47,8 @@ const RatingsIssuesTab = ({ data }) => {
   const navigate = useNavigate();
   const [sheet, setSheet] = useState({ kind: null, open: false });
   const open = (kind) => () => setSheet({ kind, open: true });
+  // "rating:punctuality" opens the answers behind one rating (see RatingAnswers)
+  const openRating = (category) => () => setSheet({ kind: `rating:${category}`, open: true });
   const { ratings, issues, range } = data;
   const when = dates(range);
   const total = issues.total;
@@ -59,7 +63,7 @@ const RatingsIssuesTab = ({ data }) => {
     `${when} · ${RATING_NAMES[r.category]}: ${r.average ?? "not rated"} of 5 from ${number(r.rated)} commuters (${number(r.notRated)} skipped)\n` +
     [...r.distribution].reverse().map((d) => `${d.rating}★ ${number(d.count)}`).join(" · ") +
     (r.lowestRoutes.length ? `\nLowest: route ${routeText(r.lowestRoutes[0])}, ${r.lowestRoutes[0].average} from ${number(r.lowestRoutes[0].rated)}` : "") +
-    "\nClick to see it by route.";
+    "\nClick to see each answer, lowest first.";
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,7 +115,7 @@ const RatingsIssuesTab = ({ data }) => {
               sub={lowestText(r)}
               right={<Score value={r.average} />}
               tip={ratingTip(r)}
-              onClick={open("ratings")}
+              onClick={openRating(r.category)}
             />
           ))}
         </Panel>
@@ -281,17 +285,88 @@ const HandledList = ({ handling, links }) => {
   );
 };
 
+// "Click a rating": every commuter answer that gave it, lowest first, 20 at a time. Each row has the journey, the route
+// with its two ends, the stars, and a link to the requirement. Skipped ratings are not listed.
+const ANSWERS_PAGE = 20;
+const routeOf = (r) => routeText({ route: r.number, ...r });
+
+const RatingAnswers = ({ category, range }) => {
+  const [state, setState] = useState({ items: [], total: 0, page: 0, loading: true, failed: false });
+
+  useEffect(() => {
+    let ignore = false;
+    setState({ items: [], total: 0, page: 0, loading: true, failed: false });
+    getDashboardRatingAnswersApi({ category, from: range.from, to: range.to, page: 1, limit: ANSWERS_PAGE })
+      .then((res) => !ignore && setState({ items: res.data.data.items, total: res.data.data.total, page: 1, loading: false, failed: false }))
+      .catch(() => !ignore && setState((s) => ({ ...s, loading: false, failed: true })));
+    return () => {
+      ignore = true;
+    };
+  }, [category, range.from, range.to]);
+
+  const showMore = () => {
+    const next = state.page + 1;
+    setState((s) => ({ ...s, loading: true, failed: false }));
+    getDashboardRatingAnswersApi({ category, from: range.from, to: range.to, page: next, limit: ANSWERS_PAGE })
+      .then((res) => setState((s) => ({ ...s, items: [...s.items, ...res.data.data.items], page: next, loading: false })))
+      .catch(() => setState((s) => ({ ...s, loading: false, failed: true })));
+  };
+
+  if (state.loading && state.page === 0) return <p className={NONE}>Loading…</p>;
+  if (state.failed && state.page === 0) return <p className={NONE}>Could not load these answers. Close and open again.</p>;
+  if (state.total === 0) return <p className={NONE}>No commuter gave a {RATING_NAMES[category]} rating in these dates.</p>;
+
+  return (
+    <>
+      <p className="mb-2 text-xs text-muted-foreground">
+        {number(state.total)} rated · skipped ones are not listed · showing {number(state.items.length)}
+      </p>
+      <ul className={LIST}>
+        {state.items.map((a) => (
+          <li key={a.requirementId} className="flex flex-col gap-1 px-3 py-2">
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-sm font-medium">
+                {a.origin ?? "Not given"} → {a.destination ?? "Not given"}
+              </span>
+              <Score value={a.rating} />
+            </span>
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-xs text-muted-foreground" title={a.route ? `Route ${routeOf(a.route)}` : undefined}>
+                {a.route ? `Route ${routeOf(a.route)}` : "No route given"} · {formatIst(a.at)}
+              </span>
+              <Go to={`/requirements/${a.requirementId}`}>Open</Go>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {state.items.length < state.total && (
+        <button
+          type="button"
+          onClick={showMore}
+          disabled={state.loading}
+          className="mt-3 w-full rounded-lg border border-input py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+        >
+          {state.loading ? "Loading…" : `Show more (${number(state.total - state.items.length)} left)`}
+        </button>
+      )}
+    </>
+  );
+};
+
 const AllSheet = ({ sheet, data, links, onClose }) => (
   <Sheet open={sheet.open} onOpenChange={(isOpen) => !isOpen && onClose()}>
     <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
       {sheet.kind && (
         <>
           <SheetHeader className="border-b border-input/60 pr-12">
-            <SheetTitle className="text-base font-semibold">{TITLES[sheet.kind]}</SheetTitle>
+            <SheetTitle className="text-base font-semibold">
+              {sheet.kind.startsWith("rating:") ? `${RATING_NAMES[sheet.kind.slice(7)]}: lowest first` : TITLES[sheet.kind]}
+            </SheetTitle>
             <SheetDescription>{dates(data.range)}</SheetDescription>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto p-4">
             {sheet.kind === "ratings" && <RatingsList ratings={data.ratings} links={links} />}
+            {sheet.kind.startsWith("rating:") && <RatingAnswers category={sheet.kind.slice(7)} range={data.range} />}
             {sheet.kind === "reasons" && <ReasonsList issues={data.issues} links={links} />}
             {sheet.kind === "handling" && <HandledList handling={data.issues.handling} links={links} />}
           </div>
