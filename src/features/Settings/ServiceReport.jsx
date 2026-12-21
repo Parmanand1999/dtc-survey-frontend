@@ -9,7 +9,7 @@ import { formatIst } from "@/utils/formatDate";
 import { todayIst } from "@/features/DashBoard/dashboardRange";
 
 // A report is a short summary, so the record-list hints ("every record", "the newest 500") do not fit
-const REPORT_HINTS = { xlsx: "Readable words, sheet per section", csv: "Saved codes, for other systems", pdf: "For printing and sharing" };
+const REPORT_HINTS = { xlsx: "Easy to read, one sheet per section", csv: "For other software", pdf: "For printing and sharing" };
 const ACK_LABELS = { on_time: "On time", late: "Late", waiting: "Within 4 hours so far" };
 const monthName = (month) =>
   new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));

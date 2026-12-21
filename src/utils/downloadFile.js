@@ -2,9 +2,9 @@ import { getErrorMessage } from "@/utils/apiError";
 
 // The file formats a download can have (RFP 7: Excel/CSV/PDF). Each screen offers the ones its API allows.
 export const FILE_FORMATS = {
-  xlsx: { label: "Excel", hint: "Readable words, every record" },
-  csv: { label: "CSV", hint: "Saved codes, for other systems" },
-  pdf: { label: "PDF", hint: "For printing, the newest 500" },
+  xlsx: { label: "Excel", hint: "All records, easy to read" },
+  csv: { label: "CSV", hint: "All records, for other software" },
+  pdf: { label: "PDF", hint: "Latest 500 only, for printing" },
 };
 
 // Saves a file the API sent (asked for with responseType "blob")

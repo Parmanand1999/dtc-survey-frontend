@@ -24,7 +24,7 @@ const PERIODS = [
   { value: "weekly", label: "Weekly", tip: "Monday to Sunday" },
   { value: "monthly", label: "Monthly", tip: "The calendar month" },
 ];
-const REPORT_HINTS = { xlsx: "Readable words, sheet per section", csv: "Saved codes, for other systems", pdf: "For printing and sharing" };
+const REPORT_HINTS = { xlsx: "Easy to read, one sheet per section", csv: "For other software", pdf: "For printing and sharing" };
 const RATING_NAMES = { punctuality: "Punctuality", cleanliness: "Cleanliness", crew: "Crew behaviour", safety: "Safety" };
 const KPI_NAMES = [
   ["validSubmissions", "Valid submissions"],
