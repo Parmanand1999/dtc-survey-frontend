@@ -2,11 +2,11 @@ import { ChevronDown, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { FILE_FORMATS } from "@/utils/downloadFile";
+import { FILE_FORMATS, exportHints } from "@/utils/downloadFile";
 
 // "Export" button that opens a short list of file formats. onExport(format) does the download.
 // Base UI menu: the trigger takes `render` (not Radix `asChild`) and items take onClick (not onSelect).
-// hints: a line under each format, e.g. { pdf: "For printing" }; align: "start" when the button sits on the left.
+// hints: a line under each format, e.g. { pdf: "For printing" }; total: the number of records in the list (the PDF hint says when not all of them fit); align: "start" when the button sits on the left.
 const ExportMenu = ({
   formats = ["xlsx", "csv", "pdf"],
   onExport,
@@ -14,7 +14,8 @@ const ExportMenu = ({
   disabled = false,
   label = "Export",
   variant = "outline",
-  hints = {},
+  hints,
+  total,
   align = "end",
 }) => (
   <DropdownMenu>
@@ -30,7 +31,7 @@ const ExportMenu = ({
       {formats.map((format) => (
         <DropdownMenuItem key={format} onClick={() => onExport(format)} className="flex cursor-pointer flex-col items-start gap-0">
           <span className="text-sm font-semibold">{FILE_FORMATS[format].label}</span>
-          <span className="text-xs text-muted-foreground">{hints[format] ?? FILE_FORMATS[format].hint}</span>
+          <span className="text-xs text-muted-foreground">{hints?.[format] ?? exportHints(total)[format] ?? FILE_FORMATS[format].hint}</span>
         </DropdownMenuItem>
       ))}
     </DropdownMenuContent>

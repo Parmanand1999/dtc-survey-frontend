@@ -199,7 +199,7 @@ const RequirementsPage = () => {
           </h2>
           <p className="text-xs text-muted-foreground">Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.</p>
         </div>
-        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />}
+        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} total={result.total} />}
       </div>
 
       <div className="flex flex-col gap-1.5">

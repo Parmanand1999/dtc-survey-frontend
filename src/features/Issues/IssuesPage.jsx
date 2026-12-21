@@ -281,7 +281,7 @@ const IssuesPage = () => {
             Mobile numbers are hidden.
           </p>
         </div>
-        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} />}
+        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} total={result.total} />}
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
