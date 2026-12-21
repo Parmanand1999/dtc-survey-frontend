@@ -20,7 +20,7 @@ export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/chan
 
 // -> { range, lastUpdated, totalRequirements,
 //      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }], lowestRoutes: [{ route, from, to, circular, average, rated, answers }] (up to 5, lowest first) }] (four categories),
-//      issues: { total, open, byCategory: [{ value, count, topRoute, topPlace }], byStatus: [{ status, count, topRoute, topPlace }] (four),
+//      issues: { total, open, oldestOpen: { issueId, createdAt, hours } | null, byCategory: [{ value, count, topRoute, topPlace }], byStatus: [{ status, count, topRoute, topPlace }] (four),
 //                handling: { handledCount, medianHours|null, averageHours|null, slowest: [{ issueId, category, hours, place, route }] } } }
 export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
 

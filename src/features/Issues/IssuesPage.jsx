@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Archive, CircleCheck, Inbox, ListChecks, Timer, X } from "lucide-react";
 import DataTable from "@/components/common/TableComponents/DataTable";
@@ -14,6 +14,7 @@ import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
+import { formatIst } from "@/utils/formatDate";
 import { categoryLabel, formatHours } from "./issueLabels";
 import IssueSummary, { ISSUE_GROUPS } from "./IssueSummary";
 import { allChoices, loadAnswerOptions } from "@/features/Requirements/answerOptions";
@@ -76,9 +77,9 @@ const TONES = {
   time: "bg-sky-50 text-sky-600",
 };
 // A card with onClick opens its tab; the card of the tab on show is marked.
-const SummaryCard = ({ icon: Icon, tone, label, value, onClick, active }) => {
+const SummaryCard = ({ icon: Icon, tone, label, value, onClick, active, hint }) => {
   const Tag = onClick ? "button" : "div";
-  const clickable = onClick ? { type: "button", onClick, "aria-pressed": active, title: `Show ${label.toLowerCase()}` } : {};
+  const clickable = onClick ? { type: "button", onClick, "aria-pressed": active, title: hint ?? `Show ${label.toLowerCase()}` } : {};
   return (
     <Tag
       {...clickable}
@@ -104,6 +105,7 @@ const SummaryCard = ({ icon: Icon, tone, label, value, onClick, active }) => {
 // so the browser's back button from an issue returns to exactly the same list.
 const IssuesPage = () => {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { can } = useAuth();
   const canExport = can(PERMISSIONS.EXPORT_CREATE);
   const [exporting, setExporting] = useState(false);
@@ -265,6 +267,7 @@ const IssuesPage = () => {
 
   const numbers = summary.key === summaryKey ? summary.data : null;
   const dash = numbers ? null : "—";
+  const oldest = numbers?.oldestOpen;
 
   return (
     <div className="flex flex-col gap-4">
@@ -296,11 +299,18 @@ const IssuesPage = () => {
           active={tab === "actioned"}
         />
         <SummaryCard icon={Archive} tone="closed" label="Closed" value={dash ?? numbers.byStatus.closed} onClick={() => update({ tab: "closed" })} active={tab === "closed"} />
-        <SummaryCard icon={Timer} tone="time" label="Median handling time" value={dash ?? formatHours(numbers.medianHandlingHours)} />
+        <SummaryCard
+          icon={Timer}
+          tone="time"
+          label="Oldest open complaint"
+          value={dash ?? (oldest ? formatHours(oldest.hours) : "None")}
+          hint={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Click to open it.` : undefined}
+          onClick={oldest ? () => navigate(`/issues/${oldest.issueId}`, { state: { from: `/issues?${params}` } }) : undefined}
+        />
       </div>
       {numbers && (
         <p className="-mt-1 text-xs text-muted-foreground">
-          Numbers are for the dates chosen below · {formatCount(numbers.openNow)} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
+          Numbers are for the dates chosen below (the oldest open complaint is from any date) · {formatCount(numbers.openNow)} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
           received.
         </p>
       )}

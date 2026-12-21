@@ -57,7 +57,7 @@ const RatingsIssuesTab = ({ data }) => {
 
   const lowest = ratings.filter((r) => r.average !== null).reduce((low, r) => (!low || r.average < low.average ? r : low), null);
   const topReason = issues.byCategory.find((c) => c.value);
-  const { handling } = issues;
+  const { handling, oldestOpen: oldest } = issues;
   const widest = (rows) => Math.max(1, ...rows.map((r) => r.count));
   const ratingTip = (r) =>
     `${when} · ${RATING_NAMES[r.category]}: ${r.average ?? "not rated"} of 5 from ${exact(r.rated)} commuters (${exact(r.notRated)} skipped)\n` +
@@ -98,11 +98,11 @@ const RatingsIssuesTab = ({ data }) => {
         <KpiCard
           icon={Timer}
           tone="green"
-          title="Usual handling time"
-          value={formatHours(handling.medianHours)}
-          note={handling.handledCount ? `${number(handling.handledCount)} of ${number(total)} handled` : "None handled yet"}
-          tip={`${when}: middle time from receiving a complaint until it was actioned or closed${handling.averageHours !== null ? ` · average ${formatHours(handling.averageHours)}` : ""}`}
-          onOpen={open("handling")}
+          title="Oldest open complaint"
+          value={oldest ? formatHours(oldest.hours) : "None"}
+          note={oldest ? "Click to open it" : "Nothing is waiting"}
+          tip={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Counted from any date.` : "No complaint is open."}
+          onOpen={go(oldest ? links.complaint(oldest.issueId) : links.complaints({ tab: "open" }))}
         />
       </div>
 
@@ -149,7 +149,7 @@ const RatingsIssuesTab = ({ data }) => {
 
         <Panel
           title="Handling time"
-          tip={`${when}: from receiving a complaint until it was actioned or closed. Usual ${formatHours(handling.medianHours)} from ${exact(handling.handledCount)} handled. Slowest first; click one to open it.`}
+          tip={`${when}: from receiving a complaint until it was actioned or closed. ${exact(handling.handledCount)} handled. Slowest first; click one to open it.`}
           onAll={open("handling")}
           allCount={handling.handledCount}
         >
@@ -264,7 +264,7 @@ const HandledList = ({ handling, links }) => {
   return (
     <>
       <p className="mb-2 text-xs text-muted-foreground">
-        Usual {formatHours(handling.medianHours)} · average {formatHours(handling.averageHours)} · {number(handling.handledCount)} handled
+        {number(handling.handledCount)} handled
         {handling.slowest.length < handling.handledCount && `, slowest ${number(handling.slowest.length)} shown`}
       </p>
       <ul className={LIST}>

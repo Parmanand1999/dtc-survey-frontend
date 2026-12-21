@@ -12,7 +12,7 @@ export const listIssuesApi = (params) => getData("/issues", params);
 export const getIssueApi = (issueId) => getData(`/issues/${issueId}`);
 
 // { from?, to? } (days, YYYY-MM-DD; the last 30 days without them)
-// -> { period, total, byStatus, open, openNow, medianHandlingHours, handledCount }
+// -> { period, total, byStatus, open, openNow, oldestOpen: { issueId, createdAt, hours } | null, medianHandlingHours, handledCount }
 export const getIssueSummaryApi = (params) => getData("/issues/summary", params);
 
 // -> { categories: [{ category, count }], routes: [{ route, count }], withoutRoute }
