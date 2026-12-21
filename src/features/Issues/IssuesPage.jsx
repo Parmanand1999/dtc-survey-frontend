@@ -17,6 +17,7 @@ import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel, formatHours } from "./issueLabels";
 import IssueSummary, { ISSUE_GROUPS } from "./IssueSummary";
 import { allChoices, loadAnswerOptions } from "@/features/Requirements/answerOptions";
+import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 
 // One page for the Route box (search + infinite scroll). Issues with no route are the box's "Not known" choice.
 const routePage = async ({ search, page }) => {
@@ -90,7 +91,9 @@ const SummaryCard = ({ icon: Icon, tone, label, value, onClick, active }) => {
       </span>
       <div className="min-w-0">
         <div className="truncate text-xs font-semibold text-muted-foreground">{label}</div>
-        <div className="text-xl font-bold leading-tight tabular-nums">{value}</div>
+        <div className="text-xl font-bold leading-tight tabular-nums" title={typeof value === "number" && isShortened(value) ? exactCount(value) : undefined}>
+          {typeof value === "number" ? formatCount(value) : value}
+        </div>
       </div>
     </Tag>
   );
@@ -270,7 +273,7 @@ const IssuesPage = () => {
           <h2 className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
             Issues
             <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
-              {result.key === requestKey ? `${result.total.toLocaleString("en-IN")} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
+              {result.key === requestKey ? `${formatCount(result.total)} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
             </span>
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -297,7 +300,7 @@ const IssuesPage = () => {
       </div>
       {numbers && (
         <p className="-mt-1 text-xs text-muted-foreground">
-          Numbers are for the dates chosen below · {numbers.openNow.toLocaleString("en-IN")} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
+          Numbers are for the dates chosen below · {formatCount(numbers.openNow)} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
           received.
         </p>
       )}
@@ -321,7 +324,7 @@ const IssuesPage = () => {
                 {item.label}
                 {count !== undefined && (
                   <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
-                    {count.toLocaleString("en-IN")}
+                    {formatCount(count)}
                   </span>
                 )}
               </button>

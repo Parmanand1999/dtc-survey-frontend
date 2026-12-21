@@ -7,7 +7,7 @@ import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
 import BarList from "./BarList";
-import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, ends, number, plural, routeText, sum } from "./glanceUi";
+import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, ends, number, plural, routeText, sum, exact, exactPlural } from "./glanceUi";
 
 // Route and stop tab (RFP 7): route and stop selections, connectivity issues, routes perceived by citizens as requiring
 // review, reason categories, unlisted locations and mapping queue. One panel per point, top 5 rows, every row says WHERE.
@@ -69,16 +69,16 @@ const RouteStopTab = ({ data }) => {
           icon={Route}
           tone="green"
           title="Routes chosen"
-          value={number(routeSummary.distinctRoutes)}
+          value={routeSummary.distinctRoutes}
           note={`${number(data.distinctPlaces)} stops and places`}
-          tip={`${when}: ${number(routeSummary.withRoute)} of ${number(data.total)} commuters named a route`}
+          tip={`${when}: ${exact(routeSummary.withRoute)} of ${exact(data.total)} commuters named a route`}
           onOpen={open("routes")}
         />
         <KpiCard
           icon={Bus}
           tone="orange"
           title="No direct bus"
-          value={number(without)}
+          value={without}
           note={`of ${number(answered)} commuters`}
           tip={`${when}: commuters who have to change buses, or have no bus at all`}
           onOpen={open("nobus")}
@@ -87,7 +87,7 @@ const RouteStopTab = ({ data }) => {
           icon={Flag}
           tone="red"
           title="Routes to review"
-          value={number(reviewRoutes.length)}
+          value={reviewRoutes.length}
           note={`of ${number(routeSummary.distinctRoutes)} routes chosen`}
           tip={`${when}: routes with low ratings or many complaints (commuters' feedback, not a finding)`}
           onOpen={open("review")}
@@ -96,7 +96,7 @@ const RouteStopTab = ({ data }) => {
           icon={MessageSquareWarning}
           tone="blue"
           title="Complaints"
-          value={number(complaints)}
+          value={complaints}
           note={topReason ? `Most: ${categoryLabel(topReason.category)}` : "None"}
           tip={`${when}: complaints commuters sent, by reason`}
           onOpen={open("reasons")}
@@ -105,7 +105,7 @@ const RouteStopTab = ({ data }) => {
           icon={MapPinned}
           tone="slate"
           title="Not in DTC's list"
-          value={number(unlisted.placeCount + unlisted.routeCount)}
+          value={unlisted.placeCount + unlisted.routeCount}
           note={`${plural(unlisted.placeCount, "place", "places")} · ${plural(unlisted.routeCount, "route", "routes")}`}
           tip="Places and route numbers commuters typed that DTC's list does not have. They wait in the Review queue now."
           onOpen={open("unlisted")}
@@ -115,7 +115,7 @@ const RouteStopTab = ({ data }) => {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
           title={pick === "routes" ? "Routes chosen" : "Stops chosen"}
-          tip={pick === "routes" ? `${when}: routes commuters named, out of ${number(routeSummary.withRoute)} who named one` : `${when}: stops and places commuters chose as From or To`}
+          tip={pick === "routes" ? `${when}: routes commuters named, out of ${exact(routeSummary.withRoute)} who named one` : `${when}: stops and places commuters chose as From or To`}
           extra={<span role="group" aria-label="Show routes or stops" className="flex rounded-md bg-muted p-0.5 text-xs font-semibold">
                 {[["routes", "Routes"], ["places", "Stops"]].map(([key, label]) => (
                   <button key={key} type="button" aria-pressed={pick === key} onClick={() => setPick(key)} className={`cursor-pointer rounded px-2 py-0.5 ${pick === key ? "bg-card shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
@@ -135,7 +135,7 @@ const RouteStopTab = ({ data }) => {
                 title={<RouteName route={r} />}
                 tag={!r.mapped && <CheckTag>Route to check</CheckTag>}
                 right={<MiniBar count={r.count} of={routeSummary.withRoute} widest={widest(routes)} color="bg-chart-1" />}
-                tip={`${when}: ${number(r.count)} of ${number(routeSummary.withRoute)} commuters chose route ${routeText(r)}. Click to see their stops.`}
+                tip={`${when}: ${exact(r.count)} of ${exact(routeSummary.withRoute)} commuters chose route ${routeText(r)}. Click to see their stops.`}
                 onClick={open("routes", r.route)}
               />
             ))}
@@ -149,7 +149,7 @@ const RouteStopTab = ({ data }) => {
                 title={p.name}
                 tag={!p.mapped && <CheckTag />}
                 right={<MiniBar count={p.total} widest={widest(places, "total")} color="bg-chart-3" />}
-                tip={`${when}: ${p.name} chosen ${number(p.total)} times (${number(p.asOrigin)} as From, ${number(p.asDestination)} as To)`}
+                tip={`${when}: ${p.name} chosen ${exact(p.total)} times (${exact(p.asOrigin)} as From, ${exact(p.asDestination)} as To)`}
                 onClick={open("places")}
               />
             ))}
@@ -157,14 +157,14 @@ const RouteStopTab = ({ data }) => {
           )}
         </Panel>
 
-        <Panel title="No direct bus" tip={`${when}: where the ${number(without)} commuters without a direct bus start or end their journey`} onAll={open("nobus")}>
+        <Panel title="No direct bus" tip={`${when}: where the ${exact(without)} commuters without a direct bus start or end their journey`} onAll={open("nobus")}>
           {noBus.length === 0 && <Empty text="Everyone who answered has a direct bus." />}
           {noBus.map((p) => (
             <Row
               key={p.value}
               title={p.name}
               right={<MiniBar count={p.count} of={without} widest={widest(noBus)} color="bg-chart-2" />}
-              tip={`${when}: ${p.name} · ${number(p.noBus)} no bus, ${number(p.changeBus)} change bus · ${number(p.fromHere)} start here, ${number(p.toHere)} end here`}
+              tip={`${when}: ${p.name} · ${exact(p.noBus)} no bus, ${exact(p.changeBus)} change bus · ${exact(p.fromHere)} start here, ${exact(p.toHere)} end here`}
               onClick={open("nobus")}
             />
           ))}
@@ -178,13 +178,13 @@ const RouteStopTab = ({ data }) => {
               title={<RouteName route={r} />}
               sub={r.issuePlaces.length ? `At ${r.issuePlaces.slice(0, 2).map((p) => p.name).join(", ")}` : "Low ratings, no place given"}
               right={<span className="block truncate text-right text-xs font-medium text-destructive">{whyReview(r)}</span>}
-              tip={`${when}: route ${routeText(r)} · ${whyReview(r)}${r.issuePlaces.length ? ` · complaints at ${r.issuePlaces.map((p) => `${p.name} (${number(p.count)})`).join(", ")}` : ""}`}
+              tip={`${when}: route ${routeText(r)} · ${whyReview(r)}${r.issuePlaces.length ? ` · complaints at ${r.issuePlaces.map((p) => `${p.name} (${exact(p.count)})`).join(", ")}` : ""}`}
               onClick={open("review")}
             />
           ))}
         </Panel>
 
-        <Panel title="Complaints by reason" tip={`${when}: ${plural(complaints, "complaint", "complaints")}, with the route and the place each reason comes up most`} onAll={open("reasons")}>
+        <Panel title="Complaints by reason" tip={`${when}: ${exactPlural(complaints, "complaint", "complaints")}, with the route and the place each reason comes up most`} onAll={open("reasons")}>
           {reasonRows.length === 0 && <Empty text="No complaint in these dates." />}
           {reasonRows.map((c) => (
             <Row
@@ -192,7 +192,7 @@ const RouteStopTab = ({ data }) => {
               title={c.category ? categoryLabel(c.category) : "Not given"}
               sub={reasonWhereShort(c)}
               right={<MiniBar count={c.count} of={complaints} widest={widest(reasonRows)} color="bg-destructive/70" />}
-              tip={`${when}: ${number(c.count)} of ${number(complaints)} complaints · ${reasonWhere(c)}`}
+              tip={`${when}: ${exact(c.count)} of ${exact(complaints)} complaints · ${reasonWhere(c)}`}
               onClick={open("reasons")}
             />
           ))}
@@ -207,7 +207,7 @@ const RouteStopTab = ({ data }) => {
         <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
           {waiting.length === 0 && <li className="text-muted-foreground">Nothing waiting</li>}
           {waiting.map((w) => (
-            <li key={w.key} title={`${w.name}: ${plural(w.waiting, "answer", "answers")} waiting${w.tip ? ` · ${w.tip}` : ""}`}>
+            <li key={w.key} title={`${w.name}: ${exactPlural(w.waiting, "answer", "answers")} waiting${w.tip ? ` · ${w.tip}` : ""}`}>
               {w.name} <span className="text-xs text-muted-foreground">({number(w.waiting)})</span>
             </li>
           ))}

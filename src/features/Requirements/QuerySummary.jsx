@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { TABLE_BOX } from "@/features/DashBoard/dashboardUi";
 import { QUERY_GROUPS } from "./QueryPanel";
 import { labelFor } from "./requirementLabels";
+import { formatCount } from "@/utils/formatNumber";
 
 // "Occupation" -> "occupation", but a word like DTC keeps its capitals
 const headingName = (label) => label.split(" ").map((w) => (w === w.toUpperCase() ? w : w.toLowerCase())).join(" ");
@@ -27,7 +28,7 @@ const QuerySummary = ({ groupBy, rows, total, onClose }) => {
         <div>
           <h3 className="text-sm font-semibold">Summary by {headingName(group.label)}</h3>
           <p className="text-xs text-muted-foreground">
-            {total.toLocaleString("en-IN")} matching requirements
+            {formatCount(total)} matching requirements
             {several ? ". A citizen can choose more than one improvement, so the shares can add up to more than 100%." : ", split by their answer."}
           </p>
         </div>
@@ -67,7 +68,7 @@ const QuerySummary = ({ groupBy, rows, total, onClose }) => {
                       <div className={`h-2 rounded-full ${row.value === null ? "bg-muted-foreground/40" : "bg-primary"}`} style={{ width: `${(row.share / peak) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="py-2 pr-3 text-right font-semibold">{row.count.toLocaleString("en-IN")}</td>
+                  <td className="py-2 pr-3 text-right font-semibold">{formatCount(row.count)}</td>
                   <td className="py-2 text-right">{row.share}%</td>
                 </tr>
               ))}

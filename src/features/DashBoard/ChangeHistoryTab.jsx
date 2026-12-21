@@ -4,7 +4,7 @@ import { ArrowRight, FilePlus2, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { formatIst } from "@/utils/formatDate";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, exact } from "./glanceUi";
 
 // Change history tab (RFP 7): new, updated, corrected, superseded and withdrawn records; current versus historical
 // requirements. Left: what changed in the dates, each change with WHERE (journey and route) and a way to the requirement.
@@ -52,9 +52,9 @@ const ChangeHistoryTab = ({ data }) => {
             icon={TYPES[type].icon}
             tone={TYPES[type].tone}
             title={TYPES[type].title}
-            value={number(changes[TYPES[type].count])}
+            value={changes[TYPES[type].count]}
             note={when}
-            tip={`${when}: ${number(changes[TYPES[type].count])}. Click to see them.`}
+            tip={`${when}: ${exact(changes[TYPES[type].count])}. Click to see them.`}
             onOpen={open(type)}
           />
         ))}
@@ -81,7 +81,7 @@ const ChangeHistoryTab = ({ data }) => {
           tip="All time: every version ever saved. Nothing is overwritten or deleted."
           extra={
             <span
-              title={`${number(reconciliation.requirements)} requirements: ${number(reconciliation.withCurrentVersion)} have a current version, ${number(reconciliation.withdrawn)} are withdrawn.${reconciliation.balanced ? "" : ` ${number(reconciliation.inconsistent)} have neither: the data needs a look.`}`}
+              title={`${exact(reconciliation.requirements)} requirements: ${exact(reconciliation.withCurrentVersion)} have a current version, ${exact(reconciliation.withdrawn)} are withdrawn.${reconciliation.balanced ? "" : ` ${exact(reconciliation.inconsistent)} have neither: the data needs a look.`}`}
               className={`shrink-0 rounded px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ${reconciliation.balanced ? "bg-chart-1/15 text-chart-1" : "bg-destructive/10 text-destructive"}`}
             >
               {reconciliation.balanced ? "Adds up ✓" : `${number(reconciliation.inconsistent)} to check`}
@@ -96,7 +96,7 @@ const ChangeHistoryTab = ({ data }) => {
               title={v.label}
               sub={v.key === "current" || v.key === "withdrawn" ? (v.key === "current" ? "Counted as demand" : "Kept, not counted") : "Kept in the requirement's history"}
               right={<MiniBar count={versions[v.key]} of={versions.total} widest={widest} color={v.color} />}
-              tip={`${v.tip}\n${number(versions[v.key])} of ${number(versions.total)} versions${v.to ? ". Click to list them." : ""}`}
+              tip={`${v.tip}\n${exact(versions[v.key])} of ${exact(versions.total)} versions${v.to ? ". Click to list them." : ""}`}
               onClick={v.to ? () => navigate(v.to) : undefined}
             />
           ))}

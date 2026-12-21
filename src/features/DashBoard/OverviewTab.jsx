@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CircleAlert, ClipboardCheck, Inbox, MessageSquareWarning, PencilLine, Route, Undo2 } from "lucide-react";
+import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 
 // open: the list behind the number, for the same dates (the counts match). Valid submissions mixes requirements and
 // complaints, so it has no single list.
@@ -21,7 +22,7 @@ const TONES = {
   issue: { card: "border-input bg-card", icon: "bg-chart-2/15 text-chart-5", label: "text-muted-foreground" },
 };
 
-const n = (value) => value.toLocaleString("en-IN");
+const n = formatCount;
 const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const weekDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
 
@@ -39,7 +40,7 @@ const KpiCard = ({ card, value, range }) => {
   return (
     <Box
       {...(card.open && { type: "button", onClick: () => navigate(listLink(card.open, range)) })}
-      title={card.open ? `${n(value)} ${card.label.toLowerCase()}, ${shortDay(range.from)} – ${shortDay(range.to)}. Click to open the list.` : "Completed surveys, updates / corrections and issue reports together"}
+      title={card.open ? `${exactCount(value)} ${card.label.toLowerCase()}, ${shortDay(range.from)} – ${shortDay(range.to)}. Click to open the list.` : `${exactCount(value)}: completed surveys, updates / corrections and issue reports together`}
       className={`flex flex-col gap-2 rounded-xl border p-3.5 text-left shadow-xs ${card.open ? "cursor-pointer transition-shadow hover:shadow-md" : ""} ${tone.card}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -48,7 +49,7 @@ const KpiCard = ({ card, value, range }) => {
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
       </div>
-      <span className="mt-auto text-2xl font-bold tabular-nums">{n(value)}</span>
+      <span className={`mt-auto font-bold whitespace-nowrap tabular-nums ${isShortened(value) ? "text-xl" : "text-2xl"}`}>{n(value)}</span>
     </Box>
   );
 };
@@ -169,13 +170,13 @@ const TrendChart = ({ data }) => {
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                           <span className={`h-2 w-2 rounded-full ${p.dot}`} /> {p.label}
                         </span>
-                        <strong className="tabular-nums">{n(d[p.key])}</strong>
+                        <strong className="tabular-nums">{exactCount(d[p.key])}</strong>
                       </div>
                     ))}
                     {parts.length > 1 && (
                       <div className="mt-1 flex items-center justify-between gap-4 border-t border-input pt-1">
                         <span className="text-muted-foreground">Total</span>
-                        <strong className="tabular-nums">{n(value)}</strong>
+                        <strong className="tabular-nums">{exactCount(value)}</strong>
                       </div>
                     )}
                   </div>

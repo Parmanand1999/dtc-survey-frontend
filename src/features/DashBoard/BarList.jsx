@@ -12,7 +12,7 @@ const BarList = ({ title, rows, color = "bg-primary", emptyText = "No answers in
         <div
           key={row.key}
           className="-mx-1.5 flex items-center gap-2.5 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-muted/60"
-          title={outOf ? `${row.label}: ${row.count.toLocaleString("en-IN")} of ${outOf.toLocaleString("en-IN")} (${row.share}%)` : `${row.label}: ${row.count.toLocaleString("en-IN")} (${row.share}%)`}
+          title={outOf ? `${row.label}: ${exactCount(row.count)} of ${exactCount(outOf)} (${row.share}%)` : `${row.label}: ${exactCount(row.count)} (${row.share}%)`}
         >
           <span className="line-clamp-2 w-[38%] max-w-48 min-w-24 shrink-0 leading-snug break-words">{row.label}</span>
           <div className="h-2.5 min-w-10 flex-1 rounded-full bg-muted">
@@ -21,14 +21,14 @@ const BarList = ({ title, rows, color = "bg-primary", emptyText = "No answers in
           {outOf ? (
             <>
               <span className="w-[4.5rem] shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
-                {row.count.toLocaleString("en-IN")} of {outOf.toLocaleString("en-IN")}
+                {formatCount(row.count)} of {formatCount(outOf)}
               </span>
-              <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{row.share}%</span>
+              <span className="min-w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{row.share}%</span>
             </>
           ) : (
             <>
               <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{row.share}%</span>
-              <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{row.count.toLocaleString("en-IN")}</span>
+              <span className="min-w-10 whitespace-nowrap shrink-0 text-right text-xs tabular-nums text-muted-foreground">{formatCount(row.count)}</span>
             </>
           )}
         </div>
@@ -36,5 +36,6 @@ const BarList = ({ title, rows, color = "bg-primary", emptyText = "No answers in
     )}
   </div>
 );
+import { exactCount, formatCount } from "@/utils/formatNumber";
 
 export default BarList;

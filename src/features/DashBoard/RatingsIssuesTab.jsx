@@ -6,7 +6,7 @@ import { StarRating, ratingTone } from "@/components/common/StarRating";
 import { ISSUE_STATUS, categoryLabel, formatHours } from "@/features/Issues/issueLabels";
 import { formatIst } from "@/utils/formatDate";
 import { getDashboardRatingAnswersApi } from "@/Services/dashboardService";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, ends, number, routeText } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, ends, number, routeText, exact } from "./glanceUi";
 
 // Ratings and issues tab (RFP 7): ratings by category where collected; issue/complaint categories; status and handling time
 // where applicable. Four panels, one per point. Each figure says WHERE (the route rated lowest, the place and route a
@@ -19,7 +19,7 @@ const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(
 // "At Dwarka Mor · Route 534 · Kashmere Gate ⇄ Mehrauli": the place first, so a cut line still says where
 const whereText = (g) => [g.topPlace && `At ${g.topPlace.name}`, g.topRoute && `Route ${routeText(g.topRoute)}`].filter(Boolean).join(" · ") || "No place or route given";
 const whereTip = (g) =>
-  [g.topPlace && `Most at ${g.topPlace.name} (${number(g.topPlace.count)})`, g.topRoute && `route ${routeText(g.topRoute)} (${number(g.topRoute.count)})`].filter(Boolean).join(" · ");
+  [g.topPlace && `Most at ${g.topPlace.name} (${exact(g.topPlace.count)})`, g.topRoute && `route ${routeText(g.topRoute)} (${exact(g.topRoute.count)})`].filter(Boolean).join(" · ");
 // Short, so it is never cut: "23 rated · Lowest: Route 764 (1.9)". The route's ends are in the tooltip.
 const lowestText = (r) => {
   if (!r.rated) return "Not collected in these dates";
@@ -60,9 +60,9 @@ const RatingsIssuesTab = ({ data }) => {
   const { handling } = issues;
   const widest = (rows) => Math.max(1, ...rows.map((r) => r.count));
   const ratingTip = (r) =>
-    `${when} · ${RATING_NAMES[r.category]}: ${r.average ?? "not rated"} of 5 from ${number(r.rated)} commuters (${number(r.notRated)} skipped)\n` +
-    [...r.distribution].reverse().map((d) => `${d.rating}★ ${number(d.count)}`).join(" · ") +
-    (r.lowestRoutes.length ? `\nLowest: route ${routeText(r.lowestRoutes[0])}, ${r.lowestRoutes[0].average} from ${number(r.lowestRoutes[0].rated)}` : "") +
+    `${when} · ${RATING_NAMES[r.category]}: ${r.average ?? "not rated"} of 5 from ${exact(r.rated)} commuters (${exact(r.notRated)} skipped)\n` +
+    [...r.distribution].reverse().map((d) => `${d.rating}★ ${exact(d.count)}`).join(" · ") +
+    (r.lowestRoutes.length ? `\nLowest: route ${routeText(r.lowestRoutes[0])}, ${r.lowestRoutes[0].average} from ${exact(r.lowestRoutes[0].rated)}` : "") +
     "\nClick to see each answer, lowest first.";
 
   return (
@@ -81,7 +81,7 @@ const RatingsIssuesTab = ({ data }) => {
           icon={MessageSquareWarning}
           tone="blue"
           title="Complaints"
-          value={number(total)}
+          value={total}
           note={topReason ? `Most: ${reason(topReason.value)}` : "None"}
           tip={`${when}: complaints commuters sent. Click to open them.`}
           onOpen={go(links.complaints({}))}
@@ -90,7 +90,7 @@ const RatingsIssuesTab = ({ data }) => {
           icon={CircleAlert}
           tone="orange"
           title="Still open"
-          value={number(issues.open)}
+          value={issues.open}
           note={`of ${number(total)} complaints`}
           tip="New and under review. Click to open them."
           onOpen={go(links.complaints({ tab: "open" }))}
@@ -120,7 +120,7 @@ const RatingsIssuesTab = ({ data }) => {
           ))}
         </Panel>
 
-        <Panel title="Complaints by reason" tip={`${when}: ${number(total)} complaints, with the place and route each reason comes up most`} onAll={open("reasons")} allCount={issues.byCategory.length}>
+        <Panel title="Complaints by reason" tip={`${when}: ${exact(total)} complaints, with the place and route each reason comes up most`} onAll={open("reasons")} allCount={issues.byCategory.length}>
           {issues.byCategory.length === 0 && <Empty text="No complaint in these dates." />}
           {issues.byCategory.slice(0, 5).map((c) => (
             <Row
@@ -128,7 +128,7 @@ const RatingsIssuesTab = ({ data }) => {
               title={reason(c.value)}
               sub={whereText(c)}
               right={<MiniBar count={c.count} of={total} widest={widest(issues.byCategory)} color="bg-destructive/70" />}
-              tip={`${when} · ${reason(c.value)}: ${number(c.count)} of ${number(total)}\n${whereTip(c)}\nClick to open these complaints.`}
+              tip={`${when} · ${reason(c.value)}: ${exact(c.count)} of ${exact(total)}\n${whereTip(c)}\nClick to open these complaints.`}
               onClick={c.value ? go(links.complaints({ category: c.value })) : open("reasons")}
             />
           ))}
@@ -141,7 +141,7 @@ const RatingsIssuesTab = ({ data }) => {
               title={ISSUE_STATUS[s.status]?.label ?? s.status}
               sub={s.count ? whereText(s) : "None"}
               right={<MiniBar count={s.count} of={total} widest={widest(issues.byStatus)} color="bg-chart-2" />}
-              tip={`${when} · ${ISSUE_STATUS[s.status]?.label}: ${number(s.count)} of ${number(total)}${s.count ? `\n${whereTip(s)}` : ""}`}
+              tip={`${when} · ${ISSUE_STATUS[s.status]?.label}: ${exact(s.count)} of ${exact(total)}${s.count ? `\n${whereTip(s)}` : ""}`}
               onClick={go(links.complaints({ tab: s.status }))}
             />
           ))}
@@ -149,7 +149,7 @@ const RatingsIssuesTab = ({ data }) => {
 
         <Panel
           title="Handling time"
-          tip={`${when}: from receiving a complaint until it was actioned or closed. Usual ${formatHours(handling.medianHours)} from ${number(handling.handledCount)} handled. Slowest first; click one to open it.`}
+          tip={`${when}: from receiving a complaint until it was actioned or closed. Usual ${formatHours(handling.medianHours)} from ${exact(handling.handledCount)} handled. Slowest first; click one to open it.`}
           onAll={open("handling")}
           allCount={handling.handledCount}
         >
@@ -198,12 +198,12 @@ const RatingsList = ({ ratings, links }) => (
           {r.rated > 0 && (
             <span className="flex gap-3">
               {[...r.distribution].reverse().map((d) => (
-                <span key={d.rating} className="flex flex-1 items-center gap-1 text-xs" title={`${d.rating} of 5: ${number(d.count)}`}>
+                <span key={d.rating} className="flex flex-1 items-center gap-1 text-xs" title={`${d.rating} of 5: ${exact(d.count)}`}>
                   <span className="w-4 text-muted-foreground">{d.rating}★</span>
                   <span className="h-1.5 flex-1 rounded-full bg-muted">
                     <span className={`block h-1.5 rounded-full ${ratingTone(d.rating).bar}`} style={{ width: `${(d.count / peak) * 100}%` }} />
                   </span>
-                  <span className="w-5 text-right tabular-nums">{number(d.count)}</span>
+                  <span className="min-w-5 text-right tabular-nums">{number(d.count)}</span>
                 </span>
               ))}
             </span>
@@ -214,14 +214,14 @@ const RatingsList = ({ ratings, links }) => (
                 {r.lowestRoutes.length ? "By route, lowest first" : "No route rated by 5 commuters yet"}
               </span>
               {r.lowestRoutes.map((low) => (
-                <span key={low.route} className="flex items-center gap-2 text-xs" title={`Route ${routeText(low)}: ${low.average} of 5 from ${number(low.rated)} commuters`}>
+                <span key={low.route} className="flex items-center gap-2 text-xs" title={`Route ${routeText(low)}: ${low.average} of 5 from ${exact(low.rated)} commuters`}>
                   <span className="min-w-0 flex-1 truncate">
                     <span className="font-medium">Route {low.route}</span>
                     {low.from && <span className="text-muted-foreground"> · {ends(low)}</span>}
                   </span>
                   <span className="shrink-0 text-muted-foreground tabular-nums">{number(low.rated)} rated</span>
                   <span className={`w-8 shrink-0 rounded px-1 text-center font-bold tabular-nums ${ratingTone(low.average).bg} ${ratingTone(low.average).text}`}>{low.average}</span>
-                  <span className="shrink-0" title={`All ${number(low.answers)} answers on route ${low.route} in these dates, rated or not. Open one to see its stars.`}>
+                  <span className="shrink-0" title={`All ${exact(low.answers)} answers on route ${low.route} in these dates, rated or not. Open one to see its stars.`}>
                     <Go to={links.answers({ route: low.route })}>{low.answers === 1 ? "1 answer" : `${number(low.answers)} answers`}</Go>
                   </span>
                 </span>

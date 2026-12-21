@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Loader2, Search, X } from "lucide-react";
 import useDebounce from "@/hooks/useDebounceHook";
+import { formatCount } from "@/utils/formatNumber";
 
 // A filter box for long lists (stops, routes): it searches on the server and loads the next page as the officer
 // scrolls. Looks like FilterSelect. "All" (empty) means no filter.
@@ -159,7 +160,7 @@ const InfiniteFilterSelect = ({ label, value, onChange, fetchPage, extraItems = 
                   }`}
                 >
                   <span className="truncate">{item.label}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{item.count.toLocaleString("en-IN")}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatCount(item.count)}</span>
                 </button>
               </li>
             ))}

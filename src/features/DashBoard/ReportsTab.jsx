@@ -144,7 +144,7 @@ const ReportsTab = ({ data: initialLog }) => {
               icon={Inbox}
               tone="blue"
               title="Valid submissions"
-              value={number(report.kpis.validSubmissions)}
+              value={report.kpis.validSubmissions}
               note={`${number(report.kpis.newRequirements)} surveys · ${number(report.kpis.issueReports)} complaints`}
               tip="Completed surveys, updates, corrections, withdrawals and complaints in this period. Click to see the whole report."
               onOpen={() => setSheet("report")}
@@ -153,7 +153,7 @@ const ReportsTab = ({ data: initialLog }) => {
               icon={CircleAlert}
               tone={report.issues.open ? "red" : "green"}
               title="Still open"
-              value={number(report.issues.open)}
+              value={report.issues.open}
               note={`of ${plural(report.issues.total, "complaint", "complaints")}`}
               tip="Complaints of this period that are not closed yet. Click to open them."
               onOpen={() => navigate(linksFor(report.range).issues({ tab: "open" }))}
@@ -162,7 +162,7 @@ const ReportsTab = ({ data: initialLog }) => {
               icon={Download}
               tone="slate"
               title="Downloads"
-              value={number(log.length)}
+              value={log.length}
               note={log[0] ? `Last ${formatIst(log[0].at)}` : "None yet"}
               tip="Every download is logged before the file is made. Admins see everyone's, officers their own (the latest 20)."
               onOpen={() => setSheet("log")}

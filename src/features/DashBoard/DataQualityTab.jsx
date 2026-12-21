@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CircleAlert, Clock, Database, FileWarning } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatIst } from "@/utils/formatDate";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, number } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, number, exact } from "./glanceUi";
 
 // Data quality tab (RFP 7): master-data version/status, unknown route/stop, unmapped locality, import errors and stale-data
 // warnings. All of it is the data as it is now, not the date range. Unknown answers lead to the Review queue, where an
@@ -48,14 +48,14 @@ const DataQualityTab = ({ data }) => {
           title="Stale-data warning"
           value={staleText}
           note={loaded ? `Changed ${plural(m.daysOld, "day")} ago · limit ${number(m.staleAfterDays)}` : `Limit ${number(m.staleAfterDays)} days`}
-          tip={loaded ? `Last change: ${formatIst(m.lastChangedAt)}. Out of date after ${number(m.staleAfterDays)} days without a change (admin setting).` : "Nothing to check until DTC's master data is loaded."}
+          tip={loaded ? `Last change: ${formatIst(m.lastChangedAt)}. Out of date after ${exact(m.staleAfterDays)} days without a change (admin setting).` : "Nothing to check until DTC's master data is loaded."}
           onOpen={() => navigate("/master-data")}
         />
         <KpiCard
           icon={CircleAlert}
           tone="orange"
           title="Waiting to be mapped"
-          value={number(waitingStops + unknown.routes.waiting)}
+          value={waitingStops + unknown.routes.waiting}
           note={`${number(waitingStops)} stops/localities · ${number(unknown.routes.waiting)} routes`}
           tip={`${NOW}: answers not in DTC's list, waiting in the Review queue. Click to open it.`}
           onOpen={() => navigate("/review")}
@@ -64,7 +64,7 @@ const DataQualityTab = ({ data }) => {
           icon={FileWarning}
           tone="slate"
           title="Import errors"
-          value={data.imports ? number(data.imports.errors) : "None yet"}
+          value={data.imports ? data.imports.errors : "None yet"}
           note="No import has run"
           tip="The master-data import starts when DTC sends its stop and route list. Its errors will show here."
           onOpen={() => navigate("/master-data")}
@@ -82,7 +82,7 @@ const DataQualityTab = ({ data }) => {
                 title={u.label}
                 sub={p.top.length ? `Most: ${p.top[0].name} (${number(p.top[0].waiting)})` : all ? "None waiting" : "None"}
                 right={<MiniBar count={p.waiting} of={all} widest={widest} color="bg-chart-2" />}
-                tip={`${u.tip}. ${number(p.waiting)} waiting, ${number(p.mapped)} mapped, ${number(p.cannotMap)} cannot map.\nClick to open the Review queue.`}
+                tip={`${u.tip}. ${exact(p.waiting)} waiting, ${exact(p.mapped)} mapped, ${exact(p.cannotMap)} cannot map.\nClick to open the Review queue.`}
                 onClick={() => navigate(u.review)}
               />
             );
@@ -98,7 +98,7 @@ const DataQualityTab = ({ data }) => {
                 title={x.label}
                 sub={`${number(m[x.key].inactive)} inactive`}
                 right={<span className="block text-right text-sm font-semibold tabular-nums">{number(m[x.key].active)} <span className="text-xs font-normal text-muted-foreground">active</span></span>}
-                tip={`${x.label}: ${number(m[x.key].active)} active, ${number(m[x.key].inactive)} inactive. Click to open Master data.`}
+                tip={`${x.label}: ${exact(m[x.key].active)} active, ${exact(m[x.key].inactive)} inactive. Click to open Master data.`}
                 onClick={() => navigate("/master-data")}
               />
             ))}

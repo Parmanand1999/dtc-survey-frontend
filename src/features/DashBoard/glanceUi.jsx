@@ -1,10 +1,14 @@
 import { ArrowRight } from "lucide-react";
+import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 
 // The pieces every dashboard tab is built from, so the tabs look and read the same (see the Route and stop tab):
 // small KPI cards, panels with the top rows and "View all", rows with a where-line and a "5 of 14" bar.
 
-export const number = (n) => n.toLocaleString("en-IN");
+// number: what the screen shows (short from 1 lakh). exact: for hover text.
+export const number = formatCount;
+export const exact = exactCount;
 export const plural = (n, one, many) => `${number(n)} ${n === 1 ? one : many}`;
+export const exactPlural = (n, one, many) => `${exact(n)} ${n === 1 ? one : many}`;
 export const day = (date, withYear) =>
   new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "Asia/Kolkata" });
 export const dates = (range) => `${day(range.from)} – ${day(range.to, true)}`;
@@ -39,10 +43,10 @@ export const CheckTag = ({ children = "Place to check" }) => (
 // A bar with "5 of 14" beside it
 export const MiniBar = ({ count, of, widest, color }) => (
   <span className="flex items-center gap-2">
-    <span className="h-2 flex-1 rounded-full bg-muted">
+    <span className="h-2 min-w-8 flex-1 rounded-full bg-muted">
       <span className={`block h-2 rounded-full ${color}`} style={{ width: `${Math.max(4, (count / Math.max(1, widest)) * 100)}%` }} />
     </span>
-    <span className="w-[4.5rem] shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
+    <span className="min-w-[4.5rem] shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
       <strong className="text-sm">{number(count)}</strong>
       {of != null && <span className="text-muted-foreground"> of {number(of)}</span>}
     </span>
@@ -50,14 +54,18 @@ export const MiniBar = ({ count, of, widest, color }) => (
 );
 
 export const KpiCard = ({ icon: Icon, tone, title, value, note, tip, onOpen }) => (
-  <button type="button" onClick={onOpen} title={tip} className="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-input bg-card px-3 py-2.5 text-left shadow-xs transition-shadow hover:shadow-md">
+  <button
+    type="button"
+    onClick={onOpen}
+    title={typeof value === "number" && isShortened(value) ? `${exactCount(value)} · ${tip}` : tip}
+    className="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-input bg-card px-3 py-2.5 text-left shadow-xs transition-shadow hover:shadow-md">
     <span className="flex items-start justify-between gap-2">
       <span className="text-xs font-semibold text-muted-foreground">{title}</span>
       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${ICONS[tone]}`}>
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
     </span>
-    <span className="text-xl leading-tight font-bold tabular-nums">{value}</span>
+    <span className="text-xl leading-tight font-bold tabular-nums">{typeof value === "number" ? number(value) : value}</span>
     <span className="truncate text-xs text-muted-foreground">{note}</span>
   </button>
 );
@@ -84,7 +92,7 @@ export const Empty = ({ text }) => <li className="py-6 text-center text-sm text-
 // One row of a panel. Click it to open the full list.
 export const Row = ({ title, tag, sub, right, tip, onClick }) => (
   <li>
-    <button type="button" onClick={onClick} title={tip} className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-3 rounded-md px-2 text-left hover:bg-muted/60 ${sub ? "py-1" : "py-1.5"}`}>
+    <button type="button" onClick={onClick} title={tip} className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(9.5rem,auto)] items-center gap-3 rounded-md px-2 text-left hover:bg-muted/60 ${sub ? "py-1" : "py-1.5"}`}>
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="truncate">{title}</span>

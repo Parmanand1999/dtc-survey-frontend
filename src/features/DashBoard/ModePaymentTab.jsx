@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Bus, Route, Wallet } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { labelFor } from "@/features/Requirements/requirementLabels";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, exact } from "./glanceUi";
 
 // Mode and payment tab (RFP 7): current modes and preferred payment methods, clearly distinguished from currently
 // available ticketing/payment capabilities. Two panels, one per point. Both are what commuters said; the payment panel is
@@ -46,7 +46,7 @@ const AnswerRows = ({ part, section, when, range }) => {
       title={label(part, r.value)}
       sub={whereText(r)}
       right={<MiniBar count={r.count} of={answered} widest={widest} color={PARTS[part].color} />}
-      tip={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
+      tip={`${when} · ${label(part, r.value)}: ${exact(r.count)} of ${exact(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
       onClick={() => navigate(answersOf(part, r.value, range))}
     />
   ));
@@ -61,7 +61,7 @@ const ModePaymentTab = ({ data }) => {
   const [topPay] = paymentPreference.rows;
   const count = (value) => currentMode.rows.find((r) => r.value === value)?.count ?? 0;
   const onBus = count("dtc_bus") + count("cluster_bus");
-  const tip = (section) => `${when} · ${number(section.answered)} of ${number(data.total)} commuters answered`;
+  const tip = (section) => `${when} · ${exact(section.answered)} of ${exact(data.total)} commuters answered`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,7 +79,7 @@ const ModePaymentTab = ({ data }) => {
           icon={Bus}
           tone="green"
           title="Take a bus today"
-          value={number(onBus)}
+          value={onBus}
           note={`of ${number(currentMode.answered)} · DTC ${number(count("dtc_bus"))} · cluster ${number(count("cluster_bus"))}`}
           tip={`${tip(currentMode)}. DTC bus and cluster bus together.`}
           onOpen={open("currentMode")}

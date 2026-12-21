@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { TABLE_BOX } from "@/features/DashBoard/dashboardUi";
 import { ISSUE_STATUS, categoryLabel } from "./issueLabels";
+import { exactCount, formatCount } from "@/utils/formatNumber";
 
 // "Summarise by" on the Issues screen (RFP 7: query results in summary form). The same issues as the list below
 // (tab, search, filters, dates), counted by one field. Click a row to narrow the list to it.
@@ -24,7 +25,7 @@ const IssueSummary = ({ groupBy, rows, total, onPick, onClose }) => {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">Summary by {group.label.toLowerCase()}</h3>
-          <p className="text-xs text-muted-foreground">{total.toLocaleString("en-IN")} matching issues · click a row to list them</p>
+          <p className="text-xs text-muted-foreground">{formatCount(total)} matching issues · click a row to list them</p>
         </div>
         <button
           type="button"
@@ -56,7 +57,7 @@ const IssueSummary = ({ groupBy, rows, total, onPick, onClose }) => {
                 <tr
                   key={row.value ?? "none"}
                   onClick={canPick(row) ? () => onPick(group.filter(row.value, row)) : undefined}
-                  title={canPick(row) ? `List these ${row.count.toLocaleString("en-IN")} issues` : undefined}
+                  title={canPick(row) ? `List these ${exactCount(row.count)} issues` : undefined}
                   className={`border-t border-input/60 ${canPick(row) ? "cursor-pointer hover:bg-muted/60" : ""}`}
                 >
                   <td className={`py-2 pr-3 ${row.value === null ? "text-muted-foreground" : ""}`}>{nameOf(row)}</td>
@@ -65,7 +66,7 @@ const IssueSummary = ({ groupBy, rows, total, onPick, onClose }) => {
                       <div className={`h-2 rounded-full ${row.value === null ? "bg-muted-foreground/40" : "bg-primary"}`} style={{ width: `${(row.share / peak) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="py-2 pr-3 text-right font-semibold">{row.count.toLocaleString("en-IN")}</td>
+                  <td className="py-2 pr-3 text-right font-semibold">{formatCount(row.count)}</td>
                   <td className="py-2 text-right">{row.share}%</td>
                 </tr>
               ))}

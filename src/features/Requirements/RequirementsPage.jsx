@@ -16,6 +16,7 @@ import QuerySummary from "./QuerySummary";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { LANGUAGE_OPTIONS } from "./requirementLabels";
+import { formatCount } from "@/utils/formatNumber";
 
 // The same sizes the table's "Rows per page" box offers
 const PAGE_SIZES = [5, 10, 20, 50, 100];
@@ -193,7 +194,7 @@ const RequirementsPage = () => {
           <h2 className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
             Requirements
             <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
-              {loaded ? `${result.total.toLocaleString("en-IN")} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
+              {loaded ? `${formatCount(result.total)} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
             </span>
           </h2>
           <p className="text-xs text-muted-foreground">Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.</p>
@@ -220,7 +221,7 @@ const RequirementsPage = () => {
                 {item.label}
                 {count !== undefined && (
                   <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${on ? "bg-primary/10 text-primary" : "bg-card/70"}`}>
-                    {count.toLocaleString("en-IN")}
+                    {formatCount(count)}
                   </span>
                 )}
               </button>

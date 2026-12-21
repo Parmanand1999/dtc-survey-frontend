@@ -4,8 +4,10 @@ import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
 import { labelFor } from "@/features/Requirements/requirementLabels";
 import BarList from "./BarList";
 import { TopPicker } from "./dashboardUi";
+import { exactCount, formatCount } from "@/utils/formatNumber";
 
-const number = (n) => n.toLocaleString("en-IN");
+const number = formatCount;
+const exact = exactCount;
 const percentOf = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : 0);
 
 // How well the places people gave match DTC's list of stops and places. The three add up to all current requirements.
@@ -31,7 +33,7 @@ const MappingBar = ({ mapping, total, onShowToCheck }) => (
     <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label="How many places are in DTC's list">
       {MAPPING.map((m) => {
         const style = { width: `${percentOf(mapping[m.key], total)}%` };
-        const title = `${m.label}: ${number(mapping[m.key])} commuters (${percentOf(mapping[m.key], total)}%)`;
+        const title = `${m.label}: ${exact(mapping[m.key])} commuters (${percentOf(mapping[m.key], total)}%)`;
         return m.key === "unmatched" ? (
           <button key={m.key} type="button" onClick={onShowToCheck} aria-label={`${title}. Show these pairs`} className={`${m.bar} cursor-pointer`} style={style} title={title} />
         ) : (
@@ -91,7 +93,7 @@ const PairRow = ({ pair, rank, widest, total, range, open, onToggle }) => {
           <button
             type="button"
             aria-expanded={open}
-            title={`${pair.origin} → ${pair.destination}: ${number(pair.count)} of ${number(total)} commuters (${pair.share}%). Click for the details.`}
+            title={`${pair.origin} → ${pair.destination}: ${exact(pair.count)} of ${exact(total)} commuters (${pair.share}%). Click for the details.`}
             className="cursor-pointer text-left font-medium"
           >
             {pair.origin} → {pair.destination}
@@ -107,7 +109,7 @@ const PairRow = ({ pair, rank, widest, total, range, open, onToggle }) => {
             </Link>
           )}
         </span>
-        <span className="flex items-center gap-2" title={`${number(pair.count)} of ${number(total)} commuters (${pair.share}%)`}>
+        <span className="flex items-center gap-2" title={`${exact(pair.count)} of ${exact(total)} commuters (${pair.share}%)`}>
           <span className="h-2.5 flex-1 rounded-full bg-muted">
             <span className="block h-2.5 rounded-full bg-primary" style={{ width: `${Math.max(2, (pair.count / widest) * 100)}%` }} />
           </span>
@@ -120,7 +122,7 @@ const PairRow = ({ pair, rank, widest, total, range, open, onToggle }) => {
         </span>
         <span
           className={`text-right tabular-nums ${mostWithout ? "font-semibold text-chart-5" : "text-muted-foreground"}`}
-          title={noAnswers ? "Nobody answered the bus question" : `${number(pair.noDirectCount)} of ${number(answered)} commuters have no direct bus (they change buses, or there is no bus)`}
+          title={noAnswers ? "Nobody answered the bus question" : `${exact(pair.noDirectCount)} of ${exact(answered)} commuters have no direct bus (they change buses, or there is no bus)`}
         >
           {noAnswers ? "—" : `${number(pair.noDirectCount)} of ${number(answered)}`}
         </span>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, Repeat, Sun, Sunset } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { labelFor } from "@/features/Requirements/requirementLabels";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, exact } from "./glanceUi";
 
 // Time patterns tab (RFP 7): separate morning/evening travel bands; weekday/weekend and frequency patterns where captured.
 // Four panels, one per point. Every answer says WHERE it comes from most: the journey (From → To) and the route.
@@ -44,7 +44,7 @@ const BandChart = ({ part, section, when, range }) => {
             key={r.value}
             type="button"
             onClick={() => navigate(answersOf(part, r.value, range))}
-            title={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
+            title={`${when} · ${label(part, r.value)}: ${exact(r.count)} of ${exact(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
             className="group flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1"
           >
             <span className="text-xs font-semibold tabular-nums">{number(r.count)}</span>
@@ -75,7 +75,7 @@ const AnswerRows = ({ part, section, when, range }) => {
       title={label(part, r.value)}
       sub={whereText(r)}
       right={<MiniBar count={r.count} of={answered} widest={widest} color={PARTS[part].color} />}
-      tip={`${when} · ${label(part, r.value)}: ${number(r.count)} of ${number(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
+      tip={`${when} · ${label(part, r.value)}: ${exact(r.count)} of ${exact(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
       onClick={() => navigate(answersOf(part, r.value, range))}
     />
   ));
@@ -89,7 +89,7 @@ const TimePatternsTab = ({ data }) => {
   const topMorning = busiest(morning.rows);
   const topEvening = busiest(evening.rows);
   const count = (section, value) => section.rows.find((r) => r.value === value)?.count ?? 0;
-  const tip = (section) => `${when} · ${number(section.answered)} of ${number(data.total)} commuters answered`;
+  const tip = (section) => `${when} · ${exact(section.answered)} of ${exact(data.total)} commuters answered`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,7 +116,7 @@ const TimePatternsTab = ({ data }) => {
           icon={CalendarDays}
           tone="blue"
           title="Travel on weekdays"
-          value={number(count(travelDays, "weekdays"))}
+          value={count(travelDays, "weekdays")}
           note={`of ${number(travelDays.answered)} · ${number(count(travelDays, "weekends"))} weekends · ${number(count(travelDays, "all_days"))} all days`}
           tip={tip(travelDays)}
           onOpen={open("travelDays")}
@@ -125,7 +125,7 @@ const TimePatternsTab = ({ data }) => {
           icon={Repeat}
           tone="slate"
           title="Travel daily"
-          value={number(count(frequency, "daily"))}
+          value={count(frequency, "daily")}
           note={`of ${number(frequency.answered)} commuters`}
           tip={tip(frequency)}
           onOpen={open("frequency")}
