@@ -25,7 +25,7 @@ const Field = ({ id, label, hint, error, children }) => (
 
 const Shell = ({ title, onClose, children }) => (
   <Dialog open onOpenChange={(open) => !open && onClose()}>
-    <DialogContent className="sm:max-w-lg">
+    <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
@@ -77,10 +77,11 @@ const Buttons = ({ onClose, saving, label }) => (
   </div>
 );
 
-export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
+// A new version starts from the text in use, so only the changed lines need typing
+export const PrivacyNoticeDialog = ({ current, onClose, onSaved }) => {
   const { register, errors, submit, saving } = useSaveForm({
     schema: privacyNoticeSchema,
-    defaultValues: { version: "", text: "", textHi: "" },
+    defaultValues: { version: "", text: current?.text ?? "", textHi: current?.textHi ?? "" },
     send: addPrivacyNoticeApi,
     success: "Privacy notice version added.",
     onSaved,
@@ -93,7 +94,7 @@ export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
           <Input id="version" maxLength={20} {...register("version")} />
         </Field>
         <Field id="text" label="Notice and consent text in English" error={errors.text}>
-          <Textarea id="text" rows={6} {...register("text")} />
+          <Textarea id="text" rows={6} className="max-h-32" {...register("text")} />
         </Field>
         <Field
           id="textHi"
@@ -101,7 +102,7 @@ export const PrivacyNoticeDialog = ({ onClose, onSaved }) => {
           hint="Shown to citizens who choose Hindi on WhatsApp"
           error={errors.textHi}
         >
-          <Textarea id="textHi" lang="hi" rows={6} {...register("textHi")} />
+          <Textarea id="textHi" lang="hi" rows={6} className="max-h-32" {...register("textHi")} />
         </Field>
         <p className="text-xs text-muted-foreground">
           This version is in use as soon as you save, recorded as approved by you. It cannot be edited or removed later.
