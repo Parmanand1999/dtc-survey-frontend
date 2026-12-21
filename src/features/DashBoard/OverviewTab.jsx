@@ -5,15 +5,16 @@ import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 
 // open: the list behind the number, for the same dates (the counts match). Valid submissions mixes requirements and
 // complaints, so it has no single list.
+// counts: the hover line that says what is in the number.
 // tone: which family a number belongs to. "all" counts everything that came in; requirement and issue numbers are never mixed.
 const KPI_CARDS = [
   { key: "validSubmissions", label: "Valid submissions", icon: Inbox, tone: "all" },
-  { key: "newRequirements", label: "Completed surveys", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
-  { key: "currentRequirements", label: "Current active requirements", icon: Route, tone: "requirement", open: { page: "requirements" } },
-  { key: "updatesAndCorrections", label: "Updates / corrections", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
-  { key: "withdrawals", label: "Withdrawals", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
-  { key: "issueReports", label: "Issue reports", icon: MessageSquareWarning, tone: "issue", open: { page: "issues", tab: "all" } },
-  { key: "openIssues", label: "Open issues", icon: CircleAlert, tone: "issue", open: { page: "issues", tab: "open" } },
+  { key: "newRequirements", label: "Completed surveys", counts: "New travel surveys (first version), including ones later updated or withdrawn. Complaints not included.", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
+  { key: "currentRequirements", label: "Current active requirements", counts: "Latest version of each survey from these dates. Withdrawn and old versions not counted.", icon: Route, tone: "requirement", open: { page: "requirements" } },
+  { key: "updatesAndCorrections", label: "Updates / corrections", counts: "New versions of surveys already sent.", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
+  { key: "withdrawals", label: "Withdrawals", counts: "Surveys commuters withdrew in these dates, even if sent earlier.", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
+  { key: "issueReports", label: "Issue reports", counts: "Bus and route complaints. Kept apart from travel surveys.", icon: MessageSquareWarning, tone: "issue", open: { page: "issues", tab: "all" } },
+  { key: "openIssues", label: "Open issues", counts: "Complaints still New or Under review.", icon: CircleAlert, tone: "issue", open: { page: "issues", tab: "open" } },
 ];
 
 const TONES = {
@@ -32,15 +33,20 @@ const listLink = ({ page, ...params }, range) =>
     ? `/issues?${new URLSearchParams({ ...params, range: "custom", from: range.from, to: range.to })}`
     : `/requirements?${new URLSearchParams({ ...params, from: range.from, to: range.to })}`;
 
-const KpiCard = ({ card, value, range }) => {
+const KpiCard = ({ card, value, kpis, range }) => {
   const navigate = useNavigate();
   const tone = TONES[card.tone];
   const Icon = card.icon;
   const Box = card.open ? "button" : "div";
+  const period = `${shortDay(range.from)} – ${shortDay(range.to)}`;
+  // Valid submissions has no list of its own, so its hover text shows the three numbers it adds up
+  const tip = card.open
+    ? `${exactCount(value)} ${card.label.toLowerCase()}, ${period}\n${card.counts}\nClick to open the list.`
+    : `${exactCount(value)} valid submissions, ${period}\n${exactCount(kpis.newRequirements)} completed surveys + ${exactCount(kpis.updatesAndCorrections)} updates / corrections + ${exactCount(kpis.issueReports)} issue reports`;
   return (
     <Box
       {...(card.open && { type: "button", onClick: () => navigate(listLink(card.open, range)) })}
-      title={card.open ? `${exactCount(value)} ${card.label.toLowerCase()}, ${shortDay(range.from)} – ${shortDay(range.to)}. Click to open the list.` : `${exactCount(value)}: completed surveys, updates / corrections and issue reports together`}
+      title={tip}
       className={`flex flex-col gap-2 rounded-xl border p-3.5 text-left shadow-xs ${card.open ? "cursor-pointer transition-shadow hover:shadow-md" : ""} ${tone.card}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -209,7 +215,7 @@ const OverviewTab = ({ data }) => {
       <section aria-label="Overview" className="flex flex-col gap-2">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3">
           {KPI_CARDS.map((card) => (
-            <KpiCard key={card.key} card={card} value={kpis[card.key]} range={range} />
+            <KpiCard key={card.key} card={card} value={kpis[card.key]} kpis={kpis} range={range} />
           ))}
         </div>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
