@@ -57,8 +57,9 @@ const TABS = [
 // Only for admins (masterdata:manage)
 const IMPORT_TAB = { id: "import", label: "Import", permission: PERMISSIONS.MASTERDATA_MANAGE };
 
-// "v0" marks the development sample list added by the backend's seed script.
-const SAMPLE_VERSION = "v0";
+// Lists the portal loaded itself, not supplied by DTC (RFP 5): "v0" is the sample from the seed script, "gtfs-..." a
+// public transit feed. The warning goes away when DTC's own master data is loaded.
+const isNotFromDtc = (version) => version === "v0" || Boolean(version?.startsWith("gtfs"));
 
 // "Master data" menu page (RFP section 5). Lists for everyone; the import screen is for admins and is
 // not connected until DTC's file format is known.
@@ -75,9 +76,9 @@ const MasterDataPage = () => {
         <p className="text-xs text-muted-foreground">Bus stops, localities and routes used by the survey.</p>
       </div>
 
-      {version === SAMPLE_VERSION && (
+      {isNotFromDtc(version) && (
         <p className="rounded-lg bg-warning px-3 py-2 text-sm font-medium text-warning-foreground">
-          This is sample data, not the official DTC list. It will be replaced when DTC provides its master data.
+          This is not DTC's official list of stops and routes. It will be replaced when DTC provides its master data.
         </p>
       )}
 

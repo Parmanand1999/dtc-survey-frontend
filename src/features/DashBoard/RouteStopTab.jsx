@@ -170,7 +170,7 @@ const RouteStopTab = ({ data }) => {
           ))}
         </Panel>
 
-        <Panel title="Routes to review" tip={`${when}: a rating of ${data.reviewRule.rating}/5 or less from ${data.reviewRule.minimum}+ commuters, or ${data.reviewRule.minimum}+ complaints`} onAll={open("review")} allCount={reviewRoutes.length}>
+        <Panel title="Routes to review" extra={<span className="truncate text-xs text-muted-foreground">Commuters' feedback, not a finding</span>} tip={`${when}: a rating of ${data.reviewRule.rating}/5 or less from ${data.reviewRule.minimum}+ commuters, or ${data.reviewRule.minimum}+ complaints`} onAll={open("review")} allCount={reviewRoutes.length}>
           {review.length === 0 && <Empty text="No route needs a review in these dates." />}
           {review.map((r) => (
             <Row
