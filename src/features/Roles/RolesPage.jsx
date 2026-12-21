@@ -140,7 +140,6 @@ const RolesPage = () => {
               <TableRow key={permission.key}>
                 <TableCell>
                   <span className="font-semibold">{permission.label}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{permission.key}</span>
                 </TableCell>
                 {roles.map((role) => {
                   const locked = LOCKED[role.key] === permission.key;

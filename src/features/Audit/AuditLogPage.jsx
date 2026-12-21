@@ -3,11 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import ExportMenu from "@/components/common/ExportMenu";
+import { DateField } from "@/components/common/ListFilters";
 import { downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import { exportAuditLogsApi, listAuditLogsApi } from "@/Services/auditService";
 import { listUsersApi } from "@/Services/userService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
+import { exactCount } from "@/utils/formatNumber";
 
 const CATEGORIES = [
   { value: "", label: "All actions" },
@@ -27,6 +29,7 @@ const PERIODS = [
   { value: "7", label: "Last 7 days" },
   { value: "30", label: "Last 30 days" },
   { value: "", label: "All dates" },
+  { value: "custom", label: "Custom range" },
 ];
 
 // "YYYY-MM-DD" of the Indian calendar day `daysAgo` days back (the backend filters by Indian days).
@@ -76,6 +79,7 @@ const AuditLogPage = () => {
   const [params] = useSearchParams();
   const [category, setCategory] = useState(() => (CATEGORIES.some((c) => c.value === params.get("category")) ? params.get("category") : ""));
   const [period, setPeriod] = useState(() => (PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "7"));
+  const [custom, setCustom] = useState({ from: "", to: "" }); // the days of "Custom range"
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ pageIndex: 1, pageSize: 20 });
   const [result, setResult] = useState({ key: null, entries: [], total: 0 });
@@ -84,7 +88,8 @@ const AuditLogPage = () => {
   const filters = {
     userId: userId || undefined,
     category: category || undefined,
-    from: period ? istDay(Number(period) - 1) : undefined,
+    from: period === "custom" ? custom.from || undefined : period ? istDay(Number(period) - 1) : undefined,
+    to: period === "custom" ? custom.to || undefined : undefined,
   };
 
   // One text that describes the wanted list. While the answer we hold is for another one, we are loading.
@@ -121,6 +126,8 @@ const AuditLogPage = () => {
     setPagination((p) => ({ ...p, pageIndex: 1 }));
   };
 
+  const changeDay = change((day) => setCustom((c) => ({ ...c, ...day })));
+
   const onExport = async (format) => {
     setExporting(true);
     try {
@@ -140,7 +147,17 @@ const AuditLogPage = () => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Read-only. Entries cannot be edited or deleted.</p>
+        <div>
+          <h2 className="text-base font-semibold">
+            Audit log{" "}
+            {result.key === requestKey && (
+              <span className="text-sm font-medium text-muted-foreground">
+                {exactCount(result.total)} {result.total === 1 ? "entry" : "entries"}
+              </span>
+            )}
+          </h2>
+          <p className="text-xs text-muted-foreground">Read-only. Entries cannot be edited or deleted.</p>
+        </div>
         <ExportMenu formats={["xlsx", "csv"]} onExport={onExport} loading={exporting} label="Export log" />
       </div>
 
@@ -153,6 +170,12 @@ const AuditLogPage = () => {
         />
         <FilterSelect label="Action" value={category} onChange={change(setCategory)} options={CATEGORIES} />
         <FilterSelect label="Dates" value={period} onChange={change(setPeriod)} options={PERIODS} />
+        {period === "custom" && (
+          <>
+            <DateField label="From" value={custom.from} max={custom.to || undefined} onChange={(from) => changeDay({ from })} />
+            <DateField label="To" value={custom.to} min={custom.from || undefined} onChange={(to) => changeDay({ to })} />
+          </>
+        )}
       </div>
 
       <DataTable
