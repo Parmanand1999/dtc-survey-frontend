@@ -7,6 +7,7 @@ import { getRequirementApi, revealRequirementPhoneApi } from "@/Services/require
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
 import RevealPhone from "@/components/common/RevealPhone";
+import OriginalAnswers from "@/components/common/OriginalAnswers";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
 import AnswerGroups from "./AnswerGroups";
 import VersionHistory from "./VersionHistory";
@@ -113,6 +114,7 @@ const RequirementDetailPage = () => {
         <span className="text-xs text-muted-foreground">
           Version {requirement.version} of {requirement.latestVersion} · Survey ID {requirement.surveyId} · {labelFor("language", requirement.language)}
         </span>
+        <OriginalAnswers key={requirement.version} answers={requirement.originalAnswers} language={requirement.language} />
       </div>
 
       <RecordNotices requirement={requirement} newest={newest} onOpenNewest={() => openVersion(requirement.latestVersion, requirement.latestVersion)} />

@@ -6,6 +6,7 @@ import DetailSkeleton from "@/components/common/DetailSkeleton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import RevealPhone from "@/components/common/RevealPhone";
+import OriginalAnswers from "@/components/common/OriginalAnswers";
 import { PERMISSIONS } from "@/constants/permissions";
 import useAuth from "@/hooks/useAuth";
 import { getIssueApi, revealIssuePhoneApi, updateIssueStatusApi } from "@/Services/issueService";
@@ -155,6 +156,7 @@ const IssueDetailPage = () => {
         <span className="text-xs text-muted-foreground">
           Survey ID {issue.surveyId} · {labelFor("language", issue.language)}
         </span>
+        <OriginalAnswers key={issue.issueId} answers={issue.originalAnswers} language={issue.language} />
       </div>
 
       {issue.needsReview && (
