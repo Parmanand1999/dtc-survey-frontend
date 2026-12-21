@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import useAuthStore from "@/store/useAuthStore";
 import { getMeApi } from "@/Services/authService";
 import { SIDEBAR_NAV_ITEMS } from "@/constants/routes";
@@ -61,13 +61,15 @@ export default function MainLayout() {
               </h1>
             </div>
 
-            {/* First letter of the user's name */}
-            <div
-              className="w-9 h-9 rounded-full bg-[#818cf8] text-white font-bold flex items-center justify-center text-sm shadow-xs"
-              title={user?.name}
+            {/* First letter of the user's name; opens My Profile */}
+            <Link
+              to="/profile"
+              aria-label="My profile"
+              title={`${user?.name ?? ""} · My profile`}
+              className="w-9 h-9 rounded-full bg-[#818cf8] text-white font-bold flex items-center justify-center text-sm shadow-xs hover:ring-2 hover:ring-[#818cf8]/40 focus-visible:ring-2 focus-visible:ring-[#818cf8]"
             >
               {user?.name?.charAt(0).toUpperCase()}
-            </div>
+            </Link>
           </header>
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-4 bg-[#f8fafc]">
