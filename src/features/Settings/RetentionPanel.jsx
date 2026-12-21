@@ -9,13 +9,14 @@ import { Input } from "@/components/ui/input";
 import { deletionRunColumns } from "@/components/common/TableComponents/TablefieldsColumns";
 import { getSettingsApi, listDeletionRunsApi, updateSettingsApi } from "@/Services/settingsService";
 import { getErrorDetails, getErrorMessage } from "@/utils/apiError";
+import { formatCount } from "@/utils/formatNumber";
 import { buildRetentionChanges, retentionSchema } from "./retentionSchemas";
 import { DeletionRunDialog } from "./RetentionDialogs";
 import { usePagedList } from "./usePagedList";
 
 const PERIODS = [
-  { name: "surveyDays", label: "Survey records are kept for (days)" },
-  { name: "logDays", label: "Audit, export and incident logs are kept for (days)" },
+  { name: "surveyDays", label: "Survey records (days)" },
+  { name: "logDays", label: "Audit, export and incident logs (days)" },
 ];
 
 const RetentionPeriods = () => {
@@ -79,24 +80,20 @@ const RetentionPeriods = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-      <h3 className="text-sm font-semibold">Retention period</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PERIODS.map(({ name, label }) => (
-          <div key={name} className="space-y-1">
-            <label htmlFor={name} className="block text-xs font-semibold text-muted-foreground">
-              {label}
-            </label>
-            <Input id={name} inputMode="numeric" className="w-32" disabled={!saved || saving} {...register(name)} />
-            {errors[name] && <p className="text-xs font-medium text-destructive">{errors[name].message}</p>}
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-end">
-        <CustomButton type="submit" loading={saving} disabled={!saved || !isDirty}>
-          Save periods
-        </CustomButton>
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-wrap items-start gap-4 rounded-xl border border-input bg-card p-4 shadow-xs">
+      <h3 className="w-full text-sm font-semibold">Keep data for</h3>
+      {PERIODS.map(({ name, label }) => (
+        <div key={name} className="space-y-1">
+          <label htmlFor={name} className="block text-xs font-semibold text-muted-foreground">
+            {label}
+          </label>
+          <Input id={name} inputMode="numeric" className="h-9 w-32" disabled={!saved || saving} {...register(name)} />
+          {errors[name] && <p className="text-xs font-medium text-destructive">{errors[name].message}</p>}
+        </div>
+      ))}
+      <CustomButton type="submit" loading={saving} disabled={!saved || !isDirty} className="mt-5">
+        Save
+      </CustomButton>
     </form>
   );
 };
@@ -108,19 +105,17 @@ const RetentionPanel = () => {
   const [adding, setAdding] = useState(false); // the "record a deletion" form
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="max-w-2xl text-sm text-muted-foreground">
-        What DTC has approved about keeping and removing data. The portal never deletes anything by itself.
-      </p>
-
+    <div className="flex flex-col gap-4">
       <RetentionPeriods />
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold">Deletion runs and certificates</h3>
-            <p className="text-xs text-muted-foreground">Records of data that was deleted. Times are Indian time.</p>
-          </div>
+      <section className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-semibold" title="Records of data that was deleted, with the certificate number. Times are Indian time.">
+            Deletion records{" "}
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+              {runs.loading ? "Loading…" : `${formatCount(runs.total)} ${runs.total === 1 ? "record" : "records"}`}
+            </span>
+          </h3>
           <CustomButton onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" /> Record deletion
           </CustomButton>

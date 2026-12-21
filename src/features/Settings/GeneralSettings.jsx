@@ -3,6 +3,8 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getSettingsApi, updateSettingsApi } from "@/Services/settingsService";
+import { getDashboardDataQualityApi } from "@/Services/dashboardService";
+import { formatDate } from "@/utils/formatDate";
 import { getErrorMessage } from "@/utils/apiError";
 
 // The "General" tab of the Settings screen (the tab bar and heading are in SettingsPage).
@@ -14,6 +16,7 @@ const GeneralSettings = () => {
   const [days, setDays] = useState("");
   const [saving, setSaving] = useState(false);
   const [fieldError, setFieldError] = useState("");
+  const [master, setMaster] = useState(null); // when the master data last changed, so the number can be judged
 
   useEffect(() => {
     let ignore = false;
@@ -31,6 +34,10 @@ const GeneralSettings = () => {
         setLoadFailed(true);
         setLoading(false);
       });
+
+    getDashboardDataQualityApi()
+      .then((res) => !ignore && setMaster(res.data.data.masterData))
+      .catch(() => {}); // the setting still works without this line
 
     return () => {
       ignore = true;
@@ -72,40 +79,34 @@ const GeneralSettings = () => {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <section className="flex max-w-xl flex-col gap-4 rounded-xl border bg-card p-4" aria-labelledby="general-heading">
-        <h3 id="general-heading" className="text-sm font-semibold">
-          General
-        </h3>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="staleAfterDays" className="text-sm font-semibold">
-            Master data is stale after (days)
-          </label>
-          <p className="text-xs text-muted-foreground">
-            The Data quality tab of the Dashboard shows a warning when no stop or route was added or changed for this many
-            days. Allowed: 1 to 365.
-          </p>
-          <Input
-            id="staleAfterDays"
-            type="number"
-            min={1}
-            max={365}
-            step={1}
-            value={days}
-            onChange={(e) => setDays(e.target.value)}
-            disabled={saving}
-            className="w-32"
-          />
-          {fieldError && <p className="text-xs text-destructive">{fieldError}</p>}
-        </div>
-      </section>
-
-      <div className="flex max-w-xl justify-end">
+    <form onSubmit={onSubmit} className="flex max-w-xl flex-col gap-2 rounded-xl border border-input bg-card p-4 shadow-xs">
+      <label htmlFor="staleAfterDays" className="text-sm font-semibold">
+        Warn when the master data is older than (days)
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          id="staleAfterDays"
+          type="number"
+          min={1}
+          max={365}
+          step={1}
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+          disabled={saving}
+          className="h-9 w-28"
+        />
         <Button type="submit" disabled={saving || !hasChanges}>
-          {saving ? "Saving…" : "Save settings"}
+          {saving ? "Saving…" : "Save"}
         </Button>
       </div>
+      {fieldError && <p className="text-xs text-destructive">{fieldError}</p>}
+      {master?.lastChangedAt && (
+        <p className="text-xs text-muted-foreground">
+          Master data last changed on <strong className="text-foreground">{formatDate(master.lastChangedAt, "d MMM yyyy")}</strong> (
+          {master.daysOld === 0 ? "today" : `${master.daysOld} ${master.daysOld === 1 ? "day" : "days"} ago`})
+          {master.stale ? <span className="font-semibold text-amber-700"> · The warning is showing now</span> : null}
+        </p>
+      )}
     </form>
   );
 };
