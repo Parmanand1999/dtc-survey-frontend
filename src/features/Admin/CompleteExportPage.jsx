@@ -10,8 +10,13 @@ const FILES = [
   ["Issues", "every complaint"],
   ["Issue status history", "who changed a status, why and when"],
   ["Review decisions", "answers that could not be matched"],
+  ["Original answers", "what commuters answered, in Hindi or English"],
   ["Audit log", "who did what and when"],
   ["Incidents and tickets", "the incident log and support tickets"],
+  ["Privacy notices", "every approved version, English and Hindi"],
+  ["Deletion records", "what old data was deleted, and who approved"],
+  ["Officers and roles", "who can sign in and what each role can do"],
+  ["Settings", "how long records are kept"],
 ];
 
 // With a file download, an error comes back as a Blob: read the message out of it
