@@ -3,16 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import ExportMenu from "@/components/common/ExportMenu";
-import { DateField } from "@/components/common/ListFilters";
+import { DateField, FilterSelect } from "@/components/common/ListFilters";
 import { downloadErrorMessage, saveFile } from "@/utils/downloadFile";
 import { exportAuditLogsApi, listAuditLogsApi } from "@/Services/auditService";
 import { listUsersApi } from "@/Services/userService";
 import { getErrorMessage } from "@/utils/apiError";
 import { formatIst } from "@/utils/formatDate";
-import { exactCount } from "@/utils/formatNumber";
+import { formatCount } from "@/utils/formatNumber";
 
 const CATEGORIES = [
-  { value: "", label: "All actions" },
   { value: "sign_in", label: "Sign-in" },
   { value: "export", label: "Export" },
   { value: "user_changes", label: "User changes" },
@@ -55,23 +54,6 @@ const columns = [
     cell: ({ row }) => <span className="font-mono text-xs">{row.original.ip ?? "—"}</span>,
   },
 ];
-
-const FilterSelect = ({ label, value, onChange, options }) => (
-  <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-    {label}
-    <select
-      className="h-9 min-w-40 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  </label>
-);
 
 const AuditLogPage = () => {
   const [userId, setUserId] = useState("");
@@ -145,35 +127,37 @@ const AuditLogPage = () => {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">
-            Audit log{" "}
-            {result.key === requestKey && (
-              <span className="text-sm font-medium text-muted-foreground">
-                {exactCount(result.total)} {result.total === 1 ? "entry" : "entries"}
-              </span>
-            )}
-          </h2>
-          <p className="text-xs text-muted-foreground">Read-only. Entries cannot be edited or deleted.</p>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">
+          Audit log{" "}
+          <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+            {result.key === requestKey ? `${formatCount(result.total)} ${result.total === 1 ? "entry" : "entries"}` : "Loading…"}
+          </span>
+        </h2>
         <ExportMenu formats={["xlsx", "csv"]} onExport={onExport} loading={exporting} label="Export log" />
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <FilterSelect
-          label="User"
-          value={userId}
-          onChange={change(setUserId)}
-          options={[{ value: "", label: "All users" }, ...users.map((u) => ({ value: u.userId, label: u.name }))]}
-        />
-        <FilterSelect label="Action" value={category} onChange={change(setCategory)} options={CATEGORIES} />
-        <FilterSelect label="Dates" value={period} onChange={change(setPeriod)} options={PERIODS} />
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterSelect hideLabel label="User" value={userId} options={users.map((u) => ({ value: u.userId, label: u.name }))} onChange={change(setUserId)} />
+        <FilterSelect hideLabel label="Action" value={category} options={CATEGORIES} onChange={change(setCategory)} />
+        <select
+          aria-label="Dates"
+          className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm"
+          value={period}
+          onChange={(e) => change(setPeriod)(e.target.value)}
+        >
+          {PERIODS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
         {period === "custom" && (
           <>
-            <DateField label="From" value={custom.from} max={custom.to || undefined} onChange={(from) => changeDay({ from })} />
-            <DateField label="To" value={custom.to} min={custom.from || undefined} onChange={(to) => changeDay({ to })} />
+            <DateField hideLabel label="From" value={custom.from} max={custom.to || undefined} onChange={(from) => changeDay({ from })} />
+            <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
+            <DateField hideLabel label="To" value={custom.to} min={custom.from || undefined} onChange={(to) => changeDay({ to })} />
           </>
         )}
       </div>
@@ -185,6 +169,7 @@ const AuditLogPage = () => {
         loading={result.key !== requestKey}
         pagination={pagination}
         setPagination={setPagination}
+        maxHeight="max(420px, calc(100vh - 330px))"
       />
     </div>
   );

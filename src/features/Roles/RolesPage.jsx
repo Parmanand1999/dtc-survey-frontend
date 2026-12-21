@@ -100,13 +100,10 @@ const RolesPage = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">Roles and permissions</h2>
-          <p className="text-xs text-muted-foreground">
-            Switch a permission on or off for a role, then press Save. It takes effect at once for everyone with that role; a person who
-            is signed in sees their menu change when they reload the page.
-          </p>
+          <p className="text-xs text-muted-foreground">Switch on or off, then press Save.</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -124,7 +121,7 @@ const RolesPage = () => {
       </div>
 
       <div className="rounded-xl border bg-card">
-        <Table>
+        <Table className="[&_td]:py-1.5 [&_th]:h-9">
           <TableHeader>
             <TableRow>
               <TableHead>Permission</TableHead>

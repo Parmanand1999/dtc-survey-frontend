@@ -6,13 +6,12 @@ import { downloadCompleteExportApi } from "@/Services/exportService";
 import { getErrorMessage } from "@/utils/apiError";
 
 const FILES = [
-  ["requirements.csv", "every version of every travel requirement: current, superseded, corrected and withdrawn"],
-  ["issues.csv", "every issue report"],
-  ["issue_status_history.csv", "each status change of an issue, with who, why and when"],
-  ["review_decisions.csv", "what officers decided about answers that could not be matched"],
-  ["audit_log.csv", "who did what and when, including every export"],
-  ["incidents.csv and tickets.csv", "the incident log and the support tickets"],
-  ["README.txt", "what each file holds, and the counts"],
+  ["Travel requirements", "every version, also old and withdrawn ones"],
+  ["Issues", "every complaint"],
+  ["Issue status history", "who changed a status, why and when"],
+  ["Review decisions", "answers that could not be matched"],
+  ["Audit log", "who did what and when"],
+  ["Incidents and tickets", "the incident log and support tickets"],
 ];
 
 // With a file download, an error comes back as a Blob: read the message out of it
@@ -54,35 +53,36 @@ const CompleteExportPage = () => {
   };
 
   return (
-    <section className="flex max-w-3xl flex-col gap-3 rounded-xl border border-input bg-card p-5">
-      <h2 className="text-base font-semibold">Complete data export</h2>
-      <p className="text-sm">
-        All submissions with every version, the issue reports and the logs, in an open format (CSV files in one ZIP),
-        for DTC at any time and at the end of the contract.
-      </p>
-      <ul className="list-disc pl-5 text-sm text-muted-foreground">
-        {FILES.map(([name, what]) => (
-          <li key={name}>
-            <span className="font-mono text-xs font-semibold text-foreground">{name}</span>: {what}
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-muted-foreground">
-        Mobile numbers stay hidden. What citizens wrote in their own words (comments, issue descriptions) is included.
-        Times are in UTC.
-      </p>
-      <div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">
+          Complete data export <span className="text-sm font-semibold text-muted-foreground">one ZIP of CSV files</span>
+        </h2>
         <CustomButton onClick={onExport} loading={exporting}>
           <Download className="h-4 w-4" /> Start complete export
         </CustomButton>
       </div>
+
       {doneFile && (
-        <div className="rounded-lg bg-success px-3 py-2 text-sm text-success-foreground">
+        <div role="status" className="rounded-lg bg-success px-3 py-2 text-sm text-success-foreground">
           {doneFile} was downloaded. The export is recorded in the audit log.
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Admin only.</p>
-    </section>
+
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {FILES.map(([name, what]) => (
+          <li key={name} className="rounded-xl border border-input bg-card px-3 py-2.5 shadow-xs">
+            <span className="block text-sm font-semibold">{name}</span>
+            <span className="block text-xs text-muted-foreground">{what}</span>
+          </li>
+        ))}
+      </ul>
+
+      <p className="text-xs text-muted-foreground">
+        Mobile numbers stay hidden. What commuters wrote in their own words is included. Times are in UTC. A README file lists the
+        counts.
+      </p>
+    </div>
   );
 };
 

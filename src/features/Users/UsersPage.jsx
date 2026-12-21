@@ -3,7 +3,8 @@ import { toast } from "react-toastify";
 import { UserPlus } from "lucide-react";
 import DataTable from "@/components/common/TableComponents/DataTable";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
-import CustomSearch from "@/components/common/CustomSearch";
+import { FilterSelect } from "@/components/common/ListFilters";
+import { Input } from "@/components/ui/input";
 import CustomButton from "@/components/common/Buttons/CustomButton";
 import useDebounce from "@/hooks/useDebounceHook";
 import useAuthStore from "@/store/useAuthStore";
@@ -11,6 +12,7 @@ import { ROLE_OPTIONS } from "@/constants/roles";
 import { listUsersApi, resendInviteApi, unlockUserApi, updateUserStatusApi } from "@/Services/userService";
 import { getMeApi } from "@/Services/authService";
 import { getErrorMessage } from "@/utils/apiError";
+import { formatCount } from "@/utils/formatNumber";
 import {
   USER_ACTION_LABELS,
   USER_STATUS,
@@ -42,8 +44,6 @@ const ACTIONS = {
     done: (data) => (data.inviteSent ? "Invitation sent." : null),
   },
 };
-
-const selectClass = "h-9 rounded-lg border border-input bg-card px-2 text-xs";
 
 const UsersPage = () => {
   const selfId = useAuthStore((state) => state.user?.userId);
@@ -127,52 +127,51 @@ const UsersPage = () => {
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <CustomSearch
-          className="max-w-xs"
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">
+          Officers{" "}
+          <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+            {result.key === requestKey ? `${formatCount(result.total)} ${result.total === 1 ? "account" : "accounts"}` : "Loading…"}
+          </span>
+        </h2>
+        <CustomButton onClick={() => setEditor({ user: null })}>
+          <UserPlus className="h-4 w-4" /> Add officer
+        </CustomButton>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="search"
+          aria-label="Search"
+          className="h-9 w-72 bg-card"
           placeholder="Search name or email"
-          searchQuery={search}
-          setSearchQuery={(value) => {
-            setSearch(value.slice(0, 100));
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value.slice(0, 100));
             toFirstPage();
           }}
         />
-        <select
-          aria-label="Filter by role"
-          className={selectClass}
+        <FilterSelect
+          hideLabel
+          label="Role"
           value={role}
-          onChange={(e) => {
-            setRole(e.target.value);
+          options={ROLE_OPTIONS}
+          onChange={(value) => {
+            setRole(value);
             toFirstPage();
           }}
-        >
-          <option value="">All roles</option>
-          {ROLE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by status"
-          className={selectClass}
+        />
+        <FilterSelect
+          hideLabel
+          label="Status"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
+          options={Object.entries(USER_STATUS).map(([value, { label }]) => ({ value, label }))}
+          onChange={(value) => {
+            setStatus(value);
             toFirstPage();
           }}
-        >
-          <option value="">All statuses</option>
-          {Object.entries(USER_STATUS).map(([value, { label }]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <CustomButton className="ml-auto" onClick={() => setEditor({ user: null })}>
-          <UserPlus className="h-4 w-4" /> Add officer
-        </CustomButton>
+        />
       </div>
 
       <DataTable
@@ -182,6 +181,7 @@ const UsersPage = () => {
         loading={result.key !== requestKey}
         pagination={pagination}
         setPagination={setPagination}
+        maxHeight="max(420px, calc(100vh - 330px))"
       />
 
       {editor && (
