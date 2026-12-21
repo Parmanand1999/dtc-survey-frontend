@@ -7,6 +7,8 @@ import { markRefreshed } from "@/utils/sessionActivity";
 // The "/api/v1" prefix lives only here, so service files just write "/auth/login".
 const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1`;
 const TIMEOUT = Number(import.meta.env.VITE_TIMEOUT) || 15000;
+// A free ngrok address answers a browser with a warning page instead of the API, unless this header is sent
+const NGROK_HEADERS = BASE_URL.includes(".ngrok") ? { "ngrok-skip-browser-warning": "true" } : {};
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
@@ -17,6 +19,7 @@ const axiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
+    ...NGROK_HEADERS,
   },
 });
 
@@ -26,7 +29,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // POST /auth/refresh with plain axios (not axiosInstance), so its own 401 can never start another refresh.
 // The browser sends the refresh cookie and stores the new cookies by itself.
-const callRefresh = () => axios.post(`${BASE_URL}/auth/refresh`, null, { withCredentials: true });
+const callRefresh = () => axios.post(`${BASE_URL}/auth/refresh`, null, { withCredentials: true, headers: NGROK_HEADERS });
 
 // Backend rule: if two refreshes race (e.g. two tabs), one gets INVALID_REFRESH_TOKEN although the
 // session is fine. Wait 1 second (the winner's new cookie arrives) and try once more.
