@@ -26,6 +26,7 @@ import OverviewTab from "./OverviewTab";
 import RatingsIssuesTab from "./RatingsIssuesTab";
 import ReportsTab from "./ReportsTab";
 import RouteStopTab from "./RouteStopTab";
+import Suggestions from "./Suggestions";
 import TimePatternsTab from "./TimePatternsTab";
 import { DEFAULT_TOP, TOP_CHOICES } from "./dashboardUi";
 import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
@@ -242,6 +243,7 @@ const DashBoard = () => {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
 
+        <div className="flex flex-wrap items-center gap-2">
         {!tab.ownRange && (
           <form aria-label="Filters" className="flex flex-wrap items-center gap-2" onSubmit={(e) => e.preventDefault()}>
             <label className="flex flex-col text-xs font-semibold text-muted-foreground">
@@ -275,6 +277,8 @@ const DashBoard = () => {
             </Button>
           </form>
         )}
+          <Suggestions from={from} to={to} />
+        </div>
         </div>
         <p role="status" className="text-xs text-muted-foreground" title="The open tab loads again every minute while this page is on screen">
           {statusLine.join(" · ")}

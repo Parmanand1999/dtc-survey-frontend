@@ -5,8 +5,11 @@ import axiosInstance from "@/lib/axiosInstance";
 // Every tab takes { from?, to? } (IST days, "YYYY-MM-DD"). Left out: the last 30 days ending today.
 
 // -> { range, lastUpdated, kpis: { validSubmissions, newRequirements, currentRequirements, updatesAndCorrections,
-//        withdrawals, issueReports, openIssues }, trend: [{ date, count }] (14 days), suggestions: [...] }
+//        withdrawals, issueReports, openIssues }, trend: [{ date, count }] (14 days) }
 export const getDashboardOverviewApi = (params) => getData("/dashboard/overview", params);
+
+// Data-driven suggestions -> { range, minimum, suggestions: [{ type: "connectivity"|"frequency"|"schedule"|"route"|"demand", ...numbers }] }
+export const getDashboardSuggestionsApi = (params) => getData("/dashboard/suggestions", params);
 
 // -> { range, lastUpdated, total, morning, evening, travelDays, frequency }; each { answered, notGiven, rows: [{ value, count, topJourney, topRoute }] }
 //    each list is [{ value (answer code, null = not answered), count, share }]; bands come in clock order
