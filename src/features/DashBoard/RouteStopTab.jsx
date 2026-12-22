@@ -125,8 +125,8 @@ const RouteStopTab = ({ data }) => {
           tone="slate"
           title="Not in DTC's list"
           value={unlisted.placeCount + unlisted.routeCount}
-          note={`${plural(unlisted.placeCount, "place", "places")} · ${plural(unlisted.routeCount, "route", "routes")}`}
-          tip="Places and route numbers commuters typed that DTC's list does not have. They wait in the Review queue now."
+          note={`${plural(unlisted.placeCount, "place", "places")} · ${plural(unlisted.routeCount, "route", "routes")} · waiting now`}
+          tip={`Different places and route numbers commuters typed that DTC's list does not have, waiting in the Review queue now (not only these dates): ${exactPlural(unlisted.waiting.places + unlisted.waiting.routes, "answer", "answers")} in all`}
           onOpen={open("unlisted")}
         />
       </div>
@@ -231,10 +231,10 @@ const RouteStopTab = ({ data }) => {
         </ul>
         <span className="flex flex-wrap items-center gap-2">
           <Link to="/review?category=stop" className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
-            Match places ({number(unlisted.waiting.places)}) <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            Match places ({number(unlisted.waiting.places)} waiting) <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <Link to="/review?category=route" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input px-3 text-xs font-semibold hover:bg-muted">
-            Match routes ({number(unlisted.waiting.routes)}) <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            Match routes ({number(unlisted.waiting.routes)} waiting) <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <button type="button" onClick={open("unlisted")} className={`cursor-pointer ${LINK}`}>
             View all <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -258,9 +258,9 @@ const reasonTip = (c) =>
     ? `most on route ${routeText(c.where)} (${exact(c.where.count)})${c.where.place ? `; of these, ${exact(c.where.place.count)} at ${c.where.place.name}` : ""}`
     : "no route given";
 
-// Short, for the page: "Route 534 · 3 at Dwarka Mor"
+// Short, for the page: "Most on route 534 (4) · at Dwarka Mor (3)"
 const reasonWhereShort = (c) =>
-  c.where ? [`Route ${c.where.route}`, c.where.place && `${number(c.where.place.count)} at ${c.where.place.name}`].filter(Boolean).join(" · ") : "No route given";
+  c.where ? [`Most on route ${c.where.route} (${number(c.where.count)})`, c.where.place && `at ${c.where.place.name} (${number(c.where.place.count)})`].filter(Boolean).join(" · ") : "No route given";
 
 // ---------- "View all": the full list in a side sheet ----------
 
@@ -414,6 +414,9 @@ const RoutesAll = ({ d, openRoute, searching }) => {
   const widestCount = Math.max(1, ...d.routes.map((r) => r.count));
   return (
     <>
+      <p className="mb-2 text-xs text-muted-foreground">
+        {number(d.routeSummary.withRoute)} of {number(d.total)} commuters named a route · {number(d.routeSummary.routeNotKnown)} did not
+      </p>
       <Showing shown={d.routes.length} of={d.routeSummary.matchingRoutes} />
       <ul className={LIST}>
         {d.routes.map((r) => (
@@ -636,10 +639,10 @@ const UnlistedAll = ({ d }) => {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         <Link to="/review?category=stop" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
-          Match places ({number(unlisted.waiting.places)}) <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Match places ({number(unlisted.waiting.places)} waiting) <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
         <Link to="/review?category=route" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-input px-3 text-sm font-semibold hover:bg-muted">
-          Match routes ({number(unlisted.waiting.routes)}) <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Match routes ({number(unlisted.waiting.routes)} waiting) <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
       <div>
