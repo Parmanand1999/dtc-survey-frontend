@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { categoryLabel } from "@/features/Issues/issueLabels";
+import { Empty, LINK, MiniBar, Panel, Row, RouteName, dates, exact as exactN, routeText } from "./glanceUi";
 import { CircleAlert, ClipboardCheck, Inbox, MessageSquareWarning, PencilLine, Route, Undo2 } from "lucide-react";
 import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 
@@ -206,7 +210,144 @@ const TrendChart = ({ data }) => {
   );
 };
 
-// Overview tab: the main numbers and the daily chart.
+// ---------- The CEO's two questions: which routes need more buses, which get the most complaints ----------
+// Feedback signals from commuters, never a verdict on a route (RFP 7). Every number opens the records behind it.
+
+const TOP = 5;
+const q = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
+const askedLink = (route, range) => `/requirements?${q({ route, improvement: "more_frequency", from: range.from, to: range.to })}`;
+const issuesLink = (range, params) => `/issues?${q({ ...params, range: "custom", from: range.from, to: range.to })}`;
+const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
+// "Late bus 3 · Overcrowding 2"
+const reasonsText = (reasons) => reasons.map((r) => `${categoryLabel(r.category)} ${formatCount(r.count)}`).join(" · ");
+const busText = (r) => [r.asked && plural(r.asked, "commuter asked", "commuters asked"), r.overcrowding && plural(r.overcrowding, "overcrowding complaint", "overcrowding complaints")].filter(Boolean).join(" · ");
+
+const RoutePanels = ({ routes, range }) => {
+  const [sheet, setSheet] = useState(null); // "buses" or "complaints"
+  const when = dates(range);
+  const buses = routes.moreBuses.rows.slice(0, TOP);
+  const complaints = routes.mostComplaints.rows.slice(0, TOP);
+  const widest = (rows, key) => Math.max(1, ...rows.map((r) => r[key]));
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel
+        title="Routes where commuters ask for more buses"
+        tip={`${when}: commuters who chose "more frequent buses" for a route, plus overcrowding complaints on it. A signal from commuters, not a decision.`}
+        onAll={() => setSheet("buses")}
+        allCount={routes.moreBuses.routes}
+      >
+        {buses.length === 0 && <Empty text="Nobody asked for more buses on a route in these dates." />}
+        {buses.map((r) => (
+          <Row
+            key={r.route}
+            title={<RouteName route={r} />}
+            sub={busText(r)}
+            right={<MiniBar count={r.total} widest={widest(buses, "total")} color="bg-chart-1" />}
+            tip={`${when}: route ${routeText(r)}. ${exactN(r.asked)} commuters asked for more frequent buses, ${exactN(r.overcrowding)} overcrowding complaints. Click to see them.`}
+            onClick={() => setSheet("buses")}
+          />
+        ))}
+      </Panel>
+      <Panel
+        title="Routes with most complaints"
+        tip={`${when}: complaints on each route, all reasons. ${exactN(routes.mostComplaints.noRoute)} of ${exactN(routes.mostComplaints.total)} complaints named no route.`}
+        onAll={() => setSheet("complaints")}
+        allCount={routes.mostComplaints.routes}
+      >
+        {complaints.length === 0 && <Empty text="No complaint named a route in these dates." />}
+        {complaints.map((r) => (
+          <Row
+            key={r.route}
+            title={<RouteName route={r} />}
+            sub={reasonsText(r.reasons)}
+            right={<MiniBar count={r.count} of={routes.mostComplaints.total} widest={widest(complaints, "count")} color="bg-destructive/70" />}
+            tip={`${when}: route ${routeText(r)}, ${exactN(r.count)} of ${exactN(routes.mostComplaints.total)} complaints (${reasonsText(r.reasons)}). Click to see them.`}
+            onClick={() => setSheet("complaints")}
+          />
+        ))}
+      </Panel>
+      <Sheet open={Boolean(sheet)} onOpenChange={(isOpen) => !isOpen && setSheet(null)}>
+        <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
+          {sheet && <RouteSheet kind={sheet} routes={routes} range={range} when={when} />}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+};
+
+const RouteSheet = ({ kind, routes, range, when }) => {
+  const buses = kind === "buses";
+  const list = buses ? routes.moreBuses : routes.mostComplaints;
+  const rows = list.rows;
+  const widest = Math.max(1, ...rows.map((r) => (buses ? r.total : r.count)));
+  return (
+    <>
+      <SheetHeader className="border-b border-input/60 pr-12">
+        <SheetTitle className="text-base font-semibold">{buses ? "Routes where commuters ask for more buses" : "Routes with most complaints"}</SheetTitle>
+        <SheetDescription>{when}</SheetDescription>
+      </SheetHeader>
+      <div className="flex-1 overflow-y-auto p-4">
+        <p className="mb-2 text-xs text-muted-foreground">
+          {buses
+            ? `A signal from commuters, not a decision. ${plural(routes.moreBuses.askedNoRoute, "commuter", "commuters")} asked for more buses without naming a route.`
+            : `${formatCount(list.total)} complaints · ${formatCount(list.noRoute)} named no route`}
+          {rows.length < list.routes && ` · showing ${formatCount(rows.length)} of ${formatCount(list.routes)} routes`}
+        </p>
+        {rows.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">Nothing in these dates.</p>
+        ) : (
+          <ul className="divide-y divide-input/60 rounded-lg border border-input">
+            {rows.map((r) => (
+              <li key={r.route} className="flex flex-col gap-1 px-3 py-2">
+                <span className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
+                  <span className="min-w-0 text-sm">
+                    <RouteName route={r} />
+                  </span>
+                  <MiniBar count={buses ? r.total : r.count} of={buses ? null : list.total} widest={widest} color={buses ? "bg-chart-1" : "bg-destructive/70"} />
+                </span>
+                <span className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs">
+                  {buses ? (
+                    <>
+                      {r.asked > 0 && (
+                        <Link to={askedLink(r.route, range)} className={LINK}>
+                          {r.asked === 1 ? "See the commuter who asked" : `See the ${formatCount(r.asked)} commuters who asked`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      )}
+                      {r.overcrowding > 0 && (
+                        <Link to={issuesLink(range, { route: r.route, category: "overcrowding" })} className={LINK}>
+                          {r.overcrowding === 1 ? "See the overcrowding complaint" : `See the ${formatCount(r.overcrowding)} overcrowding complaints`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {r.reasons.map((x) =>
+                        x.category ? (
+                          <Link key={x.category} to={issuesLink(range, { route: r.route, category: x.category })} className="text-primary hover:underline">
+                            {categoryLabel(x.category)} {formatCount(x.count)}
+                          </Link>
+                        ) : (
+                          <span key="none" className="text-muted-foreground">
+                            Reason not given {formatCount(x.count)}
+                          </span>
+                        ),
+                      )}
+                      <Link to={issuesLink(range, { route: r.route })} className={LINK}>
+                        {r.count === 1 ? "See this complaint" : `See these ${formatCount(r.count)} complaints`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+};
+
+// Overview tab: the main numbers, the daily chart, and the two route lists the CEO asked for.
 const OverviewTab = ({ data }) => {
   const { kpis, trend, range } = data;
 
@@ -229,6 +370,8 @@ const OverviewTab = ({ data }) => {
       </section>
 
       <TrendChart data={trend} />
+
+      {data.routes && <RoutePanels routes={data.routes} range={range} />}
     </div>
   );
 };
