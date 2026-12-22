@@ -39,6 +39,10 @@ const KPI_NAMES = [
 const query = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== "")).toString();
 const periodText = (range) => (range.from === range.to ? day(range.from, true) : `${day(range.from)} – ${day(range.to, true)}`);
 const Arrow = () => <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />;
+// "7 commuters asked · 1 overcrowding complaint" and "Bus was late 3 · Overcrowding 2", as on the Overview
+const busText = (r) => [r.asked > 0 && plural(r.asked, "commuter asked", "commuters asked"), r.overcrowding > 0 && plural(r.overcrowding, "overcrowding complaint", "overcrowding complaints")].filter(Boolean).join(" · ");
+const reasonName = (category) => (category ? categoryLabel(category) : "Reason not given");
+const reasonsText = (reasons) => reasons.map((x) => `${reasonName(x.category)} ${number(x.count)}`).join(" · ");
 const Count = ({ n, unit }) => (
   <span className="block text-right text-sm font-semibold tabular-nums">
     {number(n)} {unit && <span className="text-xs font-normal text-muted-foreground">{unit}</span>}
@@ -202,6 +206,8 @@ const ReportsTab = ({ data: initialLog }) => {
 // The top of each part, one row each, every row opening its records
 const ReportRows = ({ report, navigate }) => {
   const link = linksFor(report.range);
+  const bus = report.routes.moreBuses.rows[0];
+  const most = report.routes.mostComplaints.rows[0];
   const pair = report.topPairs[0];
   const route = report.topRoutes[0];
   const place = report.topPlaces[0];
@@ -209,6 +215,20 @@ const ReportRows = ({ report, navigate }) => {
   const lowest = rated.length ? rated.reduce((a, b) => (b.average < a.average ? b : a)) : null;
   const reason = report.issues.topCategories[0];
   const rows = [
+    bus && {
+      title: <><span className="text-muted-foreground">More buses asked:</span> <strong>{bus.route}</strong></>,
+      sub: busText(bus),
+      right: <Count n={bus.total} />,
+      tip: `Route ${bus.route}${ends(bus) ? ` (${ends(bus)})` : ""}: ${busText(bus)}. The top route, as on the Overview. Click to open them.`,
+      to: bus.asked > 0 ? link.answers({ route: bus.route, improvement: "more_frequency" }) : link.issues({ route: bus.route, category: "overcrowding" }),
+    },
+    most && {
+      title: <><span className="text-muted-foreground">Most complaints:</span> <strong>{most.route}</strong></>,
+      sub: reasonsText(most.reasons),
+      right: <Count n={most.count} unit="complaints" />,
+      tip: `Route ${most.route}${ends(most) ? ` (${ends(most)})` : ""}: ${most.count} complaints (${reasonsText(most.reasons)}). Click to open them.`,
+      to: link.issues({ route: most.route }),
+    },
     pair && {
       title: <><span className="text-muted-foreground">Busiest journey:</span> {pair.origin ?? "Not given"} → {pair.destination ?? "Not given"}</>,
       right: <Count n={pair.count} unit="commuters" />,
@@ -278,6 +298,7 @@ const None = () => <li className="text-muted-foreground">None in this period.</l
 const ReportSheet = ({ open, onClose, report, periodName }) => {
   const link = linksFor(report.range);
   const { issues } = report;
+  const { moreBuses, mostComplaints } = report.routes;
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
@@ -293,6 +314,29 @@ const ReportSheet = ({ open, onClose, report, periodName }) => {
               <Line key={key} name={name} value={number(report.kpis[key])} />
             ))}
           </SheetPart>
+          <SheetPart title="Routes where commuters ask for more buses">
+            {moreBuses.rows.length === 0 ? <None /> : moreBuses.rows.map((r) => (
+              <li key={r.route} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate" title={ends(r)}>
+                  <strong>{r.route}</strong> <span className="text-xs text-muted-foreground">{ends(r) || "Not in DTC's list"}</span>
+                </span>
+                <span className="flex shrink-0 gap-3">
+                  {r.asked > 0 && <Link to={link.answers({ route: r.route, improvement: "more_frequency" })} className={LINK}>{number(r.asked)} asked <Arrow /></Link>}
+                  {r.overcrowding > 0 && <Link to={link.issues({ route: r.route, category: "overcrowding" })} className={LINK}>{number(r.overcrowding)} overcrowding <Arrow /></Link>}
+                </span>
+              </li>
+            ))}
+          </SheetPart>
+          <SheetPart title="Routes with most complaints">
+            {mostComplaints.rows.length === 0 ? <None /> : mostComplaints.rows.map((r) => (
+              <li key={r.route} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate" title={`${ends(r)} · ${reasonsText(r.reasons)}`}>
+                  <strong>{r.route}</strong> <span className="text-xs text-muted-foreground">{reasonsText(r.reasons)}</span>
+                </span>
+                <Link to={link.issues({ route: r.route })} className={`shrink-0 ${LINK}`}>{plural(r.count, "complaint", "complaints")} <Arrow /></Link>
+              </li>
+            ))}
+          </SheetPart>
           <SheetPart title="Busiest journeys">
             {report.topPairs.length === 0 ? <None /> : report.topPairs.map((p, i) => (
               <Line key={i} name={`${p.origin ?? "Not given"} → ${p.destination ?? "Not given"}`} to={link.answers({ origin: p.originValue, destination: p.destinationValue })} linkText={`${number(p.count)} commuters`} />
@@ -304,10 +348,7 @@ const ReportSheet = ({ open, onClose, report, periodName }) => {
                 <span className="min-w-0 truncate" title={ends(r)}>
                   <strong>{r.route}</strong> <span className="text-xs text-muted-foreground">{ends(r) || "Not in DTC's list"} · punctuality {r.punctuality ?? "not rated"}</span>
                 </span>
-                <span className="flex shrink-0 gap-3">
-                  <Link to={link.answers({ route: r.route })} className={LINK}>{number(r.count)} commuters <Arrow /></Link>
-                  {r.issueReports > 0 && <Link to={link.issues({ route: r.route })} className={LINK}>{plural(r.issueReports, "complaint", "complaints")} <Arrow /></Link>}
-                </span>
+                <Link to={link.answers({ route: r.route })} className={`shrink-0 ${LINK}`}>{number(r.count)} commuters <Arrow /></Link>
               </li>
             ))}
           </SheetPart>
