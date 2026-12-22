@@ -25,6 +25,9 @@ const whyReview = (route) =>
     .filter(Boolean)
     .join(" · ");
 
+// "See this commuter" / "See these 12 commuters": the count is what the page it opens shows
+const see = (n, one, many) => (n === 1 ? `See this ${one}` : `See these ${number(n)} ${many}`);
+
 // Where a typed place was given: "3 as From · 1 as To · 2 in complaints"
 const givenAs = (p) =>
   [p.asOrigin && `${number(p.asOrigin)} as From`, p.asDestination && `${number(p.asDestination)} as To`, p.inIssues && `${number(p.inIssues)} in ${p.inIssues === 1 ? "a complaint" : "complaints"}`]
@@ -97,7 +100,7 @@ const RouteStopTab = ({ data }) => {
           tone="blue"
           title="Complaints"
           value={complaints}
-          note={topReason ? `Most: ${categoryLabel(topReason.category)}` : "None"}
+          note={topReason ? `Top reason: ${categoryLabel(topReason.category)}` : "None"}
           tip={`${when}: complaints commuters sent, by reason`}
           onOpen={open("reasons")}
         />
@@ -184,7 +187,7 @@ const RouteStopTab = ({ data }) => {
           ))}
         </Panel>
 
-        <Panel title="Complaints by reason" tip={`${when}: ${exactPlural(complaints, "complaint", "complaints")}, with the route and the place each reason comes up most`} onAll={open("reasons")}>
+        <Panel title="Complaints by reason" tip={`${when}: ${exactPlural(complaints, "complaint", "complaints")}, with the route named most for each reason and where on it`} onAll={open("reasons")}>
           {reasonRows.length === 0 && <Empty text="No complaint in these dates." />}
           {reasonRows.map((c) => (
             <Row
@@ -192,7 +195,7 @@ const RouteStopTab = ({ data }) => {
               title={c.category ? categoryLabel(c.category) : "Not given"}
               sub={reasonWhereShort(c)}
               right={<MiniBar count={c.count} of={complaints} widest={widest(reasonRows)} color="bg-destructive/70" />}
-              tip={`${when}: ${exact(c.count)} of ${exact(complaints)} complaints · ${reasonWhere(c)}`}
+              tip={`${when}: ${exact(c.count)} of ${exact(complaints)} complaints · ${reasonTip(c)}`}
               onClick={open("reasons")}
             />
           ))}
@@ -230,14 +233,20 @@ const RouteStopTab = ({ data }) => {
   );
 };
 
-// "Route 534 · Kashmere Gate ⇄ Mehrauli (4) · at Dwarka Mor (3)"
+// One fact from the same complaints: the route named most for the reason, and where on that route they happened.
+// "Route 534 · Kashmere Gate ⇄ Mehrauli · 3 at Dwarka Mor" (how many on the route is in the link)
 const reasonWhere = (c) =>
-  [c.topRoute && `Route ${routeText(c.topRoute)} (${number(c.topRoute.count)})`, c.topPlace && `at ${c.topPlace.name} (${number(c.topPlace.count)})`].filter(Boolean).join(" · ") ||
-  "No route or place given";
+  c.where ? `Route ${routeText(c.where)}${c.where.place ? ` · ${number(c.where.place.count)} at ${c.where.place.name}` : ""}` : "No route given";
 
-// On the page the place comes first, so a cut line still says where: "At Dwarka Mor · Route 534 · Kashmere Gate ⇄ Mehrauli"
+// The hover tip says it in full: "most on route 534 · Kashmere Gate ⇄ Mehrauli (4); of these, 3 at Dwarka Mor"
+const reasonTip = (c) =>
+  c.where
+    ? `most on route ${routeText(c.where)} (${exact(c.where.count)})${c.where.place ? `; of these, ${exact(c.where.place.count)} at ${c.where.place.name}` : ""}`
+    : "no route given";
+
+// Short, for the page: "Route 534 · 3 at Dwarka Mor"
 const reasonWhereShort = (c) =>
-  [c.topPlace && `At ${c.topPlace.name}`, c.topRoute && `Route ${routeText(c.topRoute)}`].filter(Boolean).join(" · ") || "No route or place given";
+  c.where ? [`Route ${c.where.route}`, c.where.place && `${number(c.where.place.count)} at ${c.where.place.name}`].filter(Boolean).join(" · ") : "No route given";
 
 // ---------- "View all": the full list in a side sheet ----------
 
@@ -359,7 +368,7 @@ const RouteDetail = ({ route, named, widestCount, range, initiallyOpen }) => {
       </button>
       {open && (
         <div className="flex flex-col gap-1.5 bg-muted/20 px-4 pt-1 pb-3">
-          <p className="text-xs font-semibold text-muted-foreground">Stops chosen (From → To)</p>
+          <p className="text-xs font-semibold text-muted-foreground">Where these commuters travel (From → To)</p>
           {route.journeys.length === 0 ? (
             <p className="text-sm text-muted-foreground">No From and To given on this route.</p>
           ) : (
@@ -378,7 +387,7 @@ const RouteDetail = ({ route, named, widestCount, range, initiallyOpen }) => {
             </ul>
           )}
           <Link to={`/requirements?${query({ route: route.route, from: range.from, to: range.to })}`} className={`self-end ${LINK}`}>
-            Answers on route {route.route} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            {see(route.count, "commuter", "commuters")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -421,7 +430,7 @@ const PlacesAll = ({ d, searching }) => {
             right={<MiniBar count={p.total} widest={widestTotal} color="bg-chart-3" />}
             link={
               <Link to={`/requirements?${query({ stop: p.value, from: d.range.from, to: d.range.to })}`} className={LINK}>
-                Answers
+                {see(p.total, "commuter", "commuters")}
               </Link>
             }
           />
@@ -455,12 +464,21 @@ const NoBusAll = ({ d }) => {
             <SheetRow
               key={p.value}
               title={<span className="font-medium">{p.name}</span>}
-              sub={[p.noBus && `${number(p.noBus)} no bus`, p.changeBus && `${number(p.changeBus)} change bus`, p.fromHere && `${number(p.fromHere)} start here`, p.toHere && `${number(p.toHere)} end here`].filter(Boolean).join(" · ")}
+              sub={[p.fromHere && `${number(p.fromHere)} start here`, p.toHere && `${number(p.toHere)} end here`].filter(Boolean).join(" · ")}
               right={<MiniBar count={p.count} of={without} widest={widestCount} color="bg-chart-2" />}
               link={
-                <Link to={`/requirements?${query({ stop: p.value, from: d.range.from, to: d.range.to })}`} className={LINK}>
-                  Answers
-                </Link>
+                <span className="flex flex-col items-end gap-1">
+                  {p.noBus > 0 && (
+                    <Link to={`/requirements?${query({ stop: p.value, connectivity: "no_bus", from: d.range.from, to: d.range.to })}`} className={LINK}>
+                      See {number(p.noBus)} with no bus
+                    </Link>
+                  )}
+                  {p.changeBus > 0 && (
+                    <Link to={`/requirements?${query({ stop: p.value, connectivity: "change_bus", from: d.range.from, to: d.range.to })}`} className={LINK}>
+                      See {number(p.changeBus)} who change bus
+                    </Link>
+                  )}
+                </span>
               }
             />
           ))}
@@ -501,12 +519,14 @@ const ReviewAll = ({ d }) => {
             </p>
           )}
           <div className="flex justify-end gap-4">
-            <Link to={`/requirements?${query({ route: route.route, from: range.from, to: range.to })}`} className={LINK}>
-              Answers <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            {route.commuters > 0 && (
+              <Link to={`/requirements?${query({ route: route.route, from: range.from, to: range.to })}`} className={LINK}>
+                {see(route.commuters, "commuter", "commuters")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
             {route.issueReports > 0 && (
               <Link to={`/issues?${query({ route: route.route, range: "custom", from: range.from, to: range.to })}`} className={LINK}>
-                Complaints <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                {see(route.issueReports, "complaint", "complaints")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             )}
           </div>
@@ -531,9 +551,16 @@ const ReasonsAll = ({ d }) => {
           right={<MiniBar count={c.count} of={complaints} widest={widestCount} color="bg-destructive/70" />}
           link={
             c.category ? (
-              <Link to={`/issues?${query({ category: c.category, range: "custom", from: d.range.from, to: d.range.to })}`} className={LINK}>
-                Open
-              </Link>
+              <span className="flex flex-col items-end gap-1">
+                {c.where && c.where.count < c.count && (
+                  <Link to={`/issues?${query({ category: c.category, route: c.where.route, range: "custom", from: d.range.from, to: d.range.to })}`} className={LINK}>
+                    {see(c.where.count, "complaint", "complaints")} on route {c.where.route}
+                  </Link>
+                )}
+                <Link to={`/issues?${query({ category: c.category, range: "custom", from: d.range.from, to: d.range.to })}`} className={LINK}>
+                  {c.where && c.where.count < c.count ? `See all ${number(c.count)}` : see(c.count, "complaint", "complaints")}
+                </Link>
+              </span>
             ) : null
           }
         />

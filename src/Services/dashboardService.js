@@ -11,7 +11,7 @@ export const getDashboardOverviewApi = (params) => getData("/dashboard/overview"
 // Data-driven suggestions -> { range, minimum, suggestions: [{ type: "connectivity"|"frequency"|"schedule"|"route"|"demand", ...numbers }] }
 export const getDashboardSuggestionsApi = (params) => getData("/dashboard/suggestions", params);
 
-// -> { range, lastUpdated, total, morning, evening, travelDays, frequency }; each { answered, notGiven, rows: [{ value, count, topJourney, topRoute }] }
+// -> { range, lastUpdated, total, morning, evening, travelDays, frequency }; each { answered, notGiven, rows: [{ value, count }] }
 //    each list is [{ value (answer code, null = not answered), count, share }]; bands come in clock order
 export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-patterns", params);
 
@@ -35,13 +35,13 @@ export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/rati
 //                peakMorningBand|null, peakEveningBand|null, commonFrequency|null }] }
 export const getDashboardOriginDestinationApi = (params) => getData("/dashboard/origin-destination", params);
 
-// -> { range, lastUpdated, total, currentMode, paymentPreference }, each { answered, notGiven, rows: [{ value, count, topJourney|null, topRoute|null }] } biggest first (as time patterns)
+// -> { range, lastUpdated, total, currentMode, paymentPreference }, each { answered, notGiven, rows: [{ value, count }] } biggest first (as time patterns)
 export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-payment", params);
 
 // Also takes { limit? } (rows per list, 1..50, default 20).
-// -> { range, lastUpdated, total, routeSummary: { withRoute, routeNotKnown, distinctRoutes },
-//      routes: [{ route, count, ratings: { punctuality|cleanliness|crew|safety: { average|null, rated } }, issueReports, lateBusReports, mapped }],
-//      distinctPlaces, places: [{ name, type|null, asOrigin, asDestination, total, mapped }] }
+// -> { range, lastUpdated, total, routeSummary, routes: [{ route, from, to, count, mapped, journeys }], distinctPlaces, places,
+//      connectivity: { counts, notGiven, places }, reviewRoutes: [{ route, commuters, lowRatings, issueReports, issuePlaces }], reviewRule,
+//      reasons: { issueCategories: [{ category, count, where: { route, from, to, count, place: { name, value, count }|null }|null }] }, unlisted }
 export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
 
 // -> { range, lastUpdated, masterData: { version|null, stops, localities, routes: { active, inactive }, lastChangedAt|null, daysOld|null, staleAfterDays, stale },
