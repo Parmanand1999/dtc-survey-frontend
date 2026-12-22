@@ -42,9 +42,18 @@ const describe = (s, range) => {
     case "frequency":
       return {
         kind: "Frequency",
-        seen: `Route ${routeText(s.route)}: ${number(s.count)} overcrowding complaints`,
+        // the same route and numbers as the Overview panel "Routes where commuters ask for more buses"
+        seen: `Route ${routeText(s.route)}: ${[
+          s.asked > 0 && `${number(s.asked)} ${s.asked === 1 ? "commuter asked" : "commuters asked"} for more buses`,
+          s.overcrowding > 0 && `${number(s.overcrowding)} overcrowding ${s.overcrowding === 1 ? "complaint" : "complaints"}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}`,
         review: "Review how often the bus runs",
-        to: complaints({ category: "overcrowding", route: s.route.route }),
+        links: [
+          s.asked > 0 && { label: "Commuters", to: answers({ route: s.route.route, improvement: "more_frequency" }) },
+          s.overcrowding > 0 && { label: "Complaints", to: complaints({ category: "overcrowding", route: s.route.route }) },
+        ].filter(Boolean),
       };
     case "schedule":
       return {
@@ -124,9 +133,13 @@ const Suggestions = ({ from, to }) => {
                     <p className="mt-0.5 text-sm">{item.seen}</p>
                     <div className="mt-1.5 flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold">{item.review}</span>
-                      <Link to={item.to} className={LINK}>
-                        View <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <span className="flex items-center gap-3">
+                        {(item.links ?? [{ label: "View", to: item.to }]).map((l) => (
+                          <Link key={l.to} to={l.to} className={LINK}>
+                            {l.label} <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        ))}
+                      </span>
                     </div>
                   </li>
                 ))}
