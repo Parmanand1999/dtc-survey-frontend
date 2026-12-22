@@ -6,7 +6,6 @@ import { getDashboardRouteStopApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
-import BarList from "./BarList";
 import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, ends, number, plural, routeText, sum, exact, exactPlural } from "./glanceUi";
 
 // Route and stop tab (RFP 7): route and stop selections, connectivity issues, routes perceived by citizens as requiring
@@ -24,6 +23,24 @@ const whyReview = (route) =>
   [...route.lowRatings.map((r) => `${RATING_NAMES[r.rating]} ${r.average}/5`), route.issueReports > 0 && plural(route.issueReports, "complaint", "complaints")]
     .filter(Boolean)
     .join(" · ");
+
+// Connectivity: every answer commuters gave (direct, no bus, change bus, and any other code saved, shown as it is)
+const OFFICIAL = ["direct", "change_bus", "no_bus"];
+const connectivityLabel = (value) => (OFFICIAL.includes(value) ? labelFor("connectivity", value) : `Other answer ("${value}")`);
+const connectivityColor = (value) => (value === "direct" ? "bg-chart-1" : "bg-chart-2");
+// "Narela Terminal → Jaitpur Crossing"; an end not given says so
+const journeyText = (j) => (j.origin === null && j.destination === null ? "Journey not given" : `${j.origin ?? "From not given"} → ${j.destination ?? "To not given"}`);
+
+// A small switch in a panel header: [["routes", "Routes"], ["places", "Stops"]]
+const Switch = ({ label, options, value, onChange }) => (
+  <span role="group" aria-label={label} className="flex rounded-md bg-muted p-0.5 text-xs font-semibold">
+    {options.map(([key, text]) => (
+      <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)} className={`cursor-pointer rounded px-2 py-0.5 ${value === key ? "bg-card shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
+        {text}
+      </button>
+    ))}
+  </span>
+);
 
 // "See this commuter" / "See these 12 commuters": the count is what the page it opens shows
 const see = (n, one, many) => (n === 1 ? `See this ${one}` : `See these ${number(n)} ${many}`);
@@ -53,7 +70,6 @@ const RouteStopTab = ({ data }) => {
 
   const routes = data.routes.slice(0, TOP);
   const places = data.places.slice(0, TOP);
-  const noBus = connectivity.places.slice(0, TOP);
   const review = reviewRoutes.slice(0, TOP);
   const reasonRows = reasons.issueCategories.slice(0, TOP);
   const waiting = [
@@ -80,11 +96,11 @@ const RouteStopTab = ({ data }) => {
         <KpiCard
           icon={Bus}
           tone="orange"
-          title="No direct bus"
+          title="Connectivity issues"
           value={without}
-          note={`of ${number(answered)} commuters`}
-          tip={`${when}: commuters who have to change buses, or have no bus at all`}
-          onOpen={open("nobus")}
+          note={`of ${number(answered)} have no direct bus`}
+          tip={`${when}: ${connectivity.counts.map((c) => `${connectivityLabel(c.value)} ${exact(c.count)}`).join(" · ")}${connectivity.notGiven ? ` · not answered ${exact(connectivity.notGiven)}` : ""}`}
+          onOpen={open("connectivity")}
         />
         <KpiCard
           icon={Flag}
@@ -119,13 +135,7 @@ const RouteStopTab = ({ data }) => {
         <Panel
           title={pick === "routes" ? "Routes chosen" : "Stops chosen"}
           tip={pick === "routes" ? `${when}: routes commuters named, out of ${exact(routeSummary.withRoute)} who named one` : `${when}: stops and places commuters chose as From or To`}
-          extra={<span role="group" aria-label="Show routes or stops" className="flex rounded-md bg-muted p-0.5 text-xs font-semibold">
-                {[["routes", "Routes"], ["places", "Stops"]].map(([key, label]) => (
-                  <button key={key} type="button" aria-pressed={pick === key} onClick={() => setPick(key)} className={`cursor-pointer rounded px-2 py-0.5 ${pick === key ? "bg-card shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
-                    {label}
-                  </button>
-                ))}
-              </span>}
+          extra={<Switch label="Show routes or stops" options={[["routes", "Routes"], ["places", "Stops"]]} value={pick} onChange={setPick} />}
           onAll={open(pick)}
           allCount={pick === "routes" ? routeSummary.distinctRoutes : data.distinctPlaces}
         >
@@ -160,15 +170,19 @@ const RouteStopTab = ({ data }) => {
           )}
         </Panel>
 
-        <Panel title="No direct bus" tip={`${when}: where the ${exact(without)} commuters without a direct bus start or end their journey`} onAll={open("nobus")}>
-          {noBus.length === 0 && <Empty text="Everyone who answered has a direct bus." />}
-          {noBus.map((p) => (
+        <Panel
+          title="Connectivity"
+          tip={`${when}: what ${exact(answered)} commuters said about a bus for their journey${connectivity.notGiven ? ` (${exact(connectivity.notGiven)} did not answer)` : ""}. Click one to see their journeys.`}
+          onAll={open("connectivity")}
+        >
+          {connectivity.counts.length === 0 && <Empty text="Nobody answered this in these dates." />}
+          {connectivity.counts.slice(0, TOP).map((c) => (
             <Row
-              key={p.value}
-              title={p.name}
-              right={<MiniBar count={p.count} of={without} widest={widest(noBus)} color="bg-chart-2" />}
-              tip={`${when}: ${p.name} · ${exact(p.noBus)} no bus, ${exact(p.changeBus)} change bus · ${exact(p.fromHere)} start here, ${exact(p.toHere)} end here`}
-              onClick={open("nobus")}
+              key={c.value}
+              title={connectivityLabel(c.value)}
+              right={<MiniBar count={c.count} of={answered} widest={widest(connectivity.counts)} color={connectivityColor(c.value)} />}
+              tip={`${when}: ${exact(c.count)} of ${exact(answered)} commuters · ${exactPlural(c.distinctJourneys, "journey", "journeys")}. Click to see where.`}
+              onClick={open("connectivity", c.value)}
             />
           ))}
         </Panel>
@@ -253,7 +267,7 @@ const reasonWhereShort = (c) =>
 const SHEETS = {
   routes: { title: "Routes chosen", search: "Route number or a place on it", fetch: true },
   places: { title: "Stops and places chosen", search: "Search a place", fetch: true },
-  nobus: { title: "No direct bus", fetch: true },
+  connectivity: { title: "Connectivity", fetch: true },
   review: { title: "Routes to review" },
   reasons: { title: "Complaints by reason" },
   unlisted: { title: "Not in DTC's list", fetch: true },
@@ -315,7 +329,7 @@ const SheetBody = ({ sheet, data }) => {
   const body = {
     routes: <RoutesAll d={d} openRoute={sheet.route} searching={Boolean(search)} />,
     places: <PlacesAll d={d} searching={Boolean(search)} />,
-    nobus: <NoBusAll d={d} />,
+    connectivity: <ConnectivityAll d={d} initial={sheet.route} />,
     review: <ReviewAll d={d} />,
     reasons: <ReasonsAll d={d} />,
     unlisted: <UnlistedAll d={d} />,
@@ -440,49 +454,53 @@ const PlacesAll = ({ d, searching }) => {
   );
 };
 
-const NoBusAll = ({ d }) => {
-  const { counts, places, notGiven } = d.connectivity;
+// Pick an answer, see the journeys (From → To) behind it. One commuter has one journey, so the rows add up to the answer.
+const ConnectivityAll = ({ d, initial }) => {
+  const { counts, notGiven } = d.connectivity;
+  const [pickValue, setPickValue] = useState(initial ?? counts.find((c) => c.value !== "direct")?.value ?? counts[0]?.value);
   const answered = sum(counts);
-  const without = noDirectBus(counts);
-  const widestCount = Math.max(1, ...places.map((p) => p.count));
+  const picked = counts.find((c) => c.value === pickValue);
+  if (!counts.length) return <p className={NONE}>Nobody answered this in these dates.</p>;
+  const widestCount = Math.max(1, ...(picked?.journeys ?? []).map((j) => j.count));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="shrink-0">
-      <BarList
-        title={`What commuters said (${number(answered)} answered, ${number(notGiven)} did not)`}
-        outOf={answered}
-        rows={counts.map((c) => ({ key: c.value, label: labelFor("connectivity", c.value), count: c.count, share: answered ? Math.round((c.count * 1000) / answered) / 10 : 0 }))}
-        color="bg-chart-2"
-        emptyText="Nobody answered this in these dates."
-      />
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-muted-foreground">
+        {number(answered)} answered{notGiven ? `, ${number(notGiven)} did not` : ""}
+      </p>
+      <div role="group" aria-label="Pick an answer" className="flex flex-wrap gap-2">
+        {counts.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            aria-pressed={c.value === pickValue}
+            onClick={() => setPickValue(c.value)}
+            title={`${exact(c.count)} of ${exact(answered)} commuters`}
+            className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold ${c.value === pickValue ? "border-primary bg-primary text-primary-foreground" : "border-input hover:bg-muted"}`}
+          >
+            {connectivityLabel(c.value)} <span className="tabular-nums">{number(c.count)}</span>
+          </button>
+        ))}
       </div>
-      {places.length === 0 ? (
-        <p className={NONE}>Everyone who answered has a direct bus.</p>
-      ) : (
-        <ul className={LIST}>
-          {places.map((p) => (
-            <SheetRow
-              key={p.value}
-              title={<span className="font-medium">{p.name}</span>}
-              sub={[p.fromHere && `${number(p.fromHere)} start here`, p.toHere && `${number(p.toHere)} end here`].filter(Boolean).join(" · ")}
-              right={<MiniBar count={p.count} of={without} widest={widestCount} color="bg-chart-2" />}
-              link={
-                <span className="flex flex-col items-end gap-1">
-                  {p.noBus > 0 && (
-                    <Link to={`/requirements?${query({ stop: p.value, connectivity: "no_bus", from: d.range.from, to: d.range.to })}`} className={LINK}>
-                      See {number(p.noBus)} with no bus
+      {picked && (
+        <>
+          <Showing shown={picked.journeys.length} of={picked.distinctJourneys} />
+          <ul className={LIST}>
+            {picked.journeys.map((j, i) => (
+              <SheetRow
+                key={`${j.originValue}|${j.destinationValue}|${i}`}
+                title={<span className="font-medium">{journeyText(j)}</span>}
+                right={<MiniBar count={j.count} of={picked.count} widest={widestCount} color={connectivityColor(picked.value)} />}
+                link={
+                  j.originValue !== null && j.destinationValue !== null && OFFICIAL.includes(picked.value) ? (
+                    <Link to={`/requirements?${query({ origin: j.originValue, destination: j.destinationValue, connectivity: picked.value, from: d.range.from, to: d.range.to })}`} className={LINK}>
+                      {see(j.count, "commuter", "commuters")}
                     </Link>
-                  )}
-                  {p.changeBus > 0 && (
-                    <Link to={`/requirements?${query({ stop: p.value, connectivity: "change_bus", from: d.range.from, to: d.range.to })}`} className={LINK}>
-                      See {number(p.changeBus)} who change bus
-                    </Link>
-                  )}
-                </span>
-              }
-            />
-          ))}
-        </ul>
+                  ) : null
+                }
+              />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

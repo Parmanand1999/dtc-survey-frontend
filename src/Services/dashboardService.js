@@ -40,7 +40,7 @@ export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-p
 
 // Also takes { limit? } (rows per list, 1..50, default 20).
 // -> { range, lastUpdated, total, routeSummary, routes: [{ route, from, to, count, mapped, journeys }], distinctPlaces, places,
-//      connectivity: { counts, notGiven, places }, reviewRoutes: [{ route, commuters, lowRatings, issueReports, issuePlaces }], reviewRule,
+//      connectivity: { counts: [{ value, count, distinctJourneys, journeys }], notGiven }, reviewRoutes: [{ route, commuters, lowRatings, issueReports, issuePlaces }], reviewRule,
 //      reasons: { issueCategories: [{ category, count, where: { route, from, to, count, place: { name, value, count }|null }|null }] }, unlisted }
 export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
 

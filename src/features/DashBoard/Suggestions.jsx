@@ -30,9 +30,14 @@ const describe = (s, range) => {
     case "connectivity":
       return {
         kind: "Connectivity",
-        seen: `${s.place.name}: ${number(s.count)} of ${number(s.without)} commuters without a direct bus start or end here`,
+        seen: `${s.origin} → ${s.destination}: ${number(s.count)} commuters have no direct bus (${number(s.noBus)} no bus, ${number(s.changeBus)} change bus)`,
         review: "Review a direct bus link",
-        to: answers({ stop: s.place.value }),
+        // the same commuters: this journey, and their answer when they all gave the same one
+        to: answers({
+          origin: s.originValue,
+          destination: s.destinationValue,
+          connectivity: s.noBus === s.count ? "no_bus" : s.changeBus === s.count ? "change_bus" : undefined,
+        }),
       };
     case "frequency":
       return {
