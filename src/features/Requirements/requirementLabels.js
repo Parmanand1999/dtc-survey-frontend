@@ -24,7 +24,7 @@ const LABELS = {
     leisure: "Leisure",
     other: "Other",
   },
-  travelDays: { weekdays: "Weekdays", weekends: "Weekends", all_days: "All days" },
+  travelDays: { weekdays: "Weekdays (Mon–Fri)", weekends: "Weekends (Sat–Sun)", all_days: "All days (Mon–Sun)" },
   // "Is there a direct DTC bus?" The three answers sent to RannCX as the proposed codes (DTC to approve)
   // no_direct and change_needed are older codes; both meant the same as change_bus
   connectivity: {

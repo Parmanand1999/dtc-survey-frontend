@@ -3,12 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Bus, Route, Wallet } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { labelFor } from "@/features/Requirements/requirementLabels";
-import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, exact } from "./glanceUi";
+import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, exact } from "./glanceUi";
 
 // Mode and payment tab (RFP 7): current modes and preferred payment methods, clearly distinguished from currently
 // available ticketing/payment capabilities. Two panels, one per point. Both are what commuters said; the payment panel is
-// marked as a preference, because the portal holds no list of what DTC accepts today. Every answer says WHERE it comes
-// from most (journey and route), and every row and link opens the commuters' answers on the Requirements page.
+// marked as a preference, because the portal holds no list of what DTC accepts today. Each answer shows how many commuters
+// gave it, and every row and link opens those commuters on the Requirements page.
 
 const PARTS = {
   currentMode: { title: "How they travel today", kind: "currentMode", color: "bg-chart-3", filter: "mode" },
@@ -20,13 +20,6 @@ const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(
 const answersOf = (part, value, range, extra = {}) => `/requirements?${query({ [PARTS[part].filter]: value, ...extra, from: range.from, to: range.to })}`;
 const label = (part, value) => labelFor(PARTS[part].kind, value);
 
-// "Narela Terminal → Jaitpur Crossing · Route 764 · Jharoda Kalan ⇄ Nehru Place"
-const whereText = (r) =>
-  [r.topJourney && `${r.topJourney.origin} → ${r.topJourney.destination}`, r.topRoute && `Route ${routeText(r.topRoute)}`].filter(Boolean).join(" · ") || "No place or route given";
-const whereTip = (r) =>
-  [r.topJourney && `Most: ${r.topJourney.origin} → ${r.topJourney.destination} (${number(r.topJourney.count)})`, r.topRoute && `Route ${routeText(r.topRoute)} (${number(r.topRoute.count)})`]
-    .filter(Boolean)
-    .join(" · ");
 
 // A small mark beside the panel title, so "today" and "would like" are never read as the same thing
 const Tag = ({ children, tip }) => (
@@ -44,9 +37,8 @@ const AnswerRows = ({ part, section, when, range }) => {
     <Row
       key={r.value}
       title={label(part, r.value)}
-      sub={whereText(r)}
       right={<MiniBar count={r.count} of={answered} widest={widest} color={PARTS[part].color} />}
-      tip={`${when} · ${label(part, r.value)}: ${exact(r.count)} of ${exact(answered)} commuters${whereTip(r) ? `\n${whereTip(r)}` : ""}\nClick to see their answers.`}
+      tip={`${when} · ${label(part, r.value)}: ${exact(r.count)} of ${exact(answered)} commuters\nClick to see them.`}
       onClick={() => navigate(answersOf(part, r.value, range))}
     />
   ));
@@ -149,22 +141,9 @@ const AllSheet = ({ sheet, data, onClose }) => {
                         <span className="text-sm font-medium">{label(sheet.part, r.value)}</span>
                         <MiniBar count={r.count} of={section.answered} widest={widest} color={PARTS[sheet.part].color} />
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {r.topJourney ? `Most: ${r.topJourney.origin} → ${r.topJourney.destination} (${number(r.topJourney.count)})` : "No From and To given"}
-                      </span>
-                      {r.topRoute && (
-                        <span className="text-xs text-muted-foreground">
-                          Route {routeText(r.topRoute)} ({number(r.topRoute.count)})
-                        </span>
-                      )}
-                      <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-                        {r.topRoute && (
-                          <Link to={answersOf(sheet.part, r.value, data.range, { route: r.topRoute.route })} className={LINK}>
-                            {number(r.topRoute.count)} on route {r.topRoute.route} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        )}
+                      <span className="flex justify-end">
                         <Link to={answersOf(sheet.part, r.value, data.range)} className={LINK}>
-                          {r.count === 1 ? "1 answer" : `All ${number(r.count)} answers`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          {r.count === 1 ? "See this commuter" : `See these ${number(r.count)} commuters`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </span>
                     </li>

@@ -18,8 +18,10 @@ const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(
 
 // "At Dwarka Mor · Route 534 · Kashmere Gate ⇄ Mehrauli": the place first, so a cut line still says where
 const whereText = (g) => [g.topPlace && `At ${g.topPlace.name}`, g.topRoute && `Route ${routeText(g.topRoute)}`].filter(Boolean).join(" · ") || "No place or route given";
+// The place and the route that come up most for one reason, with how many complaints: one per line
+const complaints = (n) => (n === 1 ? "1 complaint" : `${exact(n)} complaints`);
 const whereTip = (g) =>
-  [g.topPlace && `Most at ${g.topPlace.name} (${exact(g.topPlace.count)})`, g.topRoute && `route ${routeText(g.topRoute)} (${exact(g.topRoute.count)})`].filter(Boolean).join(" · ");
+  [g.topPlace && `Top place: ${g.topPlace.name} · ${complaints(g.topPlace.count)}`, g.topRoute && `Top route: ${routeText(g.topRoute)} · ${complaints(g.topRoute.count)}`].filter(Boolean).join("\n");
 // Short, so it is never cut: "23 rated · Lowest: Route 764 (1.9)". The route's ends are in the tooltip.
 const lowestText = (r) => {
   if (!r.rated) return "Not collected in these dates";
@@ -245,12 +247,12 @@ const ReasonsList = ({ issues, links }) => {
             <span className="text-sm font-medium">{reason(c.value)}</span>
             <MiniBar count={c.count} of={issues.total} widest={widest} color="bg-destructive/70" />
           </span>
-          <span className="text-xs text-muted-foreground">{whereTip(c) || "No place or route given"}</span>
+          <span className="text-xs whitespace-pre-line text-muted-foreground">{whereTip(c) || "No place or route given"}</span>
           {c.value && (
             <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-              {c.topPlace && <Go to={links.complaints({ category: c.value, search: c.topPlace.name })}>At {c.topPlace.name}</Go>}
-              {c.topRoute && <Go to={links.complaints({ category: c.value, route: c.topRoute.route })}>On route {c.topRoute.route}</Go>}
-              <Go to={links.complaints({ category: c.value })}>All {number(c.count)}</Go>
+              {c.topPlace && <Go to={links.complaints({ category: c.value, search: c.topPlace.name })}>See complaints at {c.topPlace.name}</Go>}
+              {c.topRoute && <Go to={links.complaints({ category: c.value, route: c.topRoute.route })}>See complaints on route {c.topRoute.route}</Go>}
+              <Go to={links.complaints({ category: c.value })}>{c.count === 1 ? "See this complaint" : `See all ${number(c.count)} complaints`}</Go>
             </span>
           )}
         </li>
