@@ -150,7 +150,7 @@ const ReportsTab = ({ data: initialLog }) => {
               title="Valid submissions"
               value={report.kpis.validSubmissions}
               note={`${number(report.kpis.newRequirements)} surveys · ${number(report.kpis.issueReports)} complaints`}
-              tip="Completed surveys, updates, corrections, withdrawals and complaints in this period. Click to see the whole report."
+              tip="Completed surveys, updates, corrections and complaints in this period (withdrawals are counted on their own). Click to see the whole report."
               onOpen={() => setSheet("report")}
             />
             <KpiCard

@@ -13,10 +13,10 @@ import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 // tone: which family a number belongs to. "all" counts everything that came in; requirement and issue numbers are never mixed.
 const KPI_CARDS = [
   { key: "validSubmissions", label: "Valid submissions", icon: Inbox, tone: "all" },
-  { key: "newRequirements", label: "Completed surveys", counts: "New travel surveys (first version), including ones later updated or withdrawn. Complaints not included.", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
+  { key: "newRequirements", label: "Completed surveys", counts: "New travel surveys (first version), including ones later updated or withdrawn. Skipped optional questions still count. Complaints not included.", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
   { key: "currentRequirements", label: "Current active requirements", counts: "Latest version of each survey from these dates. Withdrawn and old versions not counted.", icon: Route, tone: "requirement", open: { page: "requirements" } },
-  { key: "updatesAndCorrections", label: "Updates / corrections", counts: "New versions of surveys already sent.", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
-  { key: "withdrawals", label: "Withdrawals", counts: "Surveys commuters withdrew in these dates, even if sent earlier.", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
+  { key: "updatesAndCorrections", label: "Updates / corrections", counts: "New versions of surveys already sent. Not counted again as completed surveys.", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
+  { key: "withdrawals", label: "Withdrawals", counts: "Surveys commuters withdrew in these dates, even if sent earlier. No longer in current demand.", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
   { key: "issueReports", label: "Issue reports", counts: "Bus and route complaints. Kept apart from travel surveys.", icon: MessageSquareWarning, tone: "issue", open: { page: "issues", tab: "all" } },
   { key: "openIssues", label: "Open issues", counts: "Complaints still New or Under review.", icon: CircleAlert, tone: "issue", open: { page: "issues", tab: "open" } },
 ];
@@ -43,10 +43,10 @@ const KpiCard = ({ card, value, kpis, range }) => {
   const Icon = card.icon;
   const Box = card.open ? "button" : "div";
   const period = `${shortDay(range.from)} – ${shortDay(range.to)}`;
-  // Valid submissions has no list of its own, so its hover text shows the three numbers it adds up
+  // Valid submissions has no list of its own, so its hover text says what it is and the three numbers it adds up
   const tip = card.open
     ? `${exactCount(value)} ${card.label.toLowerCase()}, ${period}\n${card.counts}\nClick to open the list.`
-    : `${exactCount(value)} valid submissions, ${period}\n${exactCount(kpis.newRequirements)} completed surveys + ${exactCount(kpis.updatesAndCorrections)} updates / corrections + ${exactCount(kpis.issueReports)} issue reports`;
+    : `${exactCount(value)} valid submissions, ${period}\nForms sent in full on WhatsApp, each given a reference number. A form left halfway never reaches the portal.\n${exactCount(kpis.newRequirements)} completed surveys + ${exactCount(kpis.updatesAndCorrections)} updates / corrections + ${exactCount(kpis.issueReports)} issue reports. Withdrawals are counted on their own.`;
   return (
     <Box
       {...(card.open && { type: "button", onClick: () => navigate(listLink(card.open, range)) })}
