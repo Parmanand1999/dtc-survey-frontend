@@ -122,6 +122,9 @@ const IssuesPage = () => {
   const pageSize = PAGE_SIZES.includes(Number(params.get("limit"))) ? Number(params.get("limit")) : DEFAULT_PAGE_SIZE;
   const category = params.get("category") ?? "";
   const route = params.get("route") ?? "";
+  // Where it happened, exactly (a dashboard link sends it): the stop ID or the typed place, and the name to show
+  const place = params.get("place") ?? "";
+  const placeName = params.get("placeName") ?? "";
   const needsReview = params.get("needsReview") ?? "";
   const groupBy = ISSUE_GROUPS.some((g) => g.key === params.get("groupBy")) ? params.get("groupBy") : "";
   const range = RANGES.some((r) => r.value === params.get("range")) ? params.get("range") : DEFAULT_RANGE;
@@ -171,6 +174,7 @@ const IssuesPage = () => {
     search: search || undefined,
     category: category || undefined,
     route: route || undefined,
+    place: place || undefined,
     needsReview: needsReview || undefined,
     from: from || undefined,
     to: to || undefined,
@@ -257,6 +261,7 @@ const IssuesPage = () => {
   const inUse = [
     category && { label: "Category", text: categoryLabel(category), clear: { category: "" } },
     route && { label: "Route", text: routeNames[route] ?? route, clear: { route: "" } },
+    place && { label: "Place", text: place === "unknown" ? "Not given" : placeName || place, clear: { place: "", placeName: "" } },
     needsReview && { label: "Stops", text: REVIEW_OPTIONS.find((o) => o.value === needsReview)?.label ?? needsReview, clear: { needsReview: "" } },
     range !== DEFAULT_RANGE && {
       label: "Dates",

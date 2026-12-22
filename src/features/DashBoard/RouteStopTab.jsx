@@ -201,7 +201,7 @@ const RouteStopTab = ({ data }) => {
           ))}
         </Panel>
 
-        <Panel title="Complaints by reason" tip={`${when}: ${exactPlural(complaints, "complaint", "complaints")}, with the route named most for each reason and where on it`} onAll={open("reasons")}>
+        <Panel title="Complaints by reason" tip={`${when}: ${exactPlural(complaints, "complaint", "complaints")}, with the route named most for each reason and where on it. View all shows every route and place.`} onAll={open("reasons")}>
           {reasonRows.length === 0 && <Empty text="No complaint in these dates." />}
           {reasonRows.map((c) => (
             <Row
@@ -209,8 +209,8 @@ const RouteStopTab = ({ data }) => {
               title={c.category ? categoryLabel(c.category) : "Not given"}
               sub={reasonWhereShort(c)}
               right={<MiniBar count={c.count} of={complaints} widest={widest(reasonRows)} color="bg-destructive/70" />}
-              tip={`${when}: ${exact(c.count)} of ${exact(complaints)} complaints · ${reasonTip(c)}`}
-              onClick={open("reasons")}
+              tip={`${when}: ${exact(c.count)} of ${exact(complaints)} complaints · ${reasonTip(c)}. Click to see every route and place.`}
+              onClick={open("reasons", c.category ?? "none")}
             />
           ))}
         </Panel>
@@ -246,11 +246,6 @@ const RouteStopTab = ({ data }) => {
     </div>
   );
 };
-
-// One fact from the same complaints: the route named most for the reason, and where on that route they happened.
-// "Route 534 · Kashmere Gate ⇄ Mehrauli · 3 at Dwarka Mor" (how many on the route is in the link)
-const reasonWhere = (c) =>
-  c.where ? `Route ${routeText(c.where)}${c.where.place ? ` · ${number(c.where.place.count)} at ${c.where.place.name}` : ""}` : "No route given";
 
 // The hover tip says it in full: "most on route 534 · Kashmere Gate ⇄ Mehrauli (4); of these, 3 at Dwarka Mor"
 const reasonTip = (c) =>
@@ -331,7 +326,7 @@ const SheetBody = ({ sheet, data }) => {
     places: <PlacesAll d={d} searching={Boolean(search)} />,
     connectivity: <ConnectivityAll d={d} initial={sheet.route} />,
     review: <ReviewAll d={d} />,
-    reasons: <ReasonsAll d={d} />,
+    reasons: <ReasonsAll d={d} openReason={sheet.route} />,
     unlisted: <UnlistedAll d={d} />,
   }[kind];
   return (
@@ -600,7 +595,76 @@ const ReviewAll = ({ d }) => {
   );
 };
 
-const ReasonsAll = ({ d }) => {
+// The complaints of one reason on the Issues page: the reason, the route ("unknown" = no route), the place, the dates
+const issuesOf = (range, params) => `/issues?${query({ ...params, range: "custom", from: range.from, to: range.to })}`;
+
+// One reason; open it for EVERY route its complaints named, and every place on each route. Routes add up to the
+// reason, places to the route, and each link opens exactly the complaints it counts.
+const ReasonDetail = ({ c, complaints, widestCount, range, initiallyOpen }) => {
+  const [open, setOpen] = useState(initiallyOpen);
+  const named = c.routes.filter((r) => r.route !== null).length;
+  return (
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_10rem_1rem] items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 ${open ? "bg-muted/40" : ""}`}>
+        <span className="min-w-0">
+          <span className="block text-sm font-medium">{c.category ? categoryLabel(c.category) : "Not given"}</span>
+          <span className="block text-xs text-muted-foreground">{named ? `On ${plural(named, "route", "routes")}` : "No route given"}</span>
+        </span>
+        <MiniBar count={c.count} of={complaints} widest={widestCount} color="bg-destructive/70" />
+        <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-1.5 bg-muted/20 px-4 pt-1 pb-3">
+          <ul className="divide-y divide-input/60 rounded-lg border border-input bg-card text-sm">
+            {c.routes.map((r) => {
+              const route = r.route ?? "unknown";
+              return (
+                <li key={route} className="flex flex-col gap-1 px-3 py-2">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">{r.route === null ? <span className="font-medium">Route not given</span> : <RouteName route={r} />}</span>
+                    <span className="shrink-0 text-xs tabular-nums">
+                      <strong className="text-sm">{number(r.count)}</strong> <span className="text-muted-foreground">of {number(c.count)}</span>
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {r.places.map((p) =>
+                      c.category ? (
+                        <Link
+                          key={p.value ?? "none"}
+                          to={issuesOf(range, { category: c.category, route, place: p.value ?? "unknown", placeName: p.name ?? "" })}
+                          className="text-primary hover:underline"
+                          title={`${see(p.count, "complaint", "complaints")} at ${p.name ?? "no place given"}`}
+                        >
+                          {p.name ?? "Place not given"} {number(p.count)}
+                        </Link>
+                      ) : (
+                        <span key={p.value ?? "none"} className="text-muted-foreground">
+                          {p.name ?? "Place not given"} {number(p.count)}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                  {c.category && (
+                    <Link to={issuesOf(range, { category: c.category, route })} className={`self-end ${LINK}`}>
+                      {see(r.count, "complaint", "complaints")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {c.category && c.routes.length > 1 && (
+            <Link to={issuesOf(range, { category: c.category })} className={`self-end ${LINK}`}>
+              See all {number(c.count)} {c.count === 1 ? "complaint" : "complaints"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )}
+    </li>
+  );
+};
+
+const ReasonsAll = ({ d, openReason }) => {
   const rows = d.reasons.issueCategories;
   if (rows.length === 0) return <p className={NONE}>No complaint in these dates.</p>;
   const complaints = sum(rows);
@@ -608,26 +672,7 @@ const ReasonsAll = ({ d }) => {
   return (
     <ul className={LIST}>
       {rows.map((c) => (
-        <SheetRow
-          key={c.category ?? "none"}
-          title={<span className="font-medium">{c.category ? categoryLabel(c.category) : "Not given"}</span>}
-          sub={reasonWhere(c)}
-          right={<MiniBar count={c.count} of={complaints} widest={widestCount} color="bg-destructive/70" />}
-          link={
-            c.category ? (
-              <span className="flex flex-col items-end gap-1">
-                {c.where && c.where.count < c.count && (
-                  <Link to={`/issues?${query({ category: c.category, route: c.where.route, range: "custom", from: d.range.from, to: d.range.to })}`} className={LINK}>
-                    {see(c.where.count, "complaint", "complaints")} on route {c.where.route}
-                  </Link>
-                )}
-                <Link to={`/issues?${query({ category: c.category, range: "custom", from: d.range.from, to: d.range.to })}`} className={LINK}>
-                  {c.where && c.where.count < c.count ? `See all ${number(c.count)}` : see(c.count, "complaint", "complaints")}
-                </Link>
-              </span>
-            ) : null
-          }
-        />
+        <ReasonDetail key={c.category ?? "none"} c={c} complaints={complaints} widestCount={widestCount} range={d.range} initiallyOpen={openReason === (c.category ?? "none")} />
       ))}
     </ul>
   );
