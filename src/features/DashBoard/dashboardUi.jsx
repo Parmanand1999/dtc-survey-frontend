@@ -24,27 +24,6 @@ export const Panel = ({ title, hint, right, children, className = "" }) => (
   </section>
 );
 
-// How many rows the ranked lists show. The API allows up to 50; anything beyond that is for Query analysis.
-export const TOP_CHOICES = [10, 20, 50];
-export const DEFAULT_TOP = 20;
-
-export const TopPicker = ({ value, onChange }) => (
-  <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-    Show top
-    <select
-      className="h-8 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-    >
-      {TOP_CHOICES.map((c) => (
-        <option key={c} value={c}>
-          {c}
-        </option>
-      ))}
-    </select>
-  </label>
-);
-
 // A small number tile used inside a panel
 export const StatTile = ({ label, value, hint }) => (
   <div className="rounded-lg border border-input p-3">
