@@ -22,14 +22,10 @@ export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-
 export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/change-history", params);
 
 // -> { range, lastUpdated, totalRequirements,
-//      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }], lowestRoutes: [{ route, from, to, circular, average, rated, answers }] (up to 5, lowest first) }] (four categories),
-//      issues: { total, open, oldestOpen: { issueId, createdAt, hours } | null, byCategory: [{ value, count, topRoute, topPlace }], byStatus: [{ status, count, topRoute, topPlace }] (four),
-//                handling: { handledCount, medianHours|null, averageHours|null, slowest: [{ issueId, category, hours, place, route }] } } }
+//      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
+//      issues: { total, open, oldestOpen: { issueId, createdAt, hours } | null, byCategory: [{ value, count }], byStatus: [{ status, count }] (four),
+//                handling: { handledCount, medianHours|null, slowest: [{ issueId, category, hours }] } } }
 export const getDashboardRatingsIssuesApi = (params) => getData("/dashboard/ratings-issues", params);
-
-// -> { range, category, total, page, limit, items: [{ requirementId, rating, at, origin, destination, route: { number, from, to, circular } | null }] }
-// The answers behind one service rating (lowest first). Takes { category, from?, to?, page?, limit? (up to 50) }.
-export const getDashboardRatingAnswersApi = (params) => getData("/dashboard/ratings-answers", params);
 
 // Also takes { limit? } (pairs to list, 1..50, default 20), { search? } (words in origin or destination),
 // { onlyUnmapped? } (true: pairs with a place not in the master list) and { sort? } ("count" or "no_direct").
