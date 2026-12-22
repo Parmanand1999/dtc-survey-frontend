@@ -471,6 +471,26 @@ export const getRequirementColumns = ({ search }) => [
     ),
   },
   {
+    // "What would help most?": a commuter can choose several. Two chips, then "+1"; the full list on hover.
+    id: "needs",
+    header: "Needs",
+    cell: ({ row }) => {
+      const needs = (row.original.improvements ?? []).map((code) => labelFor("improvement", code));
+      if (!needs.length) return <span className="text-muted-foreground">—</span>;
+      const more = needs.length - 2;
+      return (
+        <span className="flex min-w-44 max-w-60 flex-wrap gap-1" title={needs.join(", ")}>
+          {needs.slice(0, 2).map((need) => (
+            <span key={need} className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-foreground">
+              {need}
+            </span>
+          ))}
+          {more > 0 && <span className="px-1 py-0.5 text-[11px] font-semibold text-muted-foreground">+{more}</span>}
+        </span>
+      );
+    },
+  },
+  {
     accessorKey: "phone",
     header: "Mobile",
     cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{row.original.phone}</span>,

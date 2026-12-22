@@ -13,6 +13,7 @@ import useAuth from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/constants/permissions";
 import QueryPanel, { QUERY_FILTERS } from "./QueryPanel";
 import QuerySummary from "./QuerySummary";
+import NeedChips from "./NeedChips";
 import useDebounce from "@/hooks/useDebounceHook";
 import { getErrorMessage } from "@/utils/apiError";
 import { LANGUAGE_OPTIONS } from "./requirementLabels";
@@ -51,7 +52,7 @@ const RequirementsPage = () => {
   const canQuery = can(PERMISSIONS.QUERY_USE);
   const canExport = canQuery && can(PERMISSIONS.EXPORT_CREATE);
   const [exporting, setExporting] = useState(false);
-  const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null, tabCounts: null });
+  const [result, setResult] = useState({ key: null, rows: [], total: 0, summary: null, tabCounts: null, needCounts: null });
 
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "current";
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -63,6 +64,7 @@ const RequirementsPage = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const groupBy = params.get("groupBy") ?? "";
+  const stopNotListed = params.get("stopNotListed") === "true" ? "true" : ""; // a need chip
   const queryFilters = Object.fromEntries(QUERY_FILTERS.map((f) => [f.key, params.get(f.key) || undefined]));
 
   // The box shows what the officer types at once; the list (and the address bar) follow after a short pause.
@@ -91,7 +93,7 @@ const RequirementsPage = () => {
   const search = params.get("search") ?? "";
 
   // Everything the officer can narrow the list by. The tab and the page size are not filters, so they stay.
-  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "from", "to", "groupBy", ...QUERY_FILTERS.map((f) => f.key)];
+  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "from", "to", "groupBy", "stopNotListed", ...QUERY_FILTERS.map((f) => f.key)];
   const hasFilters = FILTER_KEYS.some((key) => params.get(key)) || searchText !== "";
   const clearFilters = () => {
     setSearchText("");
@@ -111,7 +113,7 @@ const RequirementsPage = () => {
     from: from || undefined,
     to: to || undefined,
     // The query filters and the summary need the query permission; without it the plain list is shown
-    ...(canQuery && { ...queryFilters, groupBy: groupBy || undefined }),
+    ...(canQuery && { ...queryFilters, groupBy: groupBy || undefined, stopNotListed: stopNotListed || undefined }),
   });
 
   useEffect(() => {
@@ -126,13 +128,14 @@ const RequirementsPage = () => {
             total: res.data.meta.total,
             summary: res.data.data.summary ?? null,
             tabCounts: res.data.data.tabCounts ?? null,
+            needCounts: res.data.data.needCounts ?? null,
           });
         }
       })
       .catch((error) => {
         if (ignore) return;
         if (error.response) toast.error(getErrorMessage(error, "Could not load the requirements."));
-        setResult({ key: requestKey, rows: [], total: 0, summary: null, tabCounts: null });
+        setResult({ key: requestKey, rows: [], total: 0, summary: null, tabCounts: null, needCounts: null });
       });
 
     return () => {
@@ -175,6 +178,11 @@ const RequirementsPage = () => {
   useEffect(() => {
     if (result.tabCounts) setTabCounts(result.tabCounts);
   }, [result.tabCounts]);
+  // The same for the numbers on the need chips
+  const [needCounts, setNeedCounts] = useState(null);
+  useEffect(() => {
+    if (result.needCounts) setNeedCounts(result.needCounts);
+  }, [result.needCounts]);
   const loaded = result.key === requestKey;
   const clearButton = hasFilters && (
     <button
@@ -230,6 +238,8 @@ const RequirementsPage = () => {
         </div>
         <p className="text-xs text-muted-foreground">{openTab.note}</p>
       </div>
+
+      {canQuery && <NeedChips needs={needCounts} params={params} update={update} />}
 
       {/* One row of filters; the labels are in the boxes, so the table starts higher on the screen */}
       <div className="flex flex-wrap items-center gap-2">
