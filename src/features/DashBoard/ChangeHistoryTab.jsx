@@ -10,11 +10,12 @@ import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, ex
 // requirements. Left: what changed in the dates, each change with WHERE (journey and route) and a way to the requirement.
 // Right: every version ever saved, current against the older ones kept, and whether they add up (RFP 10 acceptance).
 
+// The card names are the Overview's, so one number has one name: Updated + Corrected = "Updates / corrections" there.
 const TYPES = {
-  new: { label: "New", count: "newRequirements", icon: FilePlus2, tone: "green", title: "New requirements", tag: "bg-chart-1/15 text-chart-1" },
-  update: { label: "Updated", count: "updates", icon: RotateCcw, tone: "blue", title: "Updated by commuter", tag: "bg-chart-3/15 text-chart-3" },
-  correction: { label: "Corrected", count: "corrections", icon: Pencil, tone: "orange", title: "Corrected", tag: "bg-chart-2/15 text-chart-5" },
-  withdrawal: { label: "Withdrawn", count: "withdrawals", icon: Undo2, tone: "red", title: "Withdrawn", tag: "bg-destructive/10 text-destructive" },
+  new: { label: "New", count: "newRequirements", icon: FilePlus2, tone: "green", title: "Completed surveys", note: "First version", same: "The same number as Completed surveys on the Overview.", tag: "bg-chart-1/15 text-chart-1" },
+  update: { label: "Updated", count: "updates", icon: RotateCcw, tone: "blue", title: "Updated", note: "New version by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-3/15 text-chart-3" },
+  correction: { label: "Corrected", count: "corrections", icon: Pencil, tone: "orange", title: "Corrected", note: "Mistake fixed by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-2/15 text-chart-5" },
+  withdrawal: { label: "Withdrawn", count: "withdrawals", icon: Undo2, tone: "red", title: "Withdrawals", note: "Taken back by commuter", same: "The same number as Withdrawals on the Overview.", tag: "bg-destructive/10 text-destructive" },
 };
 const TYPE_KEYS = Object.keys(TYPES);
 
@@ -28,8 +29,8 @@ const detail = (r) => `/requirements/${r.requirementId}`;
 const VERSION_ROWS = [
   { key: "current", label: "Current", tip: "The latest valid version of each requirement: the demand counts use only these.", to: "/requirements", color: "bg-chart-1" },
   { key: "withdrawn", label: "Withdrawn", tip: "Taken back by the commuter. Kept, never counted as demand.", to: "/requirements?tab=withdrawn", color: "bg-destructive" },
-  { key: "superseded", label: "Superseded", tip: "Older versions replaced by an update. Open a requirement to see its versions.", color: "bg-chart-3" },
-  { key: "corrected", label: "Corrected", tip: "Older versions replaced by a correction. Open a requirement to see its versions.", color: "bg-chart-2" },
+  { key: "superseded", label: "Replaced by an update", tip: "Superseded: older versions the commuter replaced with an update. Kept for the record.", to: "/requirements?tab=all&replaced=superseded", color: "bg-chart-3" },
+  { key: "corrected", label: "Replaced by a correction", tip: "Corrected: older versions the commuter replaced to fix a mistake. Kept for the record.", to: "/requirements?tab=all&replaced=corrected", color: "bg-chart-2" },
 ];
 
 const ChangeHistoryTab = ({ data }) => {
@@ -53,8 +54,8 @@ const ChangeHistoryTab = ({ data }) => {
             tone={TYPES[type].tone}
             title={TYPES[type].title}
             value={changes[TYPES[type].count]}
-            note={when}
-            tip={`${when}: ${exact(changes[TYPES[type].count])}. Click to see them.`}
+            note={TYPES[type].note}
+            tip={`${when}: ${exact(changes[TYPES[type].count])}. ${TYPES[type].same} Click to see them.`}
             onOpen={open(type)}
           />
         ))}
@@ -96,8 +97,8 @@ const ChangeHistoryTab = ({ data }) => {
               title={v.label}
               sub={v.key === "current" || v.key === "withdrawn" ? (v.key === "current" ? "Counted as demand" : "Kept, not counted") : "Kept in the requirement's history"}
               right={<MiniBar count={versions[v.key]} of={versions.total} widest={widest} color={v.color} />}
-              tip={`${v.tip}\n${exact(versions[v.key])} of ${exact(versions.total)} versions${v.to ? ". Click to list them." : ""}`}
-              onClick={v.to ? () => navigate(v.to) : undefined}
+              tip={`${v.tip}\n${exact(versions[v.key])} of ${exact(versions.total)} versions. Click to list them.`}
+              onClick={() => navigate(v.to)}
             />
           ))}
         </Panel>

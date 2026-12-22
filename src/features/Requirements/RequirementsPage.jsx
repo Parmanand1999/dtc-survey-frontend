@@ -37,6 +37,8 @@ const CHANGE_OPTIONS = [
   { value: "withdrawn", label: "Withdrawn" },
 ];
 const CHANGES = CHANGE_OPTIONS.map((o) => o.value);
+// Older versions kept for the record (RFP 6.3): what replaced them
+const REPLACED = { superseded: "Replaced by an update", corrected: "Replaced by a correction" };
 
 const REVIEW_OPTIONS = [
   { value: "true", label: "Needs review" },
@@ -61,6 +63,8 @@ const RequirementsPage = () => {
   const sourceTag = params.get("sourceTag") ?? "";
   const needsReview = params.get("needsReview") ?? "";
   const change = CHANGES.includes(params.get("change")) ? params.get("change") : "";
+  // Only the older versions kept for the record (from the dashboard Change history tab), on the All versions tab
+  const replaced = REPLACED[params.get("replaced")] ? params.get("replaced") : "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const groupBy = params.get("groupBy") ?? "";
@@ -93,7 +97,7 @@ const RequirementsPage = () => {
   const search = params.get("search") ?? "";
 
   // Everything the officer can narrow the list by. The tab and the page size are not filters, so they stay.
-  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "from", "to", "groupBy", "stopNotListed", ...QUERY_FILTERS.map((f) => f.key)];
+  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "replaced", "from", "to", "groupBy", "stopNotListed", ...QUERY_FILTERS.map((f) => f.key)];
   const hasFilters = FILTER_KEYS.some((key) => params.get(key)) || searchText !== "";
   const clearFilters = () => {
     setSearchText("");
@@ -110,6 +114,7 @@ const RequirementsPage = () => {
     sourceTag: sourceTag.trim() || undefined,
     needsReview: needsReview || undefined,
     change: change || undefined,
+    replaced: replaced || undefined,
     from: from || undefined,
     to: to || undefined,
     // The query filters and the summary need the query permission; without it the plain list is shown
@@ -221,7 +226,7 @@ const RequirementsPage = () => {
                 type="button"
                 role="tab"
                 aria-selected={on}
-                onClick={() => update({ tab: item.id === "current" ? "" : item.id })}
+                onClick={() => update({ tab: item.id === "current" ? "" : item.id, replaced: "" })}
                 className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
                   on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 }`}
@@ -237,6 +242,14 @@ const RequirementsPage = () => {
           })}
         </div>
         <p className="text-xs text-muted-foreground">{openTab.note}</p>
+        {replaced && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 text-xs">
+            <span className="text-muted-foreground">Older versions:</span> {REPLACED[replaced]}
+            <button type="button" onClick={() => update({ replaced: "" })} aria-label="Show every version" className="cursor-pointer text-muted-foreground hover:text-foreground">
+              ✕
+            </button>
+          </span>
+        )}
       </div>
 
       {canQuery && <NeedChips needs={needCounts} params={params} update={update} />}
