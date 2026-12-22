@@ -107,8 +107,8 @@ const RouteStopTab = ({ data }) => {
           tone="red"
           title="Routes to review"
           value={reviewRoutes.length}
-          note={`of ${number(routeSummary.distinctRoutes)} routes chosen`}
-          tip={`${when}: routes with low ratings or many complaints (commuters' feedback, not a finding)`}
+          note={`of ${number(data.reviewRoutesOutOf)} routes`}
+          tip={`${when}: of ${exact(data.reviewRoutesOutOf)} routes named in answers or complaints, these have low ratings or many complaints (commuters' feedback, not a finding)`}
           onOpen={open("review")}
         />
         <KpiCard
@@ -193,7 +193,7 @@ const RouteStopTab = ({ data }) => {
             <Row
               key={r.route}
               title={<RouteName route={r} />}
-              sub={r.issuePlaces.length ? `At ${r.issuePlaces.slice(0, 2).map((p) => p.name).join(", ")}` : "Low ratings, no place given"}
+              sub={r.issuePlaces.length ? `At ${r.issuePlaces.slice(0, 2).map((p) => p.name).join(", ")}` : `Rated by ${plural(r.commuters, "commuter", "commuters")}`}
               right={<span className="block truncate text-right text-xs font-medium text-destructive">{whyReview(r)}</span>}
               tip={`${when}: route ${routeText(r)} · ${whyReview(r)}${r.issuePlaces.length ? ` · complaints at ${r.issuePlaces.map((p) => `${p.name} (${exact(p.count)})`).join(", ")}` : ""}`}
               onClick={open("review")}
@@ -506,6 +506,28 @@ const ConnectivityAll = ({ d, initial }) => {
   );
 };
 
+// All four ratings of a route: a low one in red, one with too few ratings in grey (not enough to judge)
+const RouteRatings = ({ route, minimum, low }) => (
+  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span className="text-xs font-semibold text-muted-foreground">Ratings:</span>
+    {route.ratings.every((r) => !r.rated) && <span className="text-muted-foreground">Nobody rated this route</span>}
+    {route.ratings.some((r) => r.rated) && route.ratings.map((r) => {
+      const few = r.rated < minimum;
+      const bad = !few && r.average <= low;
+      return (
+        <span
+          key={r.rating}
+          title={r.rated ? `${RATING_NAMES[r.rating]}: ${r.average} of 5 from ${exactPlural(r.rated, "commuter", "commuters")}${few ? ` (fewer than ${minimum}, too few to judge)` : ""}` : `${RATING_NAMES[r.rating]}: nobody rated it`}
+          className={bad ? "font-semibold text-destructive" : few ? "text-muted-foreground" : ""}
+        >
+          {RATING_NAMES[r.rating]} {r.rated ? `${r.average}/5` : "–"}
+          <span className="text-xs text-muted-foreground"> ({few ? (r.rated ? `only ${number(r.rated)}` : "none") : number(r.rated)})</span>
+        </span>
+      );
+    })}
+  </p>
+);
+
 const ReviewAll = ({ d }) => {
   const { reviewRoutes, reviewRule, range } = d;
   if (reviewRoutes.length === 0) return <p className={NONE}>No route needs a review in these dates.</p>;
@@ -522,8 +544,29 @@ const ReviewAll = ({ d }) => {
           <p>
             <span className="text-xs font-semibold text-muted-foreground">Why: </span>
             {whyReview(route)}
-            {route.topCategory && <span className="text-muted-foreground"> (mostly {categoryLabel(route.topCategory)})</span>}
           </p>
+          <RouteRatings route={route} minimum={reviewRule.minimum} low={reviewRule.rating} />
+          {route.complaintReasons.length > 0 && (
+            <p>
+              <span className="text-xs font-semibold text-muted-foreground">Complaints: </span>
+              {route.complaintReasons.map((c) => `${c.category ? categoryLabel(c.category) : "Reason not given"} ${number(c.count)}`).join(" · ")}
+            </p>
+          )}
+          {route.askedFor.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs font-semibold text-muted-foreground" title="What commuters on this route asked for about the route itself">Asked for:</span>
+              {route.askedFor.map((x) => (
+                <Link
+                  key={x.improvement}
+                  to={`/requirements?${query({ route: route.route, improvement: x.improvement, from: range.from, to: range.to })}`}
+                  title={`${exactPlural(x.count, "commuter", "commuters")} on route ${route.route} asked for this. Click to see them.`}
+                  className="text-primary hover:underline"
+                >
+                  {labelFor("improvement", x.improvement)} {number(x.count)}
+                </Link>
+              ))}
+            </p>
+          )}
           {route.issuePlaces.length > 0 && (
             <p>
               <span className="text-xs font-semibold text-muted-foreground">Where: </span>
