@@ -28,7 +28,7 @@ import ReportsTab from "./ReportsTab";
 import RouteStopTab from "./RouteStopTab";
 import Suggestions from "./Suggestions";
 import TimePatternsTab from "./TimePatternsTab";
-import { RANGE_PRESETS, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
+import { RANGE_PRESETS, firstDayWithinYear, lastDayWithinYear, presetOf, rangeForPreset, todayIst } from "./dashboardRange";
 
 // The ten modules of RFP 7. A tab without a `load` is not built yet and cannot be opened.
 // ownRange: the tab does not use the date range above (Reports has its own period).
@@ -131,6 +131,24 @@ const DashBoard = () => {
     );
   };
 
+  // Custom dates: picking one end past the other moves the other with it, and so does going past 1 year
+  const pickFrom = (v) => {
+    let end = v && shownTo && v > shownTo ? v : shownTo;
+    if (v && end && end > lastDayWithinYear(v)) {
+      end = lastDayWithinYear(v);
+      toast.info("At most 1 year: the To date moved");
+    }
+    setRange({ from: v, to: end });
+  };
+  const pickTo = (v) => {
+    let start = v && shownFrom && v < shownFrom ? v : shownFrom;
+    if (v && start && start < firstDayWithinYear(v)) {
+      start = firstDayWithinYear(v);
+      toast.info("At most 1 year: the From date moved");
+    }
+    setRange({ from: start, to: v });
+  };
+
   const pickPreset = (value) => {
     if (value === "30") setRange({ from: "", to: "" });
     else if (value !== "custom") setRange(rangeForPreset(value));
@@ -222,10 +240,9 @@ const DashBoard = () => {
                 <option value="custom">Custom range</option>
               </select>
             </label>
-            {/* Picking a From after the To (or a To before the From) moves the other end with it, so the range is never upside down */}
-            <DateField hideLabel label="From" value={shownFrom} max={todayIst()} onChange={(v) => setRange({ from: v, to: v && shownTo && v > shownTo ? v : shownTo })} />
+            <DateField hideLabel label="From" value={shownFrom} max={todayIst()} onChange={pickFrom} />
             <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
-            <DateField hideLabel label="To" value={shownTo} max={todayIst()} onChange={(v) => setRange({ from: v && shownFrom && v < shownFrom ? v : shownFrom, to: v })} />
+            <DateField hideLabel label="To" value={shownTo} max={todayIst()} onChange={pickTo} />
             <Button
               type="button"
               variant="outline"
