@@ -13,10 +13,10 @@ import { exactCount, formatCount, isShortened } from "@/utils/formatNumber";
 // tone: which family a number belongs to. "all" counts everything that came in; requirement and issue numbers are never mixed.
 const KPI_CARDS = [
   { key: "validSubmissions", label: "Valid submissions", icon: Inbox, tone: "all" },
-  { key: "newRequirements", label: "Completed surveys", counts: "New travel surveys (first version), including ones later updated or withdrawn. Skipped optional questions still count. Complaints not included.", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
+  { key: "newRequirements", label: "Completed surveys", counts: "Travel surveys sent in full. Each counted once, even if later updated or withdrawn. Complaints not included.", icon: ClipboardCheck, tone: "requirement", open: { page: "requirements", tab: "all", change: "new" } },
   { key: "currentRequirements", label: "Current active requirements", counts: "Latest version of each survey from these dates. Withdrawn and old versions not counted.", icon: Route, tone: "requirement", open: { page: "requirements" } },
-  { key: "updatesAndCorrections", label: "Updates / corrections", counts: "New versions of surveys already sent. Not counted again as completed surveys.", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
-  { key: "withdrawals", label: "Withdrawals", counts: "Surveys commuters withdrew in these dates, even if sent earlier. No longer in current demand.", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
+  { key: "updatesAndCorrections", label: "Updates / corrections", counts: "Changes to surveys already sent (an update or a correction). The survey itself is not counted again.", icon: PencilLine, tone: "requirement", open: { page: "requirements", tab: "all", change: "edited" } },
+  { key: "withdrawals", label: "Withdrawals", counts: "Surveys commuters took back in these dates, even if sent earlier. No longer in current demand.", icon: Undo2, tone: "requirement", open: { page: "requirements", tab: "withdrawn", change: "withdrawn" } },
   { key: "issueReports", label: "Issue reports", counts: "Bus and route complaints. Kept apart from travel surveys.", icon: MessageSquareWarning, tone: "issue", open: { page: "issues", tab: "all" } },
   { key: "openIssues", label: "Open issues", counts: "Complaints still New or Under review.", icon: CircleAlert, tone: "issue", open: { page: "issues", tab: "open" } },
 ];

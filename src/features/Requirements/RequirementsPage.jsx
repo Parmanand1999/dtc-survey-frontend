@@ -37,6 +37,14 @@ const CHANGE_OPTIONS = [
   { value: "withdrawn", label: "Withdrawn" },
 ];
 const CHANGES = CHANGE_OPTIONS.map((o) => o.value);
+// The line under the tabs when the list is opened from an Overview card (that tab with that Change), so it says what the
+// card counted, not the whole tab: "All versions" + "New survey" lists each survey once, as first sent.
+const CARD_NOTES = {
+  "all:new": { title: "Completed surveys", text: "Each survey once, as first sent. Some were later updated or withdrawn; open one to see its newest version." },
+  "all:edited": { title: "Updates and corrections", text: "Each change to a survey already sent. The first sending is under completed surveys." },
+  "withdrawn:withdrawn": { title: "Withdrawals", text: "Surveys commuters took back in these dates, even if sent earlier. No longer in current demand." },
+};
+const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 // Older versions kept for the record (RFP 6.3): what replaced them
 const REPLACED = { superseded: "Replaced by an update", corrected: "Replaced by a correction" };
 
@@ -68,6 +76,7 @@ const RequirementsPage = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const groupBy = params.get("groupBy") ?? "";
+  const cardNote = CARD_NOTES[`${tab}:${change}`];
   const stopNotListed = params.get("stopNotListed") === "true" ? "true" : ""; // a need chip
   const queryFilters = Object.fromEntries(QUERY_FILTERS.map((f) => [f.key, params.get(f.key) || undefined]));
 
@@ -241,7 +250,19 @@ const RequirementsPage = () => {
             );
           })}
         </div>
-        <p className="text-xs text-muted-foreground">{openTab.note}</p>
+        <p className="text-xs text-muted-foreground">
+          {cardNote ? (
+            <>
+              <span className="font-semibold text-foreground">
+                {cardNote.title}
+                {from && to && ` (${shortDay(from)} – ${shortDay(to)})`}:
+              </span>{" "}
+              {cardNote.text}
+            </>
+          ) : (
+            openTab.note
+          )}
+        </p>
         {replaced && (
           <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 text-xs">
             <span className="text-muted-foreground">Older versions:</span> {REPLACED[replaced]}
