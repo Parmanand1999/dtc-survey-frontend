@@ -200,19 +200,22 @@ const DashBoard = () => {
   const View = tab.view;
   const preset = presetOf(from, to);
 
-  // The fields show what the officer picked. Only when nothing is picked do they show the default range the server used.
+  // The fields show what the officer picked. Only when nothing is picked do they show the default range (the last 30 days):
+  // the one the server used, or, while a tab is still loading, the same 30 days worked out here, so they are never blank.
   // Reports and Query analysis answer without a range, so it may be missing.
   const answered = data?.range;
-  const shownFrom = from || answered?.from || "";
-  const shownTo = to || answered?.to || "";
+  const defaultRange = answered ?? rangeForPreset("30");
+  const shownFrom = from || defaultRange.from;
+  const shownTo = to || defaultRange.to;
   // The numbers below belong to the range the server answered for. While a new range is loading, say so.
   const upToDate = answered && answered.from === shownFrom && answered.to === shownTo && !loading;
 
   // One short line under the title: which dates the numbers are for, and when they were last read
   const statusLine = [
+    loading && !data && "Loading…",
     answered && (upToDate ? `${formatDate(answered.from, "d MMM")} – ${formatDate(answered.to, "d MMM yyyy")}` : "Updating…"),
     data?.lastUpdated && `Last submission ${formatIst(data.lastUpdated)}`,
-    !tab.ownRange && checkedAt && `Checked ${timeIst(checkedAt)}`,
+    !tab.ownRange && checkedAt && data && `Checked ${timeIst(checkedAt)}`,
   ].filter(Boolean);
 
   return (
@@ -287,14 +290,30 @@ const DashBoard = () => {
       </TabStrip>
 
       {loading && !data ? (
-        // A new tab or range: grey blocks in the shape of the page instead of a spinner over everything
+        // A new tab or range: cards in the shape of the page, with grey bars where the numbers and rows will be
         <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-3">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-24 rounded-xl" />
+              <div key={i} className="flex h-24 flex-col justify-between rounded-xl border border-border bg-card p-3">
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="h-7 w-1/3" />
+              </div>
             ))}
           </div>
-          <Skeleton className="h-64 rounded-xl" />
+          <div className="grid gap-3 lg:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                <Skeleton className="h-4 w-1/3" />
+                {[0, 1, 2, 3, 4].map((r) => (
+                  <div key={r} className="flex items-center gap-3">
+                    <Skeleton className="h-3 w-1/4" />
+                    <Skeleton className="h-3 flex-1" />
+                    <Skeleton className="h-3 w-8" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       ) : error && !data ? (
         <p className="rounded-xl border border-input bg-card p-5 text-sm text-destructive">{error}</p>
