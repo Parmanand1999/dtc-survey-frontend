@@ -44,9 +44,11 @@ const TABS = [
   { key: "reports", label: "Reports", load: getDashboardDownloadLogApi, view: ReportsTab, ownRange: true },
 ];
 
-// RFP 7: the dashboard refreshes after a valid submission is saved. The numbers are read live on every load, so the open
-// tab simply loads again every minute (only while the browser tab is visible) and when the officer comes back to it.
-const REFRESH_MS = 60_000;
+// RFP 7: the dashboard refreshes after a valid submission is saved. The server counts each tab once and shares it (Redis);
+// after a new submission an answer 30 seconds old is counted again, so the submission shows within about a minute.
+// The open tab asks again every 30 seconds (only while the browser tab is visible) and when the officer comes back to it.
+// Asking is cheap: it reads the shared answer.
+const REFRESH_MS = 30_000;
 // The tab row scrolls sideways when the screen is too narrow for all ten tabs. Arrows show that more tabs are there.
 const TabStrip = ({ activeKey, children }) => {
   const box = useRef(null);
@@ -99,7 +101,7 @@ const TabStrip = ({ activeKey, children }) => {
   );
 };
 
-const timeIst = (date) => date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const timeIst = (date) => date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "Asia/Kolkata" });
 
 // Dashboard (RFP 7). The tab and the date range live in the address (?tab=&from=&to=), like the list screens.
 const DashBoard = () => {
@@ -114,7 +116,6 @@ const DashBoard = () => {
   const [error, setError] = useState("");
   // n: +1 = load again. silent: a background refresh keeps the numbers on screen and shows no error toast.
   const [refresh, setRefresh] = useState({ n: 0, silent: false });
-  const [checkedAt, setCheckedAt] = useState(null);
   const lastLoaded = useRef(""); // which tab and range the numbers on screen are for
 
   const setRange = (next) => {
@@ -169,7 +170,6 @@ const DashBoard = () => {
         if (!current) return;
         lastLoaded.current = want;
         setLoaded({ key: tab.key, data: res.data.data });
-        setCheckedAt(new Date());
         setError("");
       })
       .catch((err) => {
@@ -210,12 +210,12 @@ const DashBoard = () => {
   // The numbers below belong to the range the server answered for. While a new range is loading, say so.
   const upToDate = answered && answered.from === shownFrom && answered.to === shownTo && !loading;
 
-  // One short line under the title: which dates the numbers are for, and when they were last read
+  // One short line under the title: which dates the numbers are for, and when the server counted them
   const statusLine = [
     loading && !data && "Loading…",
     answered && (upToDate ? `${formatDate(answered.from, "d MMM")} – ${formatDate(answered.to, "d MMM yyyy")}` : "Updating…"),
     data?.lastUpdated && `Last submission ${formatIst(data.lastUpdated)}`,
-    !tab.ownRange && checkedAt && data && `Checked ${timeIst(checkedAt)}`,
+    data?.computedAt && `Updated ${timeIst(new Date(data.computedAt))}`,
   ].filter(Boolean);
 
   return (
@@ -261,7 +261,7 @@ const DashBoard = () => {
           <Suggestions from={from} to={to} />
         </div>
         </div>
-        <p role="status" className="text-xs text-muted-foreground" title="The open tab loads again every minute while this page is on screen">
+        <p role="status" className="text-xs text-muted-foreground" title="Updated: when these numbers were counted. A new submission shows within about a minute; this page checks every 30 seconds.">
           {statusLine.join(" · ")}
         </p>
       </header>
