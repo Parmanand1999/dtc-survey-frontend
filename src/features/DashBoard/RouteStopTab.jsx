@@ -534,6 +534,12 @@ const ConnectivityAll = ({ d, initial }) => {
       </div>
       {picked && (
         <>
+          {/* Every commuter who gave this answer, on the Requirements page with the same filter (any other code cannot be filtered) */}
+          {OFFICIAL.includes(picked.value) && (
+            <Link to={`/requirements?${query({ connectivity: picked.value, from: d.range.from, to: d.range.to })}`} className={`self-end ${LINK}`}>
+              {picked.count === 1 ? "See this commuter" : `See all ${number(picked.count)} commuters`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
           <Showing shown={picked.journeys.length} of={picked.distinctJourneys} search={false} />
           <ul className={LIST}>
             {picked.journeys.map((j, i) => (
