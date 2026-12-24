@@ -34,6 +34,8 @@ const TABS = [
 const CHANGE_OPTIONS = [
   { value: "new", label: "New survey" },
   { value: "edited", label: "Update or correction" },
+  { value: "update", label: "Update" },
+  { value: "correction", label: "Correction" },
   { value: "withdrawn", label: "Withdrawn" },
 ];
 const CHANGES = CHANGE_OPTIONS.map((o) => o.value);
@@ -42,6 +44,8 @@ const CHANGES = CHANGE_OPTIONS.map((o) => o.value);
 const CARD_NOTES = {
   "all:new": { title: "Completed surveys", text: "Each survey once, as first sent. Some were later updated or withdrawn; open one to see its newest version." },
   "all:edited": { title: "Updates and corrections", text: "Each change to a survey already sent. The first sending is under completed surveys." },
+  "all:update": { title: "Updates", text: "Each new version a commuter sent as an update. Corrections are listed on their own." },
+  "all:correction": { title: "Corrections", text: "Each new version a commuter sent to fix a mistake. Updates are listed on their own." },
   "withdrawn:withdrawn": { title: "Withdrawals", text: "Surveys commuters took back in these dates, even if sent earlier. No longer in current demand." },
 };
 const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });

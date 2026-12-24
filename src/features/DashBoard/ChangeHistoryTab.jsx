@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, FilePlus2, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { formatIst } from "@/utils/formatDate";
+import { getDashboardChangesApi } from "@/Services/dashboardService";
+import { ListEnd, LoadingRows, usePages } from "./pagedList";
 import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, exact } from "./glanceUi";
 
 // Change history tab (RFP 7): new, updated, corrected, superseded and withdrawn records; current versus historical
@@ -12,10 +14,10 @@ import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, routeText, ex
 
 // The card names are the Overview's, so one number has one name: Updated + Corrected = "Updates / corrections" there.
 const TYPES = {
-  new: { label: "New", count: "newRequirements", icon: FilePlus2, tone: "green", title: "Completed surveys", note: "First version", same: "The same number as Completed surveys on the Overview.", tag: "bg-chart-1/15 text-chart-1" },
-  update: { label: "Updated", count: "updates", icon: RotateCcw, tone: "blue", title: "Updated", note: "New version by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-3/15 text-chart-3" },
-  correction: { label: "Corrected", count: "corrections", icon: Pencil, tone: "orange", title: "Corrected", note: "Mistake fixed by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-2/15 text-chart-5" },
-  withdrawal: { label: "Withdrawn", count: "withdrawals", icon: Undo2, tone: "red", title: "Withdrawals", note: "Taken back by commuter", same: "The same number as Withdrawals on the Overview.", tag: "bg-destructive/10 text-destructive" },
+  new: { label: "New", count: "newRequirements", open: { tab: "all", change: "new" }, one: "new survey", many: "new surveys", icon: FilePlus2, tone: "green", title: "Completed surveys", note: "First version", same: "The same number as Completed surveys on the Overview.", tag: "bg-chart-1/15 text-chart-1" },
+  update: { label: "Updated", count: "updates", open: { tab: "all", change: "update" }, one: "update", many: "updates", icon: RotateCcw, tone: "blue", title: "Updated", note: "New version by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-3/15 text-chart-3" },
+  correction: { label: "Corrected", count: "corrections", open: { tab: "all", change: "correction" }, one: "correction", many: "corrections", icon: Pencil, tone: "orange", title: "Corrected", note: "Mistake fixed by commuter", same: "Updated + Corrected = Updates / corrections on the Overview.", tag: "bg-chart-2/15 text-chart-5" },
+  withdrawal: { label: "Withdrawn", count: "withdrawals", open: { tab: "withdrawn", change: "withdrawn" }, one: "withdrawal", many: "withdrawals", icon: Undo2, tone: "red", title: "Withdrawals", note: "Taken back by commuter", same: "The same number as Withdrawals on the Overview.", tag: "bg-destructive/10 text-destructive" },
 };
 const TYPE_KEYS = Object.keys(TYPES);
 
@@ -104,22 +106,23 @@ const ChangeHistoryTab = ({ data }) => {
         </Panel>
       </div>
 
-      <ChangeSheet sheet={sheet} setSheet={setSheet} lists={lists} changes={changes} when={when} />
+      <ChangeSheet sheet={sheet} setSheet={setSheet} changes={changes} range={range} when={when} />
     </div>
   );
 };
 
-// "View all": the changes of one kind (or all), each with where, the reason and a link to the requirement
-const ChangeSheet = ({ sheet, setSheet, lists, changes, when }) => {
+// "View all": the changes of one kind (or all), 20 at a time with "Show more", each with where, the reason and a link
+// to the requirement. The search looks in every change of the dates (on the server), not only the rows already shown.
+const ChangeSheet = ({ sheet, setSheet, changes, range, when }) => {
+  const [text, setText] = useState("");
   const [search, setSearch] = useState("");
-  const types = sheet.type === "all" ? TYPE_KEYS : [sheet.type];
-  const words = search.trim().toLowerCase();
-  const rows = types
-    .flatMap((type) => lists[type].map((r) => ({ ...r, type })))
-    .sort((a, b) => new Date(b.at) - new Date(a.at))
-    .filter((r) => !words || [r.requirementId, r.origin, r.destination, r.route?.route, r.reason].some((v) => v && String(v).toLowerCase().includes(words)));
-  const total = types.reduce((s, t) => s + changes[TYPES[t].count], 0);
-  const shown = types.reduce((s, t) => s + lists[t].length, 0);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(text.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const countOf = (type) => (type === "all" ? TYPE_KEYS.reduce((s, t) => s + changes[TYPES[t].count], 0) : changes[TYPES[type].count]);
+  const picked = TYPES[sheet.type];
+  const requirementsLink = picked && `/requirements?${new URLSearchParams({ ...picked.open, from: range.from, to: range.to })}`;
 
   return (
     <Sheet open={sheet.open} onOpenChange={(isOpen) => !isOpen && setSheet((s) => ({ ...s, open: false }))}>
@@ -127,8 +130,7 @@ const ChangeSheet = ({ sheet, setSheet, lists, changes, when }) => {
         <SheetHeader className="border-b border-input/60 pr-12">
           <SheetTitle className="text-base font-semibold">Changes</SheetTitle>
           <SheetDescription>
-            {when} · {number(total)}
-            {shown < total && `, newest ${number(shown)} shown`}
+            {when} · {number(countOf(sheet.type))}
           </SheetDescription>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {["all", ...TYPE_KEYS].map((type) => (
@@ -138,40 +140,56 @@ const ChangeSheet = ({ sheet, setSheet, lists, changes, when }) => {
                 onClick={() => setSheet((s) => ({ ...s, type }))}
                 className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sheet.type === type ? "border-primary bg-primary/10 text-primary" : "border-input text-muted-foreground hover:bg-muted"}`}
               >
-                {type === "all" ? "All" : TYPES[type].label} {number(type === "all" ? TYPE_KEYS.reduce((s, t) => s + changes[TYPES[t].count], 0) : changes[TYPES[type].count])}
+                {type === "all" ? "All" : TYPES[type].label} {number(countOf(type))}
               </button>
             ))}
           </div>
-          <Input type="text" className="mt-1 h-8" placeholder="Search ID, place, route or reason" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input type="text" className="mt-1 h-8" placeholder="Search ID, place, route or reason" value={text} maxLength={60} onChange={(e) => setText(e.target.value)} />
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-4">
-          {rows.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">No changes to show.</p>
-          ) : (
-            <ul className="divide-y divide-input/60 rounded-lg border border-input">
-              {rows.map((r) => (
-                <li key={`${r.type}-${r.requirementId}-${r.version}`} className="flex flex-col gap-0.5 px-3 py-2">
-                  <span className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{r.requirementId}</span>
-                    <TypeTag type={r.type} />
-                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                      v{r.version} · {formatIst(r.at)}
-                    </span>
-                  </span>
-                  <span className="text-xs text-muted-foreground">{whereText(r)}</span>
-                  {r.reason && <span className="text-xs">Reason: {r.reason}</span>}
-                  <span className="flex justify-end">
-                    <Link to={detail(r)} className={LINK}>
-                      Open requirement <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {sheet.open && <ChangeList key={`${sheet.type}|${search}`} range={range} type={sheet.type} search={search} />}
+          {picked && countOf(sheet.type) > 0 && (
+            <p className="mt-3 flex justify-end">
+              <Link to={requirementsLink} className={LINK}>
+                {countOf(sheet.type) === 1 ? `See this ${picked.one}` : `See all ${number(countOf(sheet.type))} ${picked.many}`} on the Requirements page <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </p>
           )}
         </div>
       </SheetContent>
     </Sheet>
+  );
+};
+
+const ChangeList = ({ range, type, search }) => {
+  const list = usePages(getDashboardChangesApi, { from: range.from, to: range.to, type, search: search || undefined });
+  if (list.loading && list.rows.length === 0) return <LoadingRows />;
+  if (!list.error && list.rows.length === 0) return <p className="py-8 text-center text-sm text-muted-foreground">{search ? "No change matches this search." : "No changes to show."}</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      {search && <p className="text-xs text-muted-foreground">{number(list.total)} match the search</p>}
+      <ul className="divide-y divide-input/60 rounded-lg border border-input">
+        {list.rows.map((r) => (
+          <li key={`${r.type}-${r.requirementId}-${r.version}`} className="flex flex-col gap-0.5 px-3 py-2">
+            <span className="flex items-center gap-2">
+              <span className="text-sm font-medium">{r.requirementId}</span>
+              <TypeTag type={r.type} />
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                v{r.version} · {formatIst(r.at)}
+              </span>
+            </span>
+            <span className="text-xs text-muted-foreground">{whereText(r)}</span>
+            {r.reason && <span className="text-xs">Reason: {r.reason}</span>}
+            <span className="flex justify-end">
+              <Link to={detail(r)} className={LINK}>
+                Open requirement <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ListEnd list={list} />
+    </div>
   );
 };
 

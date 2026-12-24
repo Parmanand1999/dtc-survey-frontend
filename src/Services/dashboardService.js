@@ -22,6 +22,10 @@ export const getDashboardTimePatternsApi = (params) => getData("/dashboard/time-
 //      lists: { new, update, correction, withdrawal }: each [{ requirementId, version, at, reason|null, origin, destination, route: { route, from, to, circular }|null }] newest 50 }
 export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/change-history", params);
 
+// View all of Change history, a page at a time: type all|new|update|correction|withdrawal, search
+// -> { range, type, search, page, limit, total, rows: [{ type, requirementId, version, at, reason, origin, destination, route }], computedAt }
+export const getDashboardChangesApi = (params) => getData("/dashboard/change-history/changes", params);
+
 // -> { range, lastUpdated, totalRequirements,
 //      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
 //      issues: { total, open, oldestOpen: { issueId, createdAt, hours } | null, byCategory: [{ value, count }], byStatus: [{ status, count }] (four),
