@@ -52,6 +52,29 @@ const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString
 // Older versions kept for the record (RFP 6.3): what replaced them
 const REPLACED = { superseded: "Replaced by an update", corrected: "Replaced by a correction" };
 
+// The "Dates" choice, as on the Issues page. Without a choice: the last 30 days, like the dashboard.
+// A link that brings its own days (from the dashboard) opens them as a custom range.
+const RANGES = [
+  { value: "30d", label: "Last 30 days" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "today", label: "Today" },
+  { value: "all", label: "All time" },
+  { value: "custom", label: "Custom range" },
+];
+const DEFAULT_RANGE = "30d";
+// Today (or some days back) in Indian time, as YYYY-MM-DD, whatever zone the browser is in
+const istDay = (daysBack = 0) => new Date(Date.now() + 5.5 * 3600000 - daysBack * 86400000).toISOString().slice(0, 10);
+const rangeDays = (range, from, to) => {
+  if (range === "7d") return { from: istDay(6), to: istDay(0) };
+  if (range === "today") return { from: istDay(0), to: istDay(0) };
+  if (range === "all") return { from: "", to: "" };
+  if (range === "custom") return { from, to };
+  return { from: istDay(29), to: istDay(0) };
+};
+const longDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+// "25 Nov – 24 Dec 2026", "From 1 Dec 2026", "All time"
+const datesText = (from, to) => (from && to ? `${shortDay(from)} – ${longDay(to)}` : from ? `From ${longDay(from)}` : to ? `Up to ${longDay(to)}` : "All time");
+
 const REVIEW_OPTIONS = [
   { value: "true", label: "Needs review" },
   { value: "false", label: "Matched" },
@@ -77,8 +100,10 @@ const RequirementsPage = () => {
   const change = CHANGES.includes(params.get("change")) ? params.get("change") : "";
   // Only the older versions kept for the record (from the dashboard Change history tab), on the All versions tab
   const replaced = REPLACED[params.get("replaced")] ? params.get("replaced") : "";
-  const from = params.get("from") ?? "";
-  const to = params.get("to") ?? "";
+  const typedFrom = params.get("from") ?? "";
+  const typedTo = params.get("to") ?? "";
+  const range = RANGES.some((r) => r.value === params.get("range")) ? params.get("range") : typedFrom || typedTo ? "custom" : DEFAULT_RANGE;
+  const { from, to } = rangeDays(range, typedFrom, typedTo);
   const groupBy = params.get("groupBy") ?? "";
   const cardNote = CARD_NOTES[`${tab}:${change}`];
   const stopNotListed = params.get("stopNotListed") === "true" ? "true" : ""; // a need chip
@@ -110,7 +135,7 @@ const RequirementsPage = () => {
   const search = params.get("search") ?? "";
 
   // Everything the officer can narrow the list by. The tab and the page size are not filters, so they stay.
-  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "replaced", "from", "to", "groupBy", "stopNotListed", ...QUERY_FILTERS.map((f) => f.key)];
+  const FILTER_KEYS = ["search", "language", "sourceTag", "needsReview", "change", "replaced", "range", "from", "to", "groupBy", "stopNotListed", ...QUERY_FILTERS.map((f) => f.key)];
   const hasFilters = FILTER_KEYS.some((key) => params.get(key)) || searchText !== "";
   const clearFilters = () => {
     setSearchText("");
@@ -168,7 +193,7 @@ const RequirementsPage = () => {
     try {
       const { page: _page, limit: _limit, ...filters } = JSON.parse(requestKey);
       const res = await exportQueryApi(filters, format);
-      saveFile(res.data, `requirements-${new Date().toISOString().slice(0, 10)}.${format}`);
+      saveFile(res.data, `requirements-${istDay(0)}.${format}`);
       toast.success(`${FILE_FORMATS[format].label} downloaded. It is recorded in the audit log. Mobile numbers stay hidden.`);
     } catch (error) {
       if (error.response) toast.error(await downloadErrorMessage(error, "Could not export the requirements."));
@@ -223,9 +248,22 @@ const RequirementsPage = () => {
               {loaded ? `${formatCount(result.total)} ${result.total === 1 ? "record" : "records"}` : "Loading…"}
             </span>
           </h2>
-          <p className="text-xs text-muted-foreground">Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground" title="The tabs, the list and the export are all for these days">
+              {datesText(from, to)}
+            </span>{" "}
+            · Travel requirements sent by citizens on WhatsApp. Mobile numbers are hidden in this list.
+          </p>
         </div>
-        {canExport && <ExportMenu onExport={onExport} loading={exporting} disabled={result.total === 0} total={result.total} />}
+        {canExport && (
+          <ExportMenu
+            onExport={onExport}
+            loading={exporting}
+            disabled={result.total === 0}
+            total={result.total}
+            note={loaded ? `${formatCount(result.total)} ${result.total === 1 ? "record" : "records"} · ${datesText(from, to)}` : undefined}
+          />
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -318,9 +356,34 @@ const RequirementsPage = () => {
           onChange={(value) => update({ needsReview: value })}
         />
         <FilterSelect hideLabel label="Change" value={change} options={CHANGE_OPTIONS} onChange={(value) => update({ change: value })} />
-        <DateField hideLabel label="From" value={from} max={to || undefined} onChange={(value) => update({ from: value })} />
-        <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
-        <DateField hideLabel label="To" value={to} min={from || undefined} onChange={(value) => update({ to: value })} />
+        <label className="flex flex-col text-xs font-semibold text-muted-foreground">
+          <span className="sr-only">Dates</span>
+          <select
+            className="h-9 min-w-36 rounded-lg border border-input bg-card px-2 text-sm font-normal text-foreground"
+            value={range}
+            onChange={(e) =>
+              // a custom range starts from the days on show; another choice forgets the typed days
+              update(
+                e.target.value === "custom"
+                  ? { range: "custom", from: from || istDay(29), to: to || istDay(0) }
+                  : { range: e.target.value === DEFAULT_RANGE ? "" : e.target.value, from: "", to: "" },
+              )
+            }
+          >
+            {RANGES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {range === "custom" && (
+          <>
+            <DateField hideLabel label="From" value={typedFrom} max={typedTo || undefined} onChange={(value) => update({ range: "custom", from: value })} />
+            <span aria-hidden="true" className="text-sm text-muted-foreground">to</span>
+            <DateField hideLabel label="To" value={typedTo} min={typedFrom || undefined} onChange={(value) => update({ range: "custom", to: value })} />
+          </>
+        )}
         {!canQuery && clearButton}
       </div>
 

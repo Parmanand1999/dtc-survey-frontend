@@ -21,7 +21,8 @@ export const getQueryFilterValuesApi = (params) => getData("/query/filter-values
 // The same filters as the analysis (no page, no limit) -> CSV text of every matching record, with the summary
 // first when groupBy is given. Needs the export permission. The export itself is written to the audit log.
 // format: "xlsx" | "csv" | "pdf" (PDF: the newest 500 records). The file comes back as a Blob.
-export const exportQueryApi = (params, format) => axiosInstance.get("/query/export", { params: { ...params, format }, responseType: "blob" });
+// A long list (all time: lakhs of records) takes more than the usual 15 seconds to make, so the download waits up to 10 minutes
+export const exportQueryApi = (params, format) => axiosInstance.get("/query/export", { params: { ...params, format }, responseType: "blob", timeout: 10 * 60 * 1000 });
 
 // Every survey question with all its answer codes and labels (the same list RannCX gets):
 //   { version, language, questions: [{ field, question, multiple, options: [{ code, label }] }] }

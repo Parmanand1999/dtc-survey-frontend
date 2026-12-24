@@ -30,10 +30,10 @@ const detail = (r) => `/requirements/${r.requirementId}`;
 // Every version ever saved, all time. Superseded and corrected versions are kept inside their requirement's history.
 // Each row opens the versions drawer on it; the drawer links to the same list on the Requirements page.
 const VERSION_ROWS = [
-  { key: "current", label: "Current", sub: "Counted as demand", tip: "The latest valid version of each requirement: the demand counts use only these.", to: "/requirements", color: "bg-chart-1", tag: "bg-chart-1/15 text-chart-1" },
-  { key: "withdrawn", label: "Withdrawn", sub: "Kept, not counted", tip: "Taken back by the commuter. Kept, never counted as demand.", to: "/requirements?tab=withdrawn", color: "bg-destructive", tag: "bg-destructive/10 text-destructive" },
-  { key: "superseded", label: "Replaced by an update", short: "Replaced (update)", sub: "Older version, kept", tip: "Superseded: older versions the commuter replaced with an update. Kept for the record.", to: "/requirements?tab=all&replaced=superseded", color: "bg-chart-3", tag: "bg-chart-3/15 text-chart-3" },
-  { key: "corrected", label: "Replaced by a correction", short: "Replaced (correction)", sub: "Older version, kept", tip: "Corrected: older versions the commuter replaced to fix a mistake. Kept for the record.", to: "/requirements?tab=all&replaced=corrected", color: "bg-chart-2", tag: "bg-chart-2/15 text-chart-5" },
+  { key: "current", label: "Current", sub: "Counted as demand", tip: "The latest valid version of each requirement: the demand counts use only these.", to: "/requirements?range=all", color: "bg-chart-1", tag: "bg-chart-1/15 text-chart-1" },
+  { key: "withdrawn", label: "Withdrawn", sub: "Kept, not counted", tip: "Taken back by the commuter. Kept, never counted as demand.", to: "/requirements?tab=withdrawn&range=all", color: "bg-destructive", tag: "bg-destructive/10 text-destructive" },
+  { key: "superseded", label: "Replaced by an update", short: "Replaced (update)", sub: "Older version, kept", tip: "Superseded: older versions the commuter replaced with an update. Kept for the record.", to: "/requirements?tab=all&replaced=superseded&range=all", color: "bg-chart-3", tag: "bg-chart-3/15 text-chart-3" },
+  { key: "corrected", label: "Replaced by a correction", short: "Replaced (correction)", sub: "Older version, kept", tip: "Corrected: older versions the commuter replaced to fix a mistake. Kept for the record.", to: "/requirements?tab=all&replaced=corrected&range=all", color: "bg-chart-2", tag: "bg-chart-2/15 text-chart-5" },
 ];
 const STATUS = Object.fromEntries(VERSION_ROWS.map((v) => [v.key, v]));
 const MADE = { new: "New survey", update: "Update", correction: "Correction" };
@@ -222,7 +222,7 @@ const VersionSheet = ({ sheet, setSheet, versions, requirements }) => {
   }, [text]);
   const count = versions[sheet.status === "all" ? "total" : sheet.status];
   const picked = STATUS[sheet.status];
-  const link = picked ? picked.to : "/requirements?tab=all";
+  const link = picked ? picked.to : "/requirements?tab=all&range=all";
 
   return (
     <Sheet open={sheet.open} onOpenChange={(isOpen) => !isOpen && setSheet((s) => ({ ...s, open: false }))}>

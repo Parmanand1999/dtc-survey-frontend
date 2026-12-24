@@ -32,4 +32,5 @@ export const revealIssuePhoneApi = (issueId, reason) => postData(`/issues/${issu
 // The same tab, search and filters as the list (no page, no limit) -> CSV text of every matching issue.
 // Needs the export permission. The export itself is written to the audit log.
 // format: "xlsx" | "csv" | "pdf" (PDF: the newest 500 issues). The file comes back as a Blob.
-export const exportIssuesApi = (params, format) => axiosInstance.get("/issues/export", { params: { ...params, format }, responseType: "blob" });
+// All time can be many records: the download waits up to 10 minutes, not the usual 15 seconds
+export const exportIssuesApi = (params, format) => axiosInstance.get("/issues/export", { params: { ...params, format }, responseType: "blob", timeout: 10 * 60 * 1000 });
