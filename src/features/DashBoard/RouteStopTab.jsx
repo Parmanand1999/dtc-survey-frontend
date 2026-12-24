@@ -394,8 +394,13 @@ const SheetBody = ({ sheet, data }) => {
 const NONE = "py-8 text-center text-sm text-muted-foreground";
 const LIST = "divide-y divide-input/60 rounded-lg border border-input";
 
-// "Showing 50 of 120" when the list is cut
-const Showing = ({ shown, of }) => (shown < of ? <p className="mb-2 text-xs text-muted-foreground">Showing {number(shown)} of {number(of)}. Search to find the others.</p> : null);
+// "Showing 50 of 120" when the list is cut; "Search to find the others" only where the sheet has a search box
+const Showing = ({ shown, of, search = true }) =>
+  shown < of ? (
+    <p className="mb-2 text-xs text-muted-foreground">
+      {search ? `Showing ${number(shown)} of ${number(of)}. Search to find the others.` : `Showing the top ${number(shown)} of ${number(of)} journeys, most commuters first.`}
+    </p>
+  ) : null;
 
 const SheetRow = ({ title, sub, right, link }) => (
   <li className="grid grid-cols-[minmax(0,1fr)_10rem_auto] items-center gap-3 px-3 py-2">
@@ -529,7 +534,7 @@ const ConnectivityAll = ({ d, initial }) => {
       </div>
       {picked && (
         <>
-          <Showing shown={picked.journeys.length} of={picked.distinctJourneys} />
+          <Showing shown={picked.journeys.length} of={picked.distinctJourneys} search={false} />
           <ul className={LIST}>
             {picked.journeys.map((j, i) => (
               <SheetRow
