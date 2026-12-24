@@ -347,7 +347,81 @@ const RouteSheet = ({ kind, routes, range, when }) => {
   );
 };
 
-// Overview tab: the main numbers, the daily chart, and the two route lists the CEO asked for.
+// ---------- The CEO's third question: where commuters want a new route ----------
+// Only commuters who chose "New route" themselves (no bus at all is in Connectivity on Route and stop). One row per
+// journey; each opens exactly its commuters on the Requirements page.
+
+const journeyText = (j) => `${j.origin} → ${j.destination}`;
+const newRouteLink = (range, j) => `/requirements?${q({ improvement: "new_route", origin: j?.originValue, destination: j?.destinationValue, from: range.from, to: range.to })}`;
+
+const NewRoutePanel = ({ newRoute, range }) => {
+  const [open, setOpen] = useState(false);
+  const when = dates(range);
+  const rows = newRoute.rows.slice(0, TOP);
+  const widest = Math.max(1, ...rows.map((r) => r.count));
+  return (
+    <>
+      <Panel
+        title="Journeys asking for a new route"
+        tip={`${when}: ${exactN(newRoute.commuters)} commuters chose "New route", on ${exactN(newRoute.journeys)} journeys. A signal from commuters, not a decision.`}
+        onAll={() => setOpen(true)}
+        allCount={newRoute.journeys}
+      >
+        {rows.length === 0 && <Empty text="Nobody asked for a new route in these dates." />}
+        {rows.map((j) => (
+          <Row
+            key={`${j.originValue}|${j.destinationValue}`}
+            title={journeyText(j)}
+            right={<MiniBar count={j.count} of={newRoute.commuters} widest={widest} color="bg-chart-1" />}
+            tip={`${when}: ${journeyText(j)}, ${exactN(j.count)} of ${exactN(newRoute.commuters)} commuters who asked for a new route. Click to see them.`}
+            onClick={() => setOpen(true)}
+          />
+        ))}
+      </Panel>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-xl">
+          <SheetHeader className="border-b border-input/60 pr-12">
+            <SheetTitle className="text-base font-semibold">Journeys asking for a new route</SheetTitle>
+            <SheetDescription>{when}</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            <p className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                {plural(newRoute.commuters, "commuter", "commuters")} chose "New route". A signal, not a decision.
+                {newRoute.endsMissing > 0 && ` ${plural(newRoute.endsMissing, "commuter", "commuters")} did not give both ends.`}
+                {newRoute.rows.length < newRoute.journeys && ` Showing ${formatCount(newRoute.rows.length)} of ${formatCount(newRoute.journeys)} journeys.`}
+              </span>
+              {newRoute.commuters > 0 && (
+                <Link to={newRouteLink(range)} className={LINK}>
+                  See all {formatCount(newRoute.commuters)} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </p>
+            {newRoute.rows.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">Nothing in these dates.</p>
+            ) : (
+              <ul className="divide-y divide-input/60 rounded-lg border border-input">
+                {newRoute.rows.map((j) => (
+                  <li key={`${j.originValue}|${j.destinationValue}`} className="flex flex-col gap-1 px-3 py-2">
+                    <span className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
+                      <span className="min-w-0 text-sm">{journeyText(j)}</span>
+                      <MiniBar count={j.count} of={newRoute.commuters} widest={Math.max(1, newRoute.rows[0].count)} color="bg-chart-1" />
+                    </span>
+                    <Link to={newRouteLink(range, j)} className={`self-end ${LINK}`}>
+                      {j.count === 1 ? "See this commuter" : `See these ${formatCount(j.count)} commuters`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+};
+
+// Overview tab: the main numbers, the daily chart, and the route lists the CEO asked for.
 const OverviewTab = ({ data }) => {
   const { kpis, trend, range } = data;
 
@@ -372,6 +446,7 @@ const OverviewTab = ({ data }) => {
       <TrendChart data={trend} />
 
       {data.routes && <RoutePanels routes={data.routes} range={range} />}
+      {data.newRoute && <NewRoutePanel newRoute={data.newRoute} range={range} />}
     </div>
   );
 };
