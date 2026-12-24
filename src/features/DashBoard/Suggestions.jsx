@@ -116,14 +116,17 @@ const Suggestions = ({ from, to }) => {
         <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
           <SheetHeader className="border-b border-input/60 pr-12">
             <SheetTitle className="text-base font-semibold">Suggestions</SheetTitle>
-            <SheetDescription>{data ? `${dates(data.range)} · from commuters' feedback, not a final finding` : "Loading…"}</SheetDescription>
+            <SheetDescription>{data ? dates(data.range) : "Loading…"}</SheetDescription>
+            <p className="text-sm text-muted-foreground">
+              Shown when at least {data?.minimum ?? 5} commuters say the same thing, in their answers or complaints. A point to look into, not a final finding.
+            </p>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto p-4">
             {result.key === key && result.error ? (
               <p className="text-sm text-destructive">{result.error}</p>
             ) : data && items.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                Not enough answers yet: a suggestion needs at least {data.minimum} commuters or complaints.
+                Nothing yet: no point has {data.minimum} or more commuters behind it in these dates.
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
