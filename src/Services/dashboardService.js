@@ -25,6 +25,9 @@ export const getDashboardChangeHistoryApi = (params) => getData("/dashboard/chan
 // View all of Change history, a page at a time: type all|new|update|correction|withdrawal, search
 // -> { range, type, search, page, limit, total, rows: [{ type, requirementId, version, at, reason, origin, destination, route }], computedAt }
 export const getDashboardChangesApi = (params) => getData("/dashboard/change-history/changes", params);
+// Current and older versions, View all: every version ever saved (all time), one status or all, a page at a time
+// -> { status, search, page, limit, total, rows: [{ requirementId, version, status, made, savedAt, withdrawnAt, reason, origin, destination, route }] }
+export const getDashboardVersionsApi = (params) => getData("/dashboard/change-history/versions", params);
 
 // -> { range, lastUpdated, totalRequirements,
 //      ratings: [{ category, average|null, rated, notRated, distribution: [{ rating 1..5, count }] }] (four categories),
