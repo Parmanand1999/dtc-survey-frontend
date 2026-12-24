@@ -48,11 +48,6 @@ const columns = [
     cell: ({ row }) => <span className="font-semibold">{row.original.actionLabel}</span>,
   },
   { accessorKey: "record", header: "Record", cell: ({ row }) => row.original.record ?? "—" },
-  {
-    accessorKey: "ip",
-    header: "IP",
-    cell: ({ row }) => <span className="font-mono text-xs">{row.original.ip ?? "—"}</span>,
-  },
 ];
 
 const AuditLogPage = () => {
