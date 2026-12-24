@@ -40,9 +40,17 @@ export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-p
 
 // Also takes { limit? } (rows per list, 1..50, default 20).
 // -> { range, lastUpdated, total, routeSummary, routes: [{ route, from, to, count, mapped, journeys }], distinctPlaces, places,
-//      connectivity: { counts: [{ value, count, distinctJourneys, journeys }], notGiven }, reviewRoutes: [{ route, commuters, ratings, lowRatings, issueReports, complaintReasons, askedFor, issuePlaces }], reviewRoutesOutOf, reviewRule,
-//      reasons: { issueCategories: [{ category, count, where: { route, from, to, count, place: { name, value, count }|null }|null }] }, unlisted }
+//      connectivity: { counts: [{ value, count, distinctJourneys, journeys }], notGiven }, reviewRoutes (the first 5): [{ route, commuters, ratings, lowRatings, issueReports, complaintReasons, askedFor, issuePlaces }],
+//      reviewRoutesCount, reviewRoutesOutOf, reviewRule,
+//      reasons: { issueCategories: [{ category, count, routeCount, where: { route, from, to, count, place: { name, value, count }|null }|null }] }, unlisted }
 export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
+
+// View all of one reason: { from, to, category ("none" = not given), page?, limit? }
+// -> { range, category, count, routeCount, page, limit, total, routes: [{ route|null, from, to, circular, count, places: [{ name|null, value|null, count }] }] }
+export const getDashboardReasonRoutesApi = (params) => getData("/dashboard/route-stop/reasons", params);
+
+// View all of Routes to review: { from, to, page?, limit? } -> { range, page, limit, total, outOf, reviewRule, rows: [as reviewRoutes] }
+export const getDashboardReviewRoutesApi = (params) => getData("/dashboard/route-stop/review", params);
 
 // -> { range, lastUpdated, masterData: { version|null, stops, localities, routes: { active, inactive }, lastChangedAt|null, daysOld|null, staleAfterDays, stale },
 //      unknown: { stops, localities, routes: { waiting, mapped, cannotMap, top: [{ name, waiting }] } }, imports: null } (all now, not the range)

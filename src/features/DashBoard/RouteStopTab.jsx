@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bus, ChevronDown, Flag, MapPinned, MessageSquareWarning, Route, Search, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { getDashboardRouteStopApi } from "@/Services/dashboardService";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getDashboardReasonRoutesApi, getDashboardReviewRoutesApi, getDashboardRouteStopApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
@@ -11,9 +12,12 @@ import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, 
 // Route and stop tab (RFP 7): route and stop selections, connectivity issues, routes perceived by citizens as requiring
 // review, reason categories, unlisted locations and mapping queue. One panel per point, top 5 rows, every row says WHERE.
 // "View all" opens a side sheet with the full list (and the search); the details live in hover tips, not in sentences.
+// The tab's answer carries only what the page shows: the long lists (every route of a reason, every route to review) are
+// read when their sheet opens, a page at a time.
 
 const TOP = 5; // rows on the page
 const FULL = 50; // rows in "View all" (the API's most)
+const PAGE = 20; // rows read at a time in the long "View all" lists
 
 const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
 const noDirectBus = (counts) => sum(counts.filter((c) => c.value === "change_bus" || c.value === "no_bus"));
@@ -106,7 +110,7 @@ const RouteStopTab = ({ data }) => {
           icon={Flag}
           tone="red"
           title="Routes to review"
-          value={reviewRoutes.length}
+          value={data.reviewRoutesCount}
           note={`of ${number(data.reviewRoutesOutOf)} routes`}
           tip={`${when}: of ${exact(data.reviewRoutesOutOf)} routes named in answers or complaints, these have low ratings or many complaints (commuters' feedback, not a finding)`}
           onOpen={open("review")}
@@ -187,7 +191,7 @@ const RouteStopTab = ({ data }) => {
           ))}
         </Panel>
 
-        <Panel title="Routes to review" extra={<span className="truncate text-xs text-muted-foreground">Commuters' feedback, not a finding</span>} tip={`${when}: a rating of ${data.reviewRule.rating}/5 or less from ${data.reviewRule.minimum}+ commuters, or ${data.reviewRule.minimum}+ complaints`} onAll={open("review")} allCount={reviewRoutes.length}>
+        <Panel title="Routes to review" extra={<span className="truncate text-xs text-muted-foreground">Commuters' feedback, not a finding</span>} tip={`${when}: a rating of ${data.reviewRule.rating}/5 or less from ${data.reviewRule.minimum}+ commuters, or ${data.reviewRule.minimum}+ complaints`} onAll={open("review")} allCount={data.reviewRoutesCount}>
           {review.length === 0 && <Empty text="No route needs a review in these dates." />}
           {review.map((r) => (
             <Row
@@ -274,6 +278,50 @@ const AllSheet = ({ sheet, data, onClose }) => (
       {sheet && <SheetBody key={sheet.n} sheet={sheet} data={data} />}
     </SheetContent>
   </Sheet>
+);
+
+// A long "View all" list, read a page at a time: the first page when it shows, the next on "Show more".
+// A page that failed is asked again on the next click.
+const usePages = (load, params) => {
+  const key = JSON.stringify(params);
+  const [want, setWant] = useState({ page: 1, n: 0 });
+  const [state, setState] = useState({ rows: [], total: 0, loading: true, error: "" });
+  useEffect(() => {
+    let live = true;
+    setState((s) => ({ ...s, loading: true, error: "" }));
+    load({ ...JSON.parse(key), page: want.page, limit: PAGE })
+      .then((res) => {
+        if (!live) return;
+        const d = res.data.data;
+        setState((s) => ({ rows: [...(want.page === 1 ? [] : s.rows), ...(d.rows ?? d.routes)], total: d.total, loading: false, error: "" }));
+      })
+      .catch((err) => live && setState((s) => ({ ...s, loading: false, error: err.response ? getErrorMessage(err, "Could not load the list.") : "Could not reach the server." })));
+    return () => {
+      live = false;
+    };
+  }, [load, key, want]);
+  return { ...state, more: () => setWant((w) => ({ page: Math.floor(state.rows.length / PAGE) + 1, n: w.n + 1 })) };
+};
+
+// While the first page comes
+const LoadingRows = ({ rows = 3 }) => (
+  <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+    {Array.from({ length: rows }, (_, i) => (
+      <Skeleton key={i} className="h-12 w-full" />
+    ))}
+  </div>
+);
+
+// Under a long list: the error of a page that failed, and "Show more (20 of 836)" while some are left
+const ListEnd = ({ list }) => (
+  <>
+    {list.error && <p className="text-sm text-destructive">{list.error}</p>}
+    {list.rows.length < list.total && (
+      <button type="button" disabled={list.loading} onClick={list.more} className="cursor-pointer self-center rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:cursor-wait disabled:opacity-60">
+        {list.loading ? "Loading…" : `Show more (${number(list.rows.length)} of ${number(list.total)})`}
+      </button>
+    )}
+  </>
 );
 
 // The full list for the same dates, read when the sheet opens and again when the search changes
@@ -527,14 +575,18 @@ const RouteRatings = ({ route, minimum, low }) => (
 );
 
 const ReviewAll = ({ d }) => {
-  const { reviewRoutes, reviewRule, range } = d;
-  if (reviewRoutes.length === 0) return <p className={NONE}>No route needs a review in these dates.</p>;
+  const { reviewRule, range } = d;
+  const list = usePages(getDashboardReviewRoutesApi, { from: range.from, to: range.to });
+  if (list.rows.length === 0) {
+    if (list.loading) return <LoadingRows rows={4} />;
+    return list.error ? <p className="text-sm text-destructive">{list.error}</p> : <p className={NONE}>No route needs a review in these dates.</p>;
+  }
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">
         Rating {reviewRule.rating}/5 or less from {reviewRule.minimum}+ commuters, or {reviewRule.minimum}+ complaints. Commuters' feedback, not a finding.
       </p>
-      {reviewRoutes.map((route) => (
+      {list.rows.map((route) => (
         <div key={route.route} className="flex flex-col gap-2 rounded-lg border border-input border-l-4 border-l-destructive p-3 text-sm">
           <span>
             <RouteName route={route} />
@@ -591,6 +643,7 @@ const ReviewAll = ({ d }) => {
           </div>
         </div>
       ))}
+      <ListEnd list={list} />
     </div>
   );
 };
@@ -602,7 +655,7 @@ const issuesOf = (range, params) => `/issues?${query({ ...params, range: "custom
 // reason, places to the route, and each link opens exactly the complaints it counts.
 const ReasonDetail = ({ c, complaints, widestCount, range, initiallyOpen }) => {
   const [open, setOpen] = useState(initiallyOpen);
-  const named = c.routes.filter((r) => r.route !== null).length;
+  const named = c.routeCount;
   return (
     <li>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_10rem_1rem] items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 ${open ? "bg-muted/40" : ""}`}>
@@ -613,54 +666,64 @@ const ReasonDetail = ({ c, complaints, widestCount, range, initiallyOpen }) => {
         <MiniBar count={c.count} of={complaints} widest={widestCount} color="bg-destructive/70" />
         <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      {open && (
-        <div className="flex flex-col gap-1.5 bg-muted/20 px-4 pt-1 pb-3">
-          <ul className="divide-y divide-input/60 rounded-lg border border-input bg-card text-sm">
-            {c.routes.map((r) => {
-              const route = r.route ?? "unknown";
-              return (
-                <li key={route} className="flex flex-col gap-1 px-3 py-2">
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0">{r.route === null ? <span className="font-medium">Route not given</span> : <RouteName route={r} />}</span>
-                    <span className="shrink-0 text-xs tabular-nums">
-                      <strong className="text-sm">{number(r.count)}</strong> <span className="text-muted-foreground">of {number(c.count)}</span>
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                    {r.places.map((p) =>
-                      c.category ? (
-                        <Link
-                          key={p.value ?? "none"}
-                          to={issuesOf(range, { category: c.category, route, place: p.value ?? "unknown", placeName: p.name ?? "" })}
-                          className="text-primary hover:underline"
-                          title={`${see(p.count, "complaint", "complaints")} at ${p.name ?? "no place given"}`}
-                        >
-                          {p.name ?? "Place not given"} {number(p.count)}
-                        </Link>
-                      ) : (
-                        <span key={p.value ?? "none"} className="text-muted-foreground">
-                          {p.name ?? "Place not given"} {number(p.count)}
-                        </span>
-                      ),
-                    )}
-                  </span>
-                  {c.category && (
-                    <Link to={issuesOf(range, { category: c.category, route })} className={`self-end ${LINK}`}>
-                      {see(r.count, "complaint", "complaints")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {c.category && c.routes.length > 1 && (
-            <Link to={issuesOf(range, { category: c.category })} className={`self-end ${LINK}`}>
-              See all {number(c.count)} {c.count === 1 ? "complaint" : "complaints"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-      )}
+      {open && <ReasonRoutes c={c} range={range} />}
     </li>
+  );
+};
+
+// Read when a reason is opened: its routes a page at a time, each with every place on it
+const ReasonRoutes = ({ c, range }) => {
+  const list = usePages(getDashboardReasonRoutesApi, { from: range.from, to: range.to, category: c.category ?? "none" });
+  return (
+    <div className="flex flex-col gap-1.5 bg-muted/20 px-4 pt-1 pb-3">
+      {list.rows.length === 0 && list.loading && <LoadingRows rows={Math.min(3, Math.max(1, c.routeCount))} />}
+      {list.rows.length > 0 && (
+        <ul className="divide-y divide-input/60 rounded-lg border border-input bg-card text-sm">
+          {list.rows.map((r) => {
+            const route = r.route ?? "unknown";
+            return (
+              <li key={route} className="flex flex-col gap-1 px-3 py-2">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">{r.route === null ? <span className="font-medium">Route not given</span> : <RouteName route={r} />}</span>
+                  <span className="shrink-0 text-xs tabular-nums">
+                    <strong className="text-sm">{number(r.count)}</strong> <span className="text-muted-foreground">of {number(c.count)}</span>
+                  </span>
+                </span>
+                <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  {r.places.map((p) =>
+                    c.category ? (
+                      <Link
+                        key={p.value ?? "none"}
+                        to={issuesOf(range, { category: c.category, route, place: p.value ?? "unknown", placeName: p.name ?? "" })}
+                        className="text-primary hover:underline"
+                        title={`${see(p.count, "complaint", "complaints")} at ${p.name ?? "no place given"}`}
+                      >
+                        {p.name ?? "Place not given"} {number(p.count)}
+                      </Link>
+                    ) : (
+                      <span key={p.value ?? "none"} className="text-muted-foreground">
+                        {p.name ?? "Place not given"} {number(p.count)}
+                      </span>
+                    ),
+                  )}
+                </span>
+                {c.category && (
+                  <Link to={issuesOf(range, { category: c.category, route })} className={`self-end ${LINK}`}>
+                    {see(r.count, "complaint", "complaints")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ListEnd list={list} />
+      {c.category && list.total > 1 && (
+        <Link to={issuesOf(range, { category: c.category })} className={`self-end ${LINK}`}>
+          See all {number(c.count)} {c.count === 1 ? "complaint" : "complaints"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
   );
 };
 
