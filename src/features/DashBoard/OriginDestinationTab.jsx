@@ -8,7 +8,7 @@ import { labelFor } from "@/features/Requirements/requirementLabels";
 import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, exact, number, sum } from "./glanceUi";
 
 // Origin–destination tab (RFP 7, OD demand): where commuters want to travel (From → To), how many on each journey,
-// and when they travel on it. Connectivity, how often and places not in DTC's list are on other tabs, not repeated here.
+// when and how often they travel on it. Connectivity and places not in DTC's list are on other tabs, not repeated here.
 
 const TOP = 5; // journeys on the page
 const FULL = 50; // journeys in "View all" (the API's most)
@@ -19,6 +19,9 @@ const answersOf = (j, range, extra = {}) => `/requirements?${query({ origin: j.o
 const see = (n) => (n === 1 ? "See this commuter" : `See these ${number(n)} commuters`);
 const journeyName = (j) => `${j.origin} → ${j.destination}`;
 const band = (value) => labelFor("band", value);
+const often = (value) => labelFor("journeyFrequency", value);
+// "How often: Daily 21 · 3–4 days a week 9" (most first), for the hover of a journey
+const oftenShort = (j) => (j.frequency?.length ? ` How often: ${j.frequency.map((f) => `${often(f.value)} ${exact(f.count)}`).join(" · ")}.` : "");
 // The band most of them chose (the earliest on a tie)
 const busiest = (bands) => bands.reduce((best, b) => (!best || b.count > best.count ? b : best), null);
 // "Morning 8–9 am (4) · Evening 6–7 pm (3)": both from the commuters of this journey
@@ -71,7 +74,7 @@ const OriginDestinationTab = ({ data }) => {
             tag={!j.mapped && <CheckTag />}
             sub={whenShort(j)}
             right={<MiniBar count={j.count} of={withBoth} widest={widest} color="bg-chart-1" />}
-            tip={`${when}: ${journeyName(j)}, ${exact(j.count)} of ${exact(withBoth)} commuters. Click to see every time band.`}
+            tip={`${when}: ${journeyName(j)}, ${exact(j.count)} of ${exact(withBoth)} commuters.${oftenShort(j)} Click to see every time band and how often.`}
             onClick={open(`${j.originValue}|${j.destinationValue}`)}
           />
         ))}
@@ -161,7 +164,7 @@ const JourneysSheet = ({ data, openJourney }) => {
   );
 };
 
-// One journey; open it for every morning and evening band its commuters chose, each opening those commuters
+// One journey; open it for every morning and evening band and how-often answer its commuters chose, each opening those commuters
 const JourneyDetail = ({ j, of, widest, range, initiallyOpen }) => {
   const [open, setOpen] = useState(initiallyOpen);
   return (
@@ -181,6 +184,7 @@ const JourneyDetail = ({ j, of, widest, range, initiallyOpen }) => {
         <div className="flex flex-col gap-2 bg-muted/20 px-4 pt-1 pb-3 text-sm">
           <Bands title="Morning" bands={j.morning} j={j} range={range} />
           <Bands title="Evening" bands={j.evening} j={j} range={range} />
+          <Bands title="How often" bands={j.frequency ?? []} j={j} range={range} filter="frequency" label={often} />
           <Link to={answersOf(j, range)} className={`self-end ${LINK}`}>
             {see(j.count)} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -190,15 +194,15 @@ const JourneyDetail = ({ j, of, widest, range, initiallyOpen }) => {
   );
 };
 
-// "Morning: 8–9 am 4 · 9–10 am 2 · Not answered 1" (adds up to the commuters of the journey)
-const Bands = ({ title, bands, j, range }) => {
+// "Morning: 8–9 am 4 · 9–10 am 2 · Not answered 1" (adds up to the commuters of the journey); the same for how often
+const Bands = ({ title, bands, j, range, filter = "timeBand", label = band }) => {
   const notAnswered = j.count - sum(bands);
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span className="w-16 shrink-0 text-xs font-semibold text-muted-foreground">{title}</span>
       {bands.map((b) => (
-        <Link key={b.value} to={answersOf(j, range, { timeBand: b.value })} className="text-primary hover:underline" title={`${see(b.count)} who travel ${band(b.value)}`}>
-          {band(b.value)} <strong className="tabular-nums">{number(b.count)}</strong>
+        <Link key={b.value} to={answersOf(j, range, { [filter]: b.value })} className="text-primary hover:underline" title={`${see(b.count)} who travel ${filter === "frequency" ? label(b.value).toLowerCase() : label(b.value)}`}>
+          {label(b.value)} <strong className="tabular-nums">{number(b.count)}</strong>
         </Link>
       ))}
       {notAnswered > 0 && (
