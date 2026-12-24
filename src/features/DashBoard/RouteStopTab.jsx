@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bus, ChevronDown, Flag, MapPinned, MessageSquareWarning, Route, Search, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboardReasonRoutesApi, getDashboardReviewRoutesApi, getDashboardRouteStopApi, getDashboardUnlistedApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
+import { ListEnd, LoadingRows, usePages } from "./pagedList";
 import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, ends, number, plural, routeText, sum, exact, exactPlural } from "./glanceUi";
 
 // Route and stop tab (RFP 7): route and stop selections, connectivity issues, routes perceived by citizens as requiring
@@ -17,7 +17,6 @@ import { CheckTag, Empty, KpiCard, LINK, MiniBar, Panel, Row, RouteName, dates, 
 
 const TOP = 5; // rows on the page
 const FULL = 50; // rows in "View all" (the API's most)
-const PAGE = 20; // rows read at a time in the long "View all" lists
 
 const query = (params) => new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
 const noDirectBus = (counts) => sum(counts.filter((c) => c.value === "change_bus" || c.value === "no_bus"));
@@ -278,50 +277,6 @@ const AllSheet = ({ sheet, data, onClose }) => (
       {sheet && <SheetBody key={sheet.n} sheet={sheet} data={data} />}
     </SheetContent>
   </Sheet>
-);
-
-// A long "View all" list, read a page at a time: the first page when it shows, the next on "Show more".
-// A page that failed is asked again on the next click.
-const usePages = (load, params) => {
-  const key = JSON.stringify(params);
-  const [want, setWant] = useState({ page: 1, n: 0 });
-  const [state, setState] = useState({ rows: [], total: 0, loading: true, error: "" });
-  useEffect(() => {
-    let live = true;
-    setState((s) => ({ ...s, loading: true, error: "" }));
-    load({ ...JSON.parse(key), page: want.page, limit: PAGE })
-      .then((res) => {
-        if (!live) return;
-        const d = res.data.data;
-        setState((s) => ({ rows: [...(want.page === 1 ? [] : s.rows), ...(d.rows ?? d.routes)], total: d.total, loading: false, error: "" }));
-      })
-      .catch((err) => live && setState((s) => ({ ...s, loading: false, error: err.response ? getErrorMessage(err, "Could not load the list.") : "Could not reach the server." })));
-    return () => {
-      live = false;
-    };
-  }, [load, key, want]);
-  return { ...state, more: () => setWant((w) => ({ page: Math.floor(state.rows.length / PAGE) + 1, n: w.n + 1 })) };
-};
-
-// While the first page comes
-const LoadingRows = ({ rows = 3 }) => (
-  <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
-    {Array.from({ length: rows }, (_, i) => (
-      <Skeleton key={i} className="h-12 w-full" />
-    ))}
-  </div>
-);
-
-// Under a long list: the error of a page that failed, and "Show more (20 of 836)" while some are left
-const ListEnd = ({ list }) => (
-  <>
-    {list.error && <p className="text-sm text-destructive">{list.error}</p>}
-    {list.rows.length < list.total && (
-      <button type="button" disabled={list.loading} onClick={list.more} className="cursor-pointer self-center rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:cursor-wait disabled:opacity-60">
-        {list.loading ? "Loading…" : `Show more (${number(list.rows.length)} of ${number(list.total)})`}
-      </button>
-    )}
-  </>
 );
 
 // The full list for the same dates, read when the sheet opens and again when the search changes

@@ -5,6 +5,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { StarRating, ratingTone } from "@/components/common/StarRating";
 import { ISSUE_STATUS, categoryLabel, formatHours } from "@/features/Issues/issueLabels";
 import { formatIst } from "@/utils/formatDate";
+import { getDashboardHandledIssuesApi } from "@/Services/dashboardService";
+import { ListEnd, LoadingRows, usePages } from "./pagedList";
 import { Empty, KpiCard, LINK, MiniBar, Panel, Row, dates, number, exact } from "./glanceUi";
 
 // Ratings and issues tab (RFP 7): ratings by category where collected; issue/complaint categories; status and handling time
@@ -217,26 +219,39 @@ const ReasonsList = ({ issues, links }) => {
   );
 };
 
-const HandledList = ({ handling, links }) => {
-  if (handling.slowest.length === 0) return <p className={NONE}>No complaint is actioned or closed yet.</p>;
+// Every handled complaint of the dates, slowest first, 20 at a time with "Show more"; the Issues page has them by status
+const HandledList = ({ issues, range, links }) => {
+  const { handling } = issues;
+  const list = usePages(getDashboardHandledIssuesApi, { from: range.from, to: range.to });
+  if (handling.handledCount === 0) return <p className={NONE}>No complaint is actioned or closed yet.</p>;
+  const status = (name) => issues.byStatus.find((s) => s.status === name)?.count ?? 0;
   return (
-    <>
-      <p className="mb-2 text-xs text-muted-foreground">
-        {number(handling.handledCount)} handled
-        {handling.slowest.length < handling.handledCount && `, slowest ${number(handling.slowest.length)} shown`}
+    <div className="flex flex-col gap-2">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span>{number(handling.handledCount)} handled, slowest first</span>
+        <span className="flex flex-wrap items-center gap-x-3">
+          On the Issues page:
+          <Go to={links.complaints({ tab: "actioned" })}>Actioned {number(status("actioned"))}</Go>
+          <Go to={links.complaints({ tab: "closed" })}>Closed {number(status("closed"))}</Go>
+        </span>
       </p>
-      <ul className={LIST}>
-        {handling.slowest.map((h) => (
-          <li key={h.issueId} className="flex items-center justify-between gap-3 px-3 py-2">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{reason(h.category)}</span>
-              <span className="block text-xs text-muted-foreground">Handled in {formatHours(h.hours)}</span>
-            </span>
-            <Go to={links.complaint(h.issueId)}>{h.issueId}</Go>
-          </li>
-        ))}
-      </ul>
-    </>
+      {list.loading && list.rows.length === 0 ? (
+        <LoadingRows />
+      ) : (
+        <ul className={LIST}>
+          {list.rows.map((h) => (
+            <li key={h.issueId} className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{reason(h.category)}</span>
+                <span className="block text-xs text-muted-foreground">Handled in {formatHours(h.hours)}</span>
+              </span>
+              <Go to={links.complaint(h.issueId)}>{h.issueId}</Go>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ListEnd list={list} />
+    </div>
   );
 };
 
@@ -252,7 +267,7 @@ const AllSheet = ({ sheet, data, links, onClose }) => (
           <div className="flex-1 overflow-y-auto p-4">
             {sheet.kind === "ratings" && <RatingsList ratings={data.ratings} links={links} />}
             {sheet.kind === "reasons" && <ReasonsList issues={data.issues} links={links} />}
-            {sheet.kind === "handling" && <HandledList handling={data.issues.handling} links={links} />}
+            {sheet.kind === "handling" && <HandledList issues={data.issues} range={data.range} links={links} />}
           </div>
         </>
       )}
