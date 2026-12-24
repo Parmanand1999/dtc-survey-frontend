@@ -671,7 +671,7 @@ const ReasonDetail = ({ c, complaints, widestCount, range, initiallyOpen }) => {
   );
 };
 
-// Read when a reason is opened: its routes a page at a time, each with every place on it
+// Read when a reason is opened: its routes a page at a time, each with its top 10 places and "+N more places"
 const ReasonRoutes = ({ c, range }) => {
   const list = usePages(getDashboardReasonRoutesApi, { from: range.from, to: range.to, category: c.category ?? "none" });
   return (
@@ -705,6 +705,14 @@ const ReasonRoutes = ({ c, range }) => {
                         {p.name ?? "Place not given"} {number(p.count)}
                       </span>
                     ),
+                  )}
+                  {r.placeCount > r.places.length && (
+                    <span
+                      className="text-muted-foreground"
+                      title={`${exactPlural(r.otherPlaces, "complaint", "complaints")} at ${exactPlural(r.placeCount - r.places.length, "other place", "other places")}${c.category ? ". The link below opens every complaint on this route" : ""}`}
+                    >
+                      +{plural(r.placeCount - r.places.length, "more place", "more places")} ({number(r.otherPlaces)})
+                    </span>
                   )}
                 </span>
                 {c.category && (

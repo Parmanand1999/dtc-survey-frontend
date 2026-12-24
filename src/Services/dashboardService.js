@@ -46,7 +46,7 @@ export const getDashboardModePaymentApi = (params) => getData("/dashboard/mode-p
 export const getDashboardRouteStopApi = (params) => getData("/dashboard/route-stop", params);
 
 // View all of one reason: { from, to, category ("none" = not given), page?, limit? }
-// -> { range, category, count, routeCount, page, limit, total, routes: [{ route|null, from, to, circular, count, places: [{ name|null, value|null, count }] }] }
+// -> { range, category, count, routeCount, page, limit, total, routes: [{ route|null, from, to, circular, count, places (top 10): [{ name|null, value|null, count }], placeCount, otherPlaces }] }
 export const getDashboardReasonRoutesApi = (params) => getData("/dashboard/route-stop/reasons", params);
 
 // View all of Routes to review: { from, to, page?, limit? } -> { range, page, limit, total, outOf, reviewRule, rows: [as reviewRoutes] }
