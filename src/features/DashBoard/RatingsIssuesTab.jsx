@@ -91,7 +91,7 @@ const RatingsIssuesTab = ({ data }) => {
           title="Oldest open complaint"
           value={oldest ? formatHours(oldest.hours) : "None"}
           note={oldest ? "Click to open it" : "Nothing is waiting"}
-          tip={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Counted from any date.` : "No complaint is open."}
+          tip={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Among the complaints of these dates.` : "No complaint of these dates is open."}
           onOpen={go(oldest ? links.complaint(oldest.issueId) : links.complaints({ tab: "open" }))}
         />
       </div>

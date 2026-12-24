@@ -56,6 +56,9 @@ const RANGES = [
 const DEFAULT_RANGE = "30d";
 const EARLIEST_DAY = "2020-01-01"; // before any issue, so "all time" asks the summary for everything
 
+// "25 Nov – 24 Dec 2026": the days the numbers and the list are for
+const dayText = (at, withYear) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(withYear && { year: "numeric" }), timeZone: "Asia/Kolkata" });
+
 // Today (or some days back) in Indian time, as YYYY-MM-DD, whatever zone the browser is in
 const istDay = (daysBack = 0) => new Date(Date.now() + 5.5 * 3600000 - daysBack * 86400000).toISOString().slice(0, 10);
 
@@ -309,14 +312,28 @@ const IssuesPage = () => {
           tone="time"
           label="Oldest open complaint"
           value={dash ?? (oldest ? formatHours(oldest.hours) : "None")}
-          hint={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Click to open it.` : undefined}
+          hint={oldest ? `Received ${formatIst(oldest.createdAt)} and still open. Among the complaints of these dates. Click to open it.` : undefined}
           onClick={oldest ? () => navigate(`/issues/${oldest.issueId}`, { state: { from: `/issues?${params}` } }) : undefined}
         />
       </div>
       {numbers && (
-        <p className="-mt-1 text-xs text-muted-foreground">
-          Numbers are for the dates chosen below (the oldest open complaint is from any date) · {formatCount(numbers.openNow)} issue{numbers.openNow === 1 ? " is" : "s are"} open right now, whenever
-          received.
+        <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <span title="The cards, the tabs and the list are all for these days">
+            {from ? `${dayText(numbers.period.from)} – ${dayText(numbers.period.to, true)}` : to ? `Up to ${dayText(numbers.period.to, true)}` : "All time"}
+          </span>
+          {range !== "all" && numbers.openNow > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                title="Every complaint still open (new or under review), whenever it was received"
+                onClick={() => update({ tab: "open", range: "all", from: "", to: "" })}
+                className="cursor-pointer font-semibold text-primary hover:underline"
+              >
+                {formatCount(numbers.openNow)} open from any date →
+              </button>
+            </>
+          )}
         </p>
       )}
 
