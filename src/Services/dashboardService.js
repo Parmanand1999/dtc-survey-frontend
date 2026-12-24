@@ -53,6 +53,10 @@ export const getDashboardReasonRoutesApi = (params) => getData("/dashboard/route
 // View all of Routes to review: { from, to, page?, limit? } -> { range, page, limit, total, outOf, reviewRule, rows: [as reviewRoutes] }
 export const getDashboardReviewRoutesApi = (params) => getData("/dashboard/route-stop/review", params);
 
+// View all of "Not in DTC's list", a page at a time: category stop (places) or route (route numbers), waiting now
+// -> { category, page, limit, total, waiting, rows: [{ name, waiting, asOrigin, asDestination, inIssues }] or [{ route, waiting }], computedAt }
+export const getDashboardUnlistedApi = (params) => getData("/dashboard/route-stop/unlisted", params);
+
 // -> { range, lastUpdated, masterData: { version|null, stops, localities, routes: { active, inactive }, lastChangedAt|null, daysOld|null, staleAfterDays, stale },
 //      unknown: { stops, localities, routes: { waiting, mapped, cannotMap, top: [{ name, waiting }] } }, imports: null } (all now, not the range)
 export const getDashboardDataQualityApi = (params) => getData("/dashboard/data-quality", params);

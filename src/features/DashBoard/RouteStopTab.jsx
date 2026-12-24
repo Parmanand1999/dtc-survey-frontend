@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Bus, ChevronDown, Flag, MapPinned, MessageSquareWarning, Route, Search, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getDashboardReasonRoutesApi, getDashboardReviewRoutesApi, getDashboardRouteStopApi } from "@/Services/dashboardService";
+import { getDashboardReasonRoutesApi, getDashboardReviewRoutesApi, getDashboardRouteStopApi, getDashboardUnlistedApi } from "@/Services/dashboardService";
 import { getErrorMessage } from "@/utils/apiError";
 import { categoryLabel } from "@/features/Issues/issueLabels";
 import { labelFor } from "@/features/Requirements/requirementLabels";
@@ -269,7 +269,7 @@ const SHEETS = {
   connectivity: { title: "Connectivity", fetch: true },
   review: { title: "Routes to review" },
   reasons: { title: "Complaints by reason" },
-  unlisted: { title: "Not in DTC's list", fetch: true },
+  unlisted: { title: "Not in DTC's list" }, // its two lists are read page by page
 };
 
 const AllSheet = ({ sheet, data, onClose }) => (
@@ -774,28 +774,45 @@ const UnlistedAll = ({ d }) => {
       </div>
       <div>
         <h3 className="mb-1.5 text-sm font-semibold">Places typed ({number(unlisted.placeCount)})</h3>
-        {unlisted.places.length === 0 ? (
+        {unlisted.placeCount === 0 ? (
           <p className={NONE}>Every place is in DTC's list.</p>
         ) : (
-          <ul className={LIST}>
-            {unlisted.places.map((p) => (
-              <SheetRow key={p.name} title={<span className="font-medium">{p.name}</span>} sub={givenAs(p)} right={<span className="text-right text-xs text-muted-foreground"><strong className="text-sm text-foreground">{number(p.waiting)}</strong> waiting</span>} />
-            ))}
-          </ul>
+          <UnlistedList category="stop" />
         )}
       </div>
       <div>
         <h3 className="mb-1.5 text-sm font-semibold">Route numbers typed ({number(unlisted.routeCount)})</h3>
-        {unlisted.routes.length === 0 ? (
+        {unlisted.routeCount === 0 ? (
           <p className={NONE}>Every route number is in DTC's list.</p>
         ) : (
-          <ul className={LIST}>
-            {unlisted.routes.map((r) => (
-              <SheetRow key={r.route} title={<strong>{r.route}</strong>} right={<span className="text-right text-xs text-muted-foreground"><strong className="text-sm text-foreground">{number(r.waiting)}</strong> waiting</span>} />
-            ))}
-          </ul>
+          <UnlistedList category="route" />
         )}
       </div>
+    </div>
+  );
+};
+
+// One list of "Not in DTC's list" (places or route numbers), 20 at a time with "Show more", most waiting first
+const UnlistedList = ({ category }) => {
+  const list = usePages(getDashboardUnlistedApi, { category });
+  const waiting = (n) => (
+    <span className="text-right text-xs text-muted-foreground">
+      <strong className="text-sm text-foreground">{number(n)}</strong> waiting
+    </span>
+  );
+  if (list.loading && list.rows.length === 0) return <LoadingRows />;
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className={LIST}>
+        {list.rows.map((r) =>
+          category === "stop" ? (
+            <SheetRow key={r.name} title={<span className="font-medium">{r.name}</span>} sub={givenAs(r)} right={waiting(r.waiting)} />
+          ) : (
+            <SheetRow key={r.route} title={<strong>{r.route}</strong>} right={waiting(r.waiting)} />
+          ),
+        )}
+      </ul>
+      <ListEnd list={list} />
     </div>
   );
 };
