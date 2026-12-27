@@ -16,15 +16,16 @@ const ReviewDecisions = ({ decisions }) => {
     <div role="note" className="rounded-lg bg-info px-3 py-2 text-sm text-info-foreground">
       <p className="font-medium">Reviewed by DTC. The citizen&apos;s answers below are unchanged.</p>
       <ul className="mt-1 flex flex-col gap-0.5">
-        {decisions.map((d) => (
-          <li key={d.reason}>
+        {decisions.map((d, i) => (
+          // one answer can have two: cannot map, then matched later from the Unclear tab
+          <li key={`${d.reason}-${i}`}>
             {ANSWER[d.reason] ?? d.reason}:{" "}
             {d.decision === "mapped" ? (
               <>
                 mapped to <strong>{d.mappedName}</strong> <span className="font-mono text-xs">{d.mappedId}</span>
               </>
             ) : (
-              "marked cannot map (still counted as unmapped)"
+              "marked cannot map"
             )}
             {d.decidedByName && ` · ${d.decidedByName}`}
             {d.decidedAt && ` · ${formatIst(d.decidedAt)}`}

@@ -12,12 +12,15 @@ import { formatIst } from "@/utils/formatDate";
 
 const PAGE_SIZE = 25;
 
-// The three tabs of the prototype (Screen 6). "Unclear answer" fills when answers can be flagged as unclear (RFP 3.12).
+// The three tabs of the prototype (Screen 6). "Unclear answer" (RFP 3.12): answers marked cannot map, which can still be matched.
 const TABS = [
   { id: "stop", label: "Unknown or unlisted stop" },
   { id: "route", label: "Unknown route" },
-  { id: "unclear", label: "Unclear answer" },
+  { id: "unclear", label: "Unclear answer", tip: "Marked cannot map. It can still be matched here, once." },
 ];
+
+// Who marked an answer of the Unclear tab cannot map, and when
+const cannotMapText = (item) => item.cannotMap && `Cannot map · ${item.cannotMap.byName ?? "an officer"} · ${formatIst(item.cannotMap.at)}`;
 
 const FIELD_LABEL = { origin: "Origin", destination: "Destination", place: "Stop", route: "Route number" };
 
@@ -31,7 +34,8 @@ const asChoice = (id, name) => ({ id, name });
 // The right-hand side for one answer: suggestions, a search of the master list, and the decision.
 // It is rebuilt for every answer (see `key` where it is used), so nothing carries over from the last one.
 const DecisionPanel = ({ item, listLink, onDecided }) => {
-  const isRoute = item.category === "route";
+  const isRoute = (item.answerType ?? item.category) === "route";
+  const unclear = item.category === "unclear";
   const [suggestions, setSuggestions] = useState({ loaded: false, list: [] });
   const [choice, setChoice] = useState(null);
   const [searchText, setSearchText] = useState("");
@@ -127,6 +131,7 @@ const DecisionPanel = ({ item, listLink, onDecided }) => {
             Open record
           </Link>
         </div>
+        {unclear && <div className="mt-1 text-xs font-semibold text-muted-foreground">{cannotMapText(item)}</div>}
       </div>
 
       <fieldset className="flex flex-col gap-2">
@@ -162,14 +167,17 @@ const DecisionPanel = ({ item, listLink, onDecided }) => {
         >
           Confirm selected
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={() => decide({ decision: "cannot_map" }, "Marked as cannot map; it stays counted as unmapped.")}
-        >
-          Cannot map
-        </Button>
+        {/* Already marked cannot map: in the Unclear tab it can only be matched */}
+        {!unclear && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => decide({ decision: "cannot_map" }, "Moved to Unclear answer; it can still be matched there.")}
+          >
+            Cannot map
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -242,7 +250,7 @@ const ReviewPage = () => {
   };
 
   const tabLabel = (tab) => `${tab.label} · ${result.counts[tab.id] ?? 0}`;
-  const emptyText = category === "unclear" ? "No answer has been flagged as unclear yet." : "Nothing is waiting for review in this tab.";
+  const emptyText = category === "unclear" ? "No answer is marked cannot map." : "Nothing is waiting for review in this tab.";
 
   return (
     <div className="flex flex-col gap-4">
@@ -261,6 +269,7 @@ const ReviewPage = () => {
             type="button"
             role="tab"
             aria-selected={category === tab.id}
+            title={tab.tip}
             onClick={() => {
               setDoneMessage(null);
               setSelectedKey(null);
@@ -298,6 +307,7 @@ const ReviewPage = () => {
                   {FIELD_LABEL[item.field] ?? item.field} · {item.code}
                   {item.kind === "issue" && " (issue)"} · {formatIst(item.createdAt)}
                 </span>
+                {item.cannotMap && <span className="mt-0.5 block text-xs text-muted-foreground">{cannotMapText(item)}</span>}
               </button>
             );
           })}
@@ -322,8 +332,7 @@ const ReviewPage = () => {
           {doneMessage && (
             <div className="flex flex-col items-start gap-3">
               <div role="status" className="rounded-xl bg-success p-4 text-sm text-success-foreground">
-                <strong>{doneMessage}</strong> Saved as a reviewed mapping. The commuter&apos;s answer stays as given, the answer leaves
-                this queue, and the decision is in the audit log.
+                <strong>{doneMessage}</strong> The commuter&apos;s answer stays as given, and the decision is in the audit log.
               </div>
               <Button type="button" onClick={nextItem}>
                 Next item
