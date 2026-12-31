@@ -7,14 +7,14 @@ import { Input } from "@/components/ui/input";
 import CustomButton from "@/components/common/Buttons/CustomButton";
 import { changePasswordApi } from "@/Services/authService";
 import useAuthStore from "@/store/useAuthStore";
-import { passwordSchema } from "@/features/AuthService/authSchemas";
+import { NEW_PASSWORD_HINT, newPasswordSchema } from "@/features/AuthService/authSchemas";
 import { showAuthError } from "@/features/AuthService/authErrors";
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 
 const schema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required"),
-    newPassword: passwordSchema,
+    newPassword: newPasswordSchema,
     confirmPassword: z.string().min(1, "Please confirm the password"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -24,7 +24,7 @@ const schema = z
 
 const FIELDS = [
   { name: "currentPassword", label: "Current password", autoComplete: "current-password" },
-  { name: "newPassword", label: "New password (more than 6 characters)", autoComplete: "new-password" },
+  { name: "newPassword", label: `New password (${NEW_PASSWORD_HINT})`, autoComplete: "new-password" },
   { name: "confirmPassword", label: "Confirm new password", autoComplete: "new-password" },
 ];
 

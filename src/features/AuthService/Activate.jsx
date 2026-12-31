@@ -7,12 +7,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInviteApi, getInviteApi } from "@/Services/authService";
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
-import { passwordSchema } from "./authSchemas";
+import { NEW_PASSWORD_HINT, newPasswordSchema } from "./authSchemas";
 import { showAuthError } from "./authErrors";
 
 const schema = z
   .object({
-    password: passwordSchema,
+    password: newPasswordSchema,
     confirmPassword: z.string().min(1, "Please confirm the password"),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -116,7 +116,7 @@ const Activate = () => {
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <AuthField
           id="password"
-          label="Password (more than 6 characters)"
+          label={`Password (${NEW_PASSWORD_HINT})`}
           type="password"
           autoComplete="new-password"
           error={errors.password}

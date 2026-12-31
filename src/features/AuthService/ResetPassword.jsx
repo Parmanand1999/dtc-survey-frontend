@@ -7,11 +7,11 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPasswordApi } from "@/Services/authService";
 import { getErrorCode, getErrorMessage } from "@/utils/apiError";
 import AuthLayout, { AuthField, AuthSubmitButton } from "./AuthLayout";
-import { passwordSchema } from "./authSchemas";
+import { NEW_PASSWORD_HINT, newPasswordSchema } from "./authSchemas";
 
 const schema = z
   .object({
-    newPassword: passwordSchema,
+    newPassword: newPasswordSchema,
     confirmPassword: z.string().min(1, "Please confirm the password"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -74,7 +74,7 @@ const ResetPassword = () => {
   }
 
   return (
-    <AuthLayout title="Set new password" subtitle="Choose a password with more than 6 characters">
+    <AuthLayout title="Set new password" subtitle={`Choose a password: ${NEW_PASSWORD_HINT}`}>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <AuthField
           id="newPassword"
