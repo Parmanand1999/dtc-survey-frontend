@@ -3,7 +3,7 @@ import { formatIst } from "@/utils/formatDate";
 import { STATUS_CHIP, labelFor } from "./requirementLabels";
 import { changeValue, fieldLabel } from "./requirementFields";
 
-const TYPE_LABEL = { new: "New", update: "Update", correction: "Correction" };
+const TYPE_LABEL = { new: "New", update: "Update", correction: "Correction", withdrawal: "Withdrawal" };
 const SHOWN_CHANGES = 2;
 // A requirement a commuter keeps updating can have many versions: the newest few show, the rest open on request.
 const SHOWN_VERSIONS = 5;
@@ -11,6 +11,7 @@ const SHOWN_VERSIONS = 5;
 // What this version did, in one or two lines: "Morning travel time: 7–8 AM → 8–9 AM".
 function WhatChanged({ version }) {
   if (version.type === "new") return <span>First submission</span>;
+  if (version.type === "withdrawal") return <span>Taken back by the commuter, same answers as before</span>;
   if (!version.changes.length) return <span>Saved again with the same answers</span>;
   return (
     <>
@@ -68,9 +69,9 @@ const VersionHistory = ({ versions, selected, onSelect }) => {
                     Withdrawn on {formatIst(v.withdrawal.at)}. Reason: {v.withdrawal.reason ?? "—"}
                   </span>
                 )}
-                {(v.type !== "new" || links) && (
+                {(!["new", "withdrawal"].includes(v.type) || links) && (
                   <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {[v.type !== "new" && `Reason: ${v.changeReason ?? "—"}`, links].filter(Boolean).join(" · ")}
+                    {[!["new", "withdrawal"].includes(v.type) && `Reason: ${v.changeReason ?? "—"}`, links].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </button>

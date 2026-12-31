@@ -32,11 +32,11 @@ const detail = (r) => `/requirements/${r.requirementId}`;
 const VERSION_ROWS = [
   { key: "current", label: "Current", sub: "Counted as demand", tip: "The latest valid version of each requirement: the demand counts use only these.", to: "/requirements?range=all", color: "bg-chart-1", tag: "bg-chart-1/15 text-chart-1" },
   { key: "withdrawn", label: "Withdrawn", sub: "Kept, not counted", tip: "Taken back by the commuter. Kept, never counted as demand.", to: "/requirements?tab=withdrawn&range=all", color: "bg-destructive", tag: "bg-destructive/10 text-destructive" },
-  { key: "superseded", label: "Replaced by an update", short: "Replaced (update)", sub: "Older version, kept", tip: "Superseded: older versions the commuter replaced with an update. Kept for the record.", to: "/requirements?tab=all&replaced=superseded&range=all", color: "bg-chart-3", tag: "bg-chart-3/15 text-chart-3" },
+  { key: "superseded", label: "Replaced by an update or withdrawal", short: "Replaced (update / withdrawal)", sub: "Older version, kept", tip: "Superseded: older versions the commuter replaced with an update, or took back (a withdrawal is saved as a new version). Kept for the record.", to: "/requirements?tab=all&replaced=superseded&range=all", color: "bg-chart-3", tag: "bg-chart-3/15 text-chart-3" },
   { key: "corrected", label: "Replaced by a correction", short: "Replaced (correction)", sub: "Older version, kept", tip: "Corrected: older versions the commuter replaced to fix a mistake. Kept for the record.", to: "/requirements?tab=all&replaced=corrected&range=all", color: "bg-chart-2", tag: "bg-chart-2/15 text-chart-5" },
 ];
 const STATUS = Object.fromEntries(VERSION_ROWS.map((v) => [v.key, v]));
-const MADE = { new: "New survey", update: "Update", correction: "Correction" };
+const MADE = { new: "New survey", update: "Update", correction: "Correction", withdrawal: "Withdrawal" };
 const share = (count, total) => {
   const p = total ? (100 * count) / total : 0;
   return `${p > 0 && p < 0.1 ? "<0.1" : p.toFixed(1)}%`;

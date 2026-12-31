@@ -50,7 +50,7 @@ const CARD_NOTES = {
 };
 const shortDay = (date) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 // Older versions kept for the record (RFP 6.3): what replaced them
-const REPLACED = { superseded: "Replaced by an update", corrected: "Replaced by a correction" };
+const REPLACED = { superseded: "Replaced by an update or withdrawal", corrected: "Replaced by a correction" };
 
 // The "Dates" choice, as on the Issues page. Without a choice: the last 30 days, like the dashboard.
 // A link that brings its own days (from the dashboard) opens them as a custom range.
